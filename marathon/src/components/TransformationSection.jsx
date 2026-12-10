@@ -26,7 +26,7 @@ import { CLARITY_STRENGTH_DETAILS, ORDERED_POSITIVE_TRAIT_NAMES } from '../data/
 import { renderNoBreakMiniMarathon } from '../utils/textUtils';
 
 export const TransformationSection = ({ content }) => {
-  if (content?._isEnabled === false) return null;
+  const isDisabled = content?._isEnabled === false;
 
   const [selectedTrait, setSelectedTrait] = useState(null);
   const [selectedPositiveTrait, setSelectedPositiveTrait] = useState(null);
@@ -58,6 +58,7 @@ export const TransformationSection = ({ content }) => {
 
   // Lock background scroll when any modal is open
   useEffect(() => {
+    if (isDisabled) return;
     const isModalOpen = Boolean(selectedTrait || selectedPositiveTrait);
     if (isModalOpen) {
       document.body.style.overflow = 'hidden';
@@ -73,7 +74,7 @@ export const TransformationSection = ({ content }) => {
         window.removeEventListener('keydown', handleKeyDown);
       };
     }
-  }, [selectedTrait, selectedPositiveTrait]);
+  }, [isDisabled, selectedTrait, selectedPositiveTrait]);
 
   // Dark Escape Factor Navigation
   const activeDarkData = selectedTrait ? PEER_PRESSURE_DETAILS[selectedTrait] : null;
@@ -106,6 +107,8 @@ export const TransformationSection = ({ content }) => {
       setSelectedPositiveTrait(ORDERED_POSITIVE_TRAIT_NAMES[currentPositiveIndex + 1]);
     }
   };
+
+  if (isDisabled) return null;
 
   return (
     <section id="about" className="pt-2 sm:pt-4 pb-16 sm:pb-24 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto">

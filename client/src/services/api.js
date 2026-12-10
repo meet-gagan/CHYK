@@ -151,6 +151,7 @@ api.interceptors.response.use(
           // Clear only admin session
           localStorage.removeItem(AUTH_KEYS.ADMIN_TOKEN);
           localStorage.removeItem(AUTH_KEYS.ADMIN_USER);
+          window.dispatchEvent(new CustomEvent('auth_session_cleared', { detail: { scope: 'admin' } }));
           
           if (path.startsWith('/admin') && !path.startsWith('/admin/login')) {
             window.location.href = `/admin/login?redirect=${returnUrl}`;
@@ -161,8 +162,17 @@ api.interceptors.response.use(
           localStorage.removeItem(AUTH_KEYS.USER_USER);
           localStorage.removeItem(AUTH_KEYS.LEGACY_TOKEN);
           localStorage.removeItem(AUTH_KEYS.LEGACY_USER);
+          window.dispatchEvent(new CustomEvent('auth_session_cleared', { detail: { scope: 'user' } }));
 
-          const isUserAuthRoute = path.startsWith('/profile') || path.startsWith('/my-activity') || path.startsWith('/my-registrations');
+          const isUserAuthRoute =
+            path.startsWith('/profile') ||
+            path.startsWith('/account') ||
+            path.startsWith('/my-account') ||
+            path.startsWith('/my-profile') ||
+            path.startsWith('/my-bookings') ||
+            path.startsWith('/my-seva-bookings') ||
+            path.startsWith('/my-activity') ||
+            path.startsWith('/my-registrations');
           if (isUserAuthRoute) {
             window.location.href = `/login?redirect=${returnUrl}`;
           }
@@ -181,10 +191,10 @@ export const authService = {
     api.get('/auth/verify', {
       headers: { 'X-Auth-Scope': scope },
     }),
-  getMe: () => api.get('/auth/me'),
+  getMe: () => api.get('/auth/me', { headers: { 'X-Auth-Scope': 'user' } }),
   getProfile: () => api.get('/auth/profile', { headers: { 'X-Auth-Scope': 'user' } }),
   updateProfile: (data) => api.put('/auth/profile', data, { headers: { 'X-Auth-Scope': 'user' } }),
-  changePassword: (data) => api.put('/auth/change-password', data),
+  changePassword: (data) => api.put('/auth/change-password', data, { headers: { 'X-Auth-Scope': 'user' } }),
 };
 
 export const userService = {
@@ -297,9 +307,9 @@ export const contactService = {
 
 export const generalEnquiryService = {
   submitEnquiry: (data) => api.post('/general-enquiry', data),
-  getEnquiriesAdmin: (params) => api.get('/general-enquiry', { params }),
-  updateStatus: (id, status, notes) => api.patch(`/general-enquiry/${id}/status`, { status, notes }),
-  deleteEnquiry: (id) => api.delete(`/general-enquiry/${id}`),
+  getEnquiriesAdmin: (params) => api.get('/general-enquiry', { params, headers: { 'X-Auth-Scope': 'admin' } }),
+  updateStatus: (id, status, notes) => api.patch(`/general-enquiry/${id}/status`, { status, notes }, { headers: { 'X-Auth-Scope': 'admin' } }),
+  deleteEnquiry: (id) => api.delete(`/general-enquiry/${id}`, { headers: { 'X-Auth-Scope': 'admin' } }),
 };
 
 export const volunteerService = {

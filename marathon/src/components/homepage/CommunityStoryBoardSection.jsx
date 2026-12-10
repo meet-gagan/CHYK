@@ -77,7 +77,7 @@ const FALLBACK_THOUGHTS = [
 ];
 
 export const CommunityStoryBoardSection = ({ content }) => {
-  if (content?._isEnabled === false) return null;
+  const isDisabled = content?._isEnabled === false;
 
   const [thoughts, setThoughts] = useState(FALLBACK_THOUGHTS);
   const [loading, setLoading] = useState(false);
@@ -86,6 +86,7 @@ export const CommunityStoryBoardSection = ({ content }) => {
   const subtitle = content?.subtitle || 'Read real thoughts, pledges, and words of encouragement shared by runners, students, and citizens across Adoni standing united against addiction.';
 
   useEffect(() => {
+    if (isDisabled) return;
     let isMounted = true;
     const fetchThoughts = async () => {
       try {
@@ -105,7 +106,9 @@ export const CommunityStoryBoardSection = ({ content }) => {
     return () => {
       isMounted = false;
     };
-  }, []);
+  }, [isDisabled]);
+
+  if (isDisabled) return null;
 
   return (
     <section className="w-full py-12 sm:py-16 bg-gradient-to-b from-[var(--bg-secondary,#FFFBF5)] to-[var(--bg-primary,#FFFFFF)] border-y border-[var(--border-color,rgba(11,35,64,0.08))]">

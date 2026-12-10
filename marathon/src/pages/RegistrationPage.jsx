@@ -103,6 +103,14 @@ export const RegistrationPage = () => {
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [authModalMode, setAuthModalMode] = useState('signup'); // 'signup' | 'login'
   const [pendingSubmitType, setPendingSubmitType] = useState(null); // 'INDIVIDUAL' | 'BULK'
+  const [notice, setNotice] = useState({ type: null, text: '' });
+
+  const showNotice = (type, text) => {
+    setNotice({ type, text });
+    setTimeout(() => {
+      setNotice({ type: null, text: '' });
+    }, 5000);
+  };
 
   // Helper to persist in-progress form inputs to sessionStorage
   const saveFormToSession = () => {
@@ -695,6 +703,23 @@ export const RegistrationPage = () => {
 
   return (
     <div className="max-w-4xl mx-auto px-4 pt-2 sm:pt-4 pb-14 space-y-6 sm:space-y-8">
+      {notice.text && (
+        <div
+          role="alert"
+          className={`fixed bottom-5 right-5 left-5 sm:left-auto sm:max-w-md z-50 p-4 rounded-2xl border shadow-2xl flex items-center gap-3 text-xs font-bold backdrop-blur-md animate-in fade-in slide-in-from-bottom-2 ${
+            notice.type === 'error'
+              ? 'bg-red-950/90 border-red-500/50 text-red-200'
+              : 'bg-emerald-950/90 border-emerald-500/50 text-emerald-200'
+          }`}
+        >
+          {notice.type === 'error' ? (
+            <AlertCircle className="w-5 h-5 text-red-400 shrink-0" />
+          ) : (
+            <CheckCircle className="w-5 h-5 text-emerald-400 shrink-0" />
+          )}
+          <span className="flex-1">{notice.text}</span>
+        </div>
+      )}
       
       <div className="text-center space-y-3">
         <div className="flex flex-wrap items-center justify-center gap-2">

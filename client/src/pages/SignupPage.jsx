@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import confetti from 'canvas-confetti';
 import { useAuth } from '../context/AuthContext';
@@ -25,7 +25,8 @@ export const SignupPage = () => {
   const navigate = useNavigate();
   const { signup } = useAuth();
 
-  const redirectUrl = searchParams.get('redirect') || '/profile';
+  const redirectParam = searchParams.get('redirect');
+  const redirectUrl = redirectParam || '/profile';
 
   const [formData, setFormData] = useState({
     fullName: '',
@@ -160,7 +161,7 @@ export const SignupPage = () => {
           </p>
         </div>
 
-        {redirectUrl && redirectUrl !== '/my-activity' && redirectUrl !== '/' && (
+        {redirectParam && redirectParam !== '/my-activity' && redirectParam !== '/' && (
           <div className="p-3.5 rounded-2xl bg-[var(--orange)]/10 border border-[var(--orange)]/25 flex items-start gap-3">
             <Sparkles className="w-5 h-5 text-[var(--orange)] shrink-0 mt-0.5" />
             <p className="text-xs text-[var(--text-primary)] font-semibold leading-relaxed">

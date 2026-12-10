@@ -110,7 +110,7 @@ const CARDS_DATA = [
 ];
 
 export const MythsVsFactsSection = ({ content }) => {
-  if (content?._isEnabled === false) return null;
+  const isDisabled = content?._isEnabled === false;
 
   const cardsData = (content?.items && content.items.length > 0)
     ? [
@@ -201,6 +201,8 @@ export const MythsVsFactsSection = ({ content }) => {
 
   const sectionTitle = content?.title || "MYTH's VS FACT's";
   const sectionSubtitle = content?.subtitle || 'Know the truth. Make the right choice.';
+
+  if (isDisabled) return null;
 
   return (
     <section id="myths-vs-facts" className="mvf-section" aria-label="Myths vs Facts Awareness Slider">

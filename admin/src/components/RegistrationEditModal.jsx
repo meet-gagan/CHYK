@@ -5,6 +5,17 @@ import { adminRegistrationService } from '../services/adminApi';
 export const RegistrationEditModal = ({ registration, onClose, onUpdated }) => {
   if (!registration) return null;
 
+  return (
+    <RegistrationEditModalContent
+      key={registration.registrationId || registration._id}
+      registration={registration}
+      onClose={onClose}
+      onUpdated={onUpdated}
+    />
+  );
+};
+
+const RegistrationEditModalContent = ({ registration, onClose, onUpdated }) => {
   const [form, setForm] = useState({
     fullName: registration.fullName || '',
     age: registration.age ?? '',

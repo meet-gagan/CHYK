@@ -71,8 +71,23 @@ export const AuthProvider = ({ children }) => {
       }
     };
 
+    const handleSessionCleared = (e) => {
+      const scope = e?.detail?.scope;
+      if (scope === 'admin') {
+        setAdminUser(null);
+        setAdminToken('');
+      } else if (scope === 'user') {
+        setNormalUser(null);
+        setNormalToken('');
+      }
+    };
+
     window.addEventListener('storage', handleStorageChange);
-    return () => window.removeEventListener('storage', handleStorageChange);
+    window.addEventListener('auth_session_cleared', handleSessionCleared);
+    return () => {
+      window.removeEventListener('storage', handleStorageChange);
+      window.removeEventListener('auth_session_cleared', handleSessionCleared);
+    };
   }, []);
 
   // Check if current active page is within the Admin panel

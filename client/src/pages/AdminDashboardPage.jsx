@@ -69,6 +69,7 @@ import {
 } from 'lucide-react';
 
 export const AdminDashboardPage = ({ defaultTab }) => {
+  const navigate = useNavigate();
   const { adminUser, user, isAdmin, logoutAdmin, logout } = useAuth();
   const getTabFromUrl = () => {
     if (defaultTab) return defaultTab;

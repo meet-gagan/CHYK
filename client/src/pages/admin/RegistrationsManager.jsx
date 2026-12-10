@@ -592,7 +592,8 @@ export const RegistrationsManager = () => {
                         </div>
                       </td>
                     </tr>
-                  ))
+                  );
+                })
                 ) : (
                   <tr>
                     <td colSpan="8" className="p-8 text-center text-[var(--text-muted)]">
