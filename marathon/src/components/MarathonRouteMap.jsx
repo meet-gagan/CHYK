@@ -78,8 +78,8 @@ export const MarathonRouteMap = ({ className = '' }) => {
               referrerPolicy="no-referrer-when-downgrade"
               title={
                 activePoint
-                  ? `${activePoint.name} - Anti-Drug Mini-Marathon 2026 Water Point`
-                  : 'Anti-Drug Mini-Marathon 2026 Route Map - Municipal High School to Chinmaya Mission via Gosha Hospital'
+                  ? `${activePoint.name} - Anti-Drug Mini-Marathon 2027 Water Point`
+                  : 'Anti-Drug Mini-Marathon 2027 Route Map - Municipal High School to Chinmaya Mission via Gosha Hospital'
               }
               className="w-full h-full min-h-[380px] sm:min-h-[440px]"
             />

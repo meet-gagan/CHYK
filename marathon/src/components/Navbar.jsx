@@ -1,20 +1,19 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { LeftLogo } from './common/LogoGroup';
+import { MarathonEmblem } from './common/MarathonEmblem';
 import {
   Menu,
   X,
   LogOut,
-  Award,
   ChevronDown,
   User,
   Activity,
-  LogIn,
-  Sparkles,
   MessageSquare,
   Film,
   HeartPulse,
+  ArrowRight,
 } from 'lucide-react';
 
 export const Navbar = () => {
@@ -27,8 +26,18 @@ export const Navbar = () => {
   } = useAuth();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [userDropdownOpen, setUserDropdownOpen] = useState(false);
+  const userDropdownRef = useRef(null);
   const location = useLocation();
   const navigate = useNavigate();
+
+  const navLinks = [
+    { name: 'Home', path: '/' },
+    { name: 'About', path: '/about' },
+    { name: 'Your Thoughts', path: '/your-thoughts', isLive: true },
+    { name: "FAQ's", path: '/faqs' },
+    { name: 'Udaan', path: '/udaan', icon: 'udaan' },
+    { name: 'Wellness Centers', path: '/wellness-centers', icon: 'wellness' },
+  ];
 
   const handleRegisterClick = (e) => {
     if (e) e.preventDefault();
@@ -39,20 +48,28 @@ export const Navbar = () => {
     }
   };
 
-  // Close dropdown and drawer on route change
+  const handleLogout = () => {
+    setUserDropdownOpen(false);
+    setMobileMenuOpen(false);
+    if (logoutUser) logoutUser();
+    else logout();
+    navigate('/');
+  };
+
   useEffect(() => {
     setUserDropdownOpen(false);
     setMobileMenuOpen(false);
   }, [location.pathname]);
 
-  const navLinks = [
-    { name: 'Home', path: '/' },
-    { name: 'About', path: '/about' },
-    { name: 'Your Thoughts', path: '/your-thoughts' },
-    { name: "FAQ's", path: '/faqs' },
-    { name: 'Udaan', path: '/udaan' },
-    { name: 'Wellness Centers', path: '/wellness-centers' },
-  ];
+  useEffect(() => {
+    const handleClickOutside = (event) => {
+      if (userDropdownRef.current && !userDropdownRef.current.contains(event.target)) {
+        setUserDropdownOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
 
   const isActive = (path) => {
     if (path.startsWith('/#')) {
@@ -61,312 +78,306 @@ export const Navbar = () => {
     if (path === '/udaan') {
       return location.pathname === '/udaan' || location.pathname === '/videos';
     }
+    if (path === '/faqs') {
+      return location.pathname === '/faqs' || location.pathname === '/faq';
+    }
     return location.pathname === path;
   };
 
+  const firstName = (normalUser?.fullName || normalUser?.full_name || 'Account').split(' ')[0];
+
   return (
-    <header className="fixed top-0 left-0 right-0 z-50 w-full bg-[var(--glass-bg,#FFFFFF)]/95 backdrop-blur-md border-b border-[var(--glass-border,rgba(11,35,64,0.1))] shadow-sm transition-colors duration-200">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex items-center justify-between h-16 sm:h-18 md:h-20 gap-3 sm:gap-4">
-          
-          <div className="flex items-center gap-3 shrink-0 h-full py-2">
-            <LeftLogo />
-            <div className="hidden xl:block border-l border-[var(--border-color)] pl-3">
-              <span className="text-[10px] uppercase tracking-widest font-black text-[var(--orange)] block leading-tight whitespace-nowrap inline-block">
-                MINI&#8209;MARATHON 2026
-              </span>
-              <span className="text-xs font-bold text-[var(--text-primary)] block leading-tight whitespace-nowrap">
+    <header className="fixed top-0 left-0 right-0 z-50 w-full bg-white text-[#1F2937] border-b border-slate-200 transition-colors duration-200">
+      {/* SECTION A: TOP HEADER */}
+      <div className="w-full max-w-[1440px] mx-auto px-3 sm:px-5 lg:px-8 h-[60px] lg:h-[72px] grid grid-cols-[1fr_auto_1fr] items-center gap-3 lg:gap-6">
+        {/* LEFT SECTION: Chinmaya Mission Logo */}
+        <div className="justify-self-start flex items-center shrink-0 min-w-0">
+          <LeftLogo />
+        </div>
+
+        {/* CENTER SECTION: Running Emblem + MINI-MARATHON 2027 / Anti-Drug Movement Run */}
+        <Link
+          to="/"
+          className="justify-self-center flex items-center justify-center gap-2.5 sm:gap-3 min-w-0 no-underline group"
+          aria-label="Mini-Marathon 2027 Home"
+        >
+          <MarathonEmblem className="w-9 h-9 sm:w-10 sm:h-10 lg:w-11 lg:h-11 shrink-0 transition-transform duration-200 group-hover:scale-105" />
+
+          <div className="flex flex-col items-center justify-center text-center min-w-0">
+            <span className="font-heading font-extrabold text-[13px] sm:text-[16px] lg:text-[18px] xl:text-[21px] tracking-[0.03em] text-[#111827] leading-[1.1] whitespace-nowrap">
+              MINI-MARATHON <span className="text-[#E84118]">2027</span>
+            </span>
+            <span className="flex items-center justify-center gap-2 mt-1 w-full">
+              <span className="hidden sm:block flex-1 max-w-[36px] h-[1px] bg-[#C85A32]/70" aria-hidden="true" />
+              <span className="text-[9.5px] sm:text-[10.5px] xl:text-[12px] italic font-medium text-[#2D2422] tracking-wide whitespace-nowrap leading-none">
                 Anti-Drug Movement Run
               </span>
-            </div>
+              <span className="hidden sm:block flex-1 max-w-[36px] h-[1px] bg-[#C85A32]/70" aria-hidden="true" />
+            </span>
+          </div>
+        </Link>
+
+        {/* RIGHT SECTION: REGISTER NOW | Sign In | Sign Up | Chyk */}
+        <div className="justify-self-end flex items-center shrink-0">
+          <div className="hidden lg:flex items-center gap-2 xl:gap-3">
+            <button
+              type="button"
+              onClick={handleRegisterClick}
+              className="px-3.5 xl:px-5 py-1.5 xl:py-2 rounded-full bg-[#E84118] hover:bg-[#D13610] text-white text-[11px] xl:text-xs font-extrabold uppercase tracking-wider inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer transition-colors border border-[#E84118]"
+            >
+              <span>REGISTER NOW</span>
+              <ArrowRight className="w-3.5 h-3.5 stroke-[2.5]" />
+            </button>
+
+            {isUserAuthenticated && normalUser ? (
+              <div className="relative" ref={userDropdownRef}>
+                <button
+                  type="button"
+                  onClick={() => setUserDropdownOpen((prev) => !prev)}
+                  className="px-3 xl:px-3.5 py-1.5 rounded-full bg-white hover:bg-orange-50/70 border border-[#DFCBB2] hover:border-[#E84118] text-[#1F2937] text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer transition-colors"
+                >
+                  <span className="w-5 h-5 rounded-full bg-[#E84118] text-white flex items-center justify-center text-[10px] font-bold">
+                    {firstName.charAt(0).toUpperCase()}
+                  </span>
+                  <span className="max-w-[90px] truncate">{firstName}</span>
+                  <ChevronDown className="w-3.5 h-3.5 text-slate-500" />
+                </button>
+
+                {userDropdownOpen && (
+                  <div className="absolute right-0 mt-2 w-56 rounded-2xl bg-white border border-slate-200 shadow-xl py-2 z-50">
+                    <div className="px-4 py-2 border-b border-slate-100">
+                      <p className="text-xs font-bold text-[#111827] truncate">
+                        {normalUser.fullName || normalUser.full_name}
+                      </p>
+                      <p className="text-[11px] text-slate-500 truncate">
+                        {normalUser.email || normalUser.phone}
+                      </p>
+                    </div>
+                    <Link
+                      to="/profile"
+                      onClick={() => setUserDropdownOpen(false)}
+                      className="flex items-center gap-2.5 px-4 py-2 text-xs font-semibold text-[#1F2937] hover:bg-orange-50 hover:text-[#E84118] no-underline"
+                    >
+                      <User className="w-3.5 h-3.5" />
+                      <span>My Profile</span>
+                    </Link>
+                    <Link
+                      to="/my-activity"
+                      onClick={() => setUserDropdownOpen(false)}
+                      className="flex items-center gap-2.5 px-4 py-2 text-xs font-semibold text-[#1F2937] hover:bg-orange-50 hover:text-[#E84118] no-underline"
+                    >
+                      <Activity className="w-3.5 h-3.5" />
+                      <span>My Activity &amp; Passes</span>
+                    </Link>
+                    <button
+                      type="button"
+                      onClick={handleLogout}
+                      className="w-full flex items-center gap-2.5 px-4 py-2 text-xs font-semibold text-red-600 hover:bg-red-50 text-left cursor-pointer border-t border-slate-100 mt-1 pt-2"
+                    >
+                      <LogOut className="w-3.5 h-3.5" />
+                      <span>Sign Out</span>
+                    </button>
+                  </div>
+                )}
+              </div>
+            ) : (
+              <div className="flex items-center gap-2.5 xl:gap-3.5">
+                <Link
+                  to="/login"
+                  className="px-1.5 py-1 text-[12.5px] xl:text-[13.5px] font-medium text-[#1F2937] hover:text-[#E84118] transition-colors whitespace-nowrap no-underline"
+                >
+                  Sign In
+                </Link>
+                <span className="h-4 w-px bg-slate-200" aria-hidden="true" />
+                <Link
+                  to="/signup"
+                  className="px-1.5 py-1 text-[12.5px] xl:text-[13.5px] font-medium text-[#1F2937] hover:text-[#E84118] transition-colors whitespace-nowrap no-underline"
+                >
+                  Sign Up
+                </Link>
+              </div>
+            )}
+
+            <span className="h-7 w-px bg-slate-200 mx-0.5 xl:mx-1.5" aria-hidden="true" />
           </div>
 
-          <nav className="hidden lg:flex items-center gap-2.5 xl:gap-4 2xl:gap-6 shrink-0">
-            {navLinks.map((link) => (
-              <Link
-                key={link.name}
-                to={link.path}
-                className={`text-xs xl:text-sm font-bold tracking-wide transition-colors hover:text-[var(--orange)] text-decoration-none flex items-center gap-1.5 whitespace-nowrap ${
-                  isActive(link.path)
-                    ? 'text-[var(--orange)] font-extrabold'
-                    : 'text-[var(--text-primary)] opacity-85'
-                }`}
-              >
-                {(link.name === 'Udaan' || link.name === 'Videos') && (
-                  <Film className="w-3.5 h-3.5 text-red-500 shrink-0 hidden xl:inline-block" />
-                )}
-                {link.name === 'Wellness Centers' && (
-                  <HeartPulse className="w-3.5 h-3.5 text-rose-500 shrink-0 hidden xl:inline-block" />
-                )}
-                {link.name === 'Your Thoughts' && (
-                  <MessageSquare className="w-3.5 h-3.5 text-[var(--orange)] shrink-0 hidden xl:inline-block" />
-                )}
-                <span>{link.name}</span>
-                {link.name === 'Your Thoughts' && (
-                  <span className="hidden xl:inline-flex items-center px-1.5 py-0.2 rounded-full text-[9px] font-black uppercase tracking-wider bg-[var(--orange)]/15 text-[var(--orange)] border border-[var(--orange)]/30">
-                    Live
-                  </span>
-                )}
-              </Link>
-            ))}
-          </nav>
+          <Link to="/" className="hidden lg:flex items-center shrink-0 no-underline" title="Chinmaya Yuva Kendra">
+            <img
+              src="/assets/logos/chyk-logo.png"
+              alt="CHYK Logo"
+              style={{ height: '30px', maxHeight: '30px', width: 'auto', objectFit: 'contain', display: 'block' }}
+              className="shrink-0"
+            />
+          </Link>
 
-          <div className="flex items-center gap-2 sm:gap-3 shrink-0">
-            
-            <div className="hidden lg:flex items-center gap-2 xl:gap-3 shrink-0">
-              <button
-                type="button"
-                onClick={handleRegisterClick}
-                className="btn-primary py-1.5 px-3 lg:px-3.5 text-[11px] xl:text-xs font-black shadow-md flex items-center gap-1.5 hover:scale-[1.02] transition-transform cursor-pointer whitespace-nowrap shrink-0"
-              >
-                <Award className="w-3.5 h-3.5 shrink-0" />
-                <span className="whitespace-nowrap">REGISTER NOW</span>
-              </button>
-
-              {isUserAuthenticated && normalUser ? (
-                <div className="flex items-center gap-2.5">
-                  <div className="relative">
-                    <button
-                      onClick={() => setUserDropdownOpen(!userDropdownOpen)}
-                      className="flex items-center gap-2 py-1.5 px-3 rounded-full bg-[var(--bg-tertiary)] border border-[var(--border-color)] hover:border-[var(--orange)] text-[var(--text-primary)] transition-all font-bold text-xs shadow-sm"
-                    >
-                      <div className="w-6 h-6 rounded-full bg-[var(--orange)] text-white flex items-center justify-center font-black text-[11px]">
-                        {normalUser.fullName ? normalUser.fullName.charAt(0).toUpperCase() : 'U'}
-                      </div>
-                      <span className="max-w-[100px] truncate">{normalUser.fullName || 'Account'}</span>
-                      <ChevronDown className="w-3.5 h-3.5 text-[var(--text-muted)]" />
-                    </button>
-
-                    {userDropdownOpen && (
-                      <div className="absolute right-0 mt-2 w-60 py-2 bg-[var(--bg-secondary)] border border-[var(--border-color)] rounded-2xl shadow-2xl z-50 animate-in fade-in">
-                        <div className="px-4 py-2.5 border-b border-[var(--border-color)]">
-                          <p className="text-xs font-black text-[var(--text-primary)] truncate">{normalUser.fullName}</p>
-                          <p className="text-[11px] text-[var(--text-muted)] font-mono">+91 {normalUser.phone}</p>
-                        </div>
-
-                        <div className="py-1">
-                          <Link
-                            to="/my-activity"
-                            onClick={() => setUserDropdownOpen(false)}
-                            className="flex items-center gap-2.5 px-4 py-2 text-xs font-bold text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)] hover:text-[var(--orange)] text-decoration-none transition-colors"
-                          >
-                            <Activity className="w-3.5 h-3.5 text-emerald-500" />
-                            <span>My Passes & Activity</span>
-                          </Link>
-
-                          <Link
-                            to="/profile"
-                            onClick={() => setUserDropdownOpen(false)}
-                            className="flex items-center gap-2.5 px-4 py-2 text-xs font-bold text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)] hover:text-[var(--orange)] text-decoration-none transition-colors"
-                          >
-                            <User className="w-3.5 h-3.5 text-[var(--orange)]" />
-                            <span>My Profile</span>
-                          </Link>
-                        </div>
-
-                        <div className="pt-1 border-t border-[var(--border-color)]">
-                          <button
-                            onClick={() => {
-                              setUserDropdownOpen(false);
-                              if (logoutUser) logoutUser();
-                              else logout();
-                              navigate('/');
-                            }}
-                            className="w-full flex items-center gap-2.5 px-4 py-2 text-xs font-bold text-red-500 hover:bg-red-500/10 text-left transition-colors"
-                          >
-                            <LogOut className="w-3.5 h-3.5" />
-                            <span>Sign Out</span>
-                          </button>
-                        </div>
-                      </div>
-                    )}
-                  </div>
-
-                  <div className="flex items-center pl-1 sm:pl-2 border-l border-[var(--border-color)]/60 shrink-0">
-                    <Link
-                      to="/"
-                      className="flex items-center text-decoration-none group cursor-pointer"
-                      title="Go to Mini-Marathon Home"
-                      aria-label="Go to Mini-Marathon Home"
-                    >
-                      <img
-                        src="/assets/logos/chyk-logo.png"
-                        alt="Chinmaya Yuva Kendra, Adoni"
-                        style={{ height: '32px', maxHeight: '32px', width: 'auto', objectFit: 'contain', display: 'block' }}
-                        className="hover:scale-105 transition-transform duration-200 shrink-0"
-                      />
-                    </Link>
-                  </div>
-                </div>
-              ) : (
-                <div className="flex items-center gap-1.5 xl:gap-2.5">
-                  <Link
-                    to="/login"
-                    className="flex items-center gap-1.5 px-3 py-1.5 xl:py-2 rounded-full bg-[var(--bg-tertiary)] border border-[var(--border-color)] hover:border-[var(--orange)] text-[var(--text-primary)] text-xs font-bold transition-all text-decoration-none shadow-sm whitespace-nowrap"
-                  >
-                    <LogIn className="w-3.5 h-3.5 text-[var(--orange)]" />
-                    <span>Sign In</span>
-                  </Link>
-
-                  <Link
-                    to="/signup"
-                    className="hidden xl:flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-[var(--orange)]/10 border border-[var(--orange)]/30 text-[var(--orange)] hover:bg-[var(--orange)] hover:text-white text-xs font-bold transition-all text-decoration-none whitespace-nowrap"
-                  >
-                    <Sparkles className="w-3.5 h-3.5" />
-                    <span>Sign Up</span>
-                  </Link>
-
-                  <div className="flex items-center pl-1 sm:pl-2 border-l border-[var(--border-color)]/60 shrink-0">
-                    <Link
-                      to="/"
-                      className="flex items-center text-decoration-none group cursor-pointer"
-                      title="Go to Mini-Marathon Home"
-                      aria-label="Go to Mini-Marathon Home"
-                    >
-                      <img
-                        src="/assets/logos/chyk-logo.png"
-                        alt="Chinmaya Yuva Kendra, Adoni"
-                        style={{ height: '30px', maxHeight: '30px', width: 'auto', objectFit: 'contain', display: 'block' }}
-                        className="hover:scale-105 transition-transform duration-200 shrink-0"
-                      />
-                    </Link>
-                  </div>
-                </div>
-              )}
-            </div>
-
-            <div className="flex lg:hidden items-center gap-2">
-              <Link
-                to="/"
-                className="flex items-center text-decoration-none mr-1 shrink-0 cursor-pointer"
-                title="Go to Mini-Marathon Home"
-                aria-label="Go to Mini-Marathon Home"
-              >
-                <img
-                  src="/assets/logos/chyk-logo.png"
-                  alt="Chinmaya Yuva Kendra, Adoni"
-                  style={{ height: '26px', maxHeight: '26px', width: 'auto', objectFit: 'contain', display: 'block' }}
-                  className="hover:scale-105 transition-transform duration-200 shrink-0"
-                />
-              </Link>
-              <button
-                onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-                className="p-2 rounded-xl bg-[var(--bg-tertiary)] text-[var(--text-primary)] border border-[var(--border-color)] focus:outline-none"
-                aria-label="Toggle Navigation Menu"
-              >
-                {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
-              </button>
-            </div>
+          {/* Mobile / Tablet right logo & menu button */}
+          <div className="flex lg:hidden items-center gap-2 shrink-0">
+            <img
+              src="/assets/logos/chyk-logo.png"
+              alt="CHYK Logo"
+              style={{ height: '18px', maxHeight: '18px', width: 'auto', objectFit: 'contain', display: 'block' }}
+              className="hidden sm:block shrink-0"
+            />
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen((prev) => !prev)}
+              aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
+              aria-expanded={mobileMenuOpen}
+              className="p-2 rounded-xl border border-slate-200 bg-white text-[#1F2937] hover:border-[#E84118] hover:text-[#E84118] transition-colors cursor-pointer"
+            >
+              {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+            </button>
           </div>
         </div>
       </div>
 
-      {mobileMenuOpen && (
-        <div className="lg:hidden bg-[var(--bg-secondary)] border-b border-[var(--border-color)] px-4 pt-3 pb-6 space-y-4 max-h-[85vh] overflow-y-auto shadow-2xl animate-in slide-in-from-top-2">
-          
-          {isUserAuthenticated && normalUser ? (
-            <div className="p-3.5 rounded-2xl bg-[var(--bg-tertiary)] border border-[var(--border-color)] flex items-center justify-between gap-3">
-              <div className="flex items-center gap-2.5 truncate">
-                <div className="w-9 h-9 rounded-full bg-[var(--orange)] text-white flex items-center justify-center font-black text-sm">
-                  {normalUser.fullName ? normalUser.fullName.charAt(0).toUpperCase() : 'U'}
-                </div>
-                <div className="truncate">
-                  <p className="text-xs font-black text-[var(--text-primary)] truncate">{normalUser.fullName}</p>
-                  <p className="text-[11px] text-[var(--text-muted)] font-mono">+91 {normalUser.phone}</p>
-                </div>
-              </div>
-              <Link
-                to="/my-activity"
-                onClick={() => setMobileMenuOpen(false)}
-                className="px-2.5 py-1 rounded-xl bg-[var(--orange)]/15 text-[var(--orange)] text-[11px] font-bold text-decoration-none"
-              >
-                My Passes
-              </Link>
-            </div>
-          ) : (
-            <div className="grid grid-cols-2 gap-2 pt-1">
-              <Link
-                to="/login"
-                onClick={() => setMobileMenuOpen(false)}
-                className="flex items-center justify-center gap-1.5 py-2.5 rounded-xl bg-[var(--bg-tertiary)] border border-[var(--border-color)] text-xs font-bold text-[var(--text-primary)] text-decoration-none"
-              >
-                <LogIn className="w-4 h-4 text-[var(--orange)]" />
-                <span>Sign In</span>
-              </Link>
-              <Link
-                to="/signup"
-                onClick={() => setMobileMenuOpen(false)}
-                className="flex items-center justify-center gap-1.5 py-2.5 rounded-xl bg-[var(--orange)]/15 border border-[var(--orange)]/30 text-xs font-bold text-[var(--orange)] text-decoration-none"
-              >
-                <Sparkles className="w-4 h-4" />
-                <span>Sign Up</span>
-              </Link>
-            </div>
-          )}
-
-          <nav className="flex flex-col space-y-2 pt-2 border-t border-[var(--border-color)]">
-            {navLinks.map((link) => (
+      {/* SECTION B (DESKTOP): MAIN NAVIGATION BAR */}
+      <nav
+        aria-label="Mini-Marathon Main Navigation"
+        className="hidden lg:block w-full bg-white border-t border-slate-200/90 h-[46px]"
+      >
+        <div className="max-w-[1440px] mx-auto px-6 h-full flex items-center justify-center gap-7 xl:gap-10">
+          {navLinks.map((link) => {
+            const active = isActive(link.path);
+            return (
               <Link
                 key={link.name}
                 to={link.path}
-                onClick={() => setMobileMenuOpen(false)}
-                className={`text-sm font-bold px-3 py-2.5 rounded-xl text-decoration-none flex items-center justify-between ${
-                  isActive(link.path)
-                    ? 'bg-[var(--orange)]/10 text-[var(--orange)] font-extrabold'
-                    : 'text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)]'
+                className={`relative h-full inline-flex items-center gap-1.5 text-[13.5px] xl:text-[14px] tracking-wide transition-colors whitespace-nowrap no-underline ${
+                  active
+                    ? 'text-[#E84118] font-semibold'
+                    : 'text-[#1F2937] font-medium hover:text-[#E84118]'
                 }`}
               >
-                <span className="flex items-center gap-2.5">
-                  {(link.name === 'Udaan' || link.name === 'Videos') && (
-                    <Film className="w-4 h-4 text-red-500" />
-                  )}
-                  {link.name === 'Wellness Centers' && (
-                    <HeartPulse className="w-4 h-4 text-rose-500" />
-                  )}
-                  {link.name === 'Your Thoughts' && (
-                    <MessageSquare className="w-4 h-4 text-[var(--orange)]" />
-                  )}
-                  <span>{link.name}</span>
-                </span>
-                {link.name === 'Your Thoughts' && (
-                  <span className="px-2 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-[var(--orange)] text-white">
-                    Live
+                {link.icon === 'udaan' && (
+                  <Film className="w-4 h-4 text-[#DF2B2B] shrink-0" />
+                )}
+                {link.icon === 'wellness' && (
+                  <HeartPulse className="w-4 h-4 text-[#DB2777] shrink-0" />
+                )}
+                <span>{link.name}</span>
+                {link.isLive && (
+                  <span className="ml-1 px-1.5 py-[2px] rounded bg-[#EC5B4E] text-white text-[9px] font-extrabold uppercase tracking-wider leading-none">
+                    LIVE
                   </span>
                 )}
+                {active && (
+                  <span
+                    className="absolute bottom-0 left-0 right-0 h-[2.5px] bg-[#E84118] rounded-t-full"
+                    aria-hidden="true"
+                  />
+                )}
               </Link>
-            ))}
-          </nav>
+            );
+          })}
+        </div>
+      </nav>
 
-          <div className="pt-3 border-t border-[var(--border-color)] flex flex-col gap-2.5">
+      {/* MOBILE / TABLET SECONDARY BAR: Always keep Register Now, Sign In, Sign Up accessible */}
+      <div className="lg:hidden w-full bg-white border-t border-slate-200/80 h-[44px] px-2 sm:px-4 flex items-center justify-center gap-1.5 sm:gap-2.5 overflow-x-auto">
+        <button
+          type="button"
+          onClick={handleRegisterClick}
+          className="px-3 sm:px-4 py-1.5 rounded-full bg-[#E84118] hover:bg-[#D13610] text-white text-[10.5px] sm:text-xs font-extrabold uppercase tracking-wider inline-flex items-center gap-1 whitespace-nowrap cursor-pointer shrink-0"
+        >
+          <span>REGISTER NOW</span>
+          <ArrowRight className="w-3 h-3 stroke-[2.5]" />
+        </button>
+
+        {isUserAuthenticated && normalUser ? (
+          <>
+            <Link
+              to="/profile"
+              className="px-3 py-1 rounded-full bg-white border border-[#DFCBB2] text-[#1F2937] text-[11px] sm:text-xs font-semibold inline-flex items-center gap-1 whitespace-nowrap no-underline shrink-0"
+            >
+              <User className="w-3 h-3 text-[#E84118]" />
+              <span className="max-w-[85px] truncate">{firstName}</span>
+            </Link>
             <button
               type="button"
-              onClick={(e) => {
-                setMobileMenuOpen(false);
-                handleRegisterClick(e);
-              }}
-              className="btn-primary w-full justify-center py-3 font-extrabold text-xs flex items-center gap-2 cursor-pointer"
+              onClick={handleLogout}
+              className="px-3 py-1 rounded-full bg-[#FCECE9] border border-[#F3C5BC] text-[#1F2937] text-[11px] sm:text-xs font-semibold inline-flex items-center gap-1 whitespace-nowrap cursor-pointer shrink-0"
             >
-              <Award className="w-4 h-4" />
-              <span>REGISTER FOR MINI-MARATHON</span>
+              <LogOut className="w-3 h-3 text-[#E84118]" />
+              <span>Sign Out</span>
             </button>
-
-            {isUserAuthenticated && (
-              <button
-                onClick={() => {
-                  setMobileMenuOpen(false);
-                  if (logoutUser) logoutUser();
-                  else logout();
-                  navigate('/');
-                }}
-                className="w-full flex items-center justify-center gap-2 p-2.5 rounded-xl bg-red-500/10 text-red-500 text-xs font-bold"
-              >
-                <LogOut className="w-4 h-4" />
-                <span>Sign Out</span>
-              </button>
-            )}
+          </>
+        ) : (
+          <div className="flex items-center gap-2 shrink-0">
+            <Link
+              to="/login"
+              className="px-1.5 py-1 text-[11.5px] sm:text-xs font-medium text-[#1F2937] hover:text-[#E84118] whitespace-nowrap no-underline"
+            >
+              Sign In
+            </Link>
+            <span className="h-3.5 w-px bg-slate-200" aria-hidden="true" />
+            <Link
+              to="/signup"
+              className="px-1.5 py-1 text-[11.5px] sm:text-xs font-medium text-[#1F2937] hover:text-[#E84118] whitespace-nowrap no-underline"
+            >
+              Sign Up
+            </Link>
           </div>
+        )}
+      </div>
+
+      {/* MOBILE / TABLET DRAWER MENU */}
+      {mobileMenuOpen && (
+        <div className="lg:hidden bg-white border-t border-slate-200 shadow-xl px-4 py-4 space-y-3 max-h-[calc(100vh-104px)] overflow-y-auto">
+          <nav className="flex flex-col space-y-1" aria-label="Mobile Navigation">
+            {navLinks.map((link) => {
+              const active = isActive(link.path);
+              return (
+                <Link
+                  key={link.name}
+                  to={link.path}
+                  onClick={() => setMobileMenuOpen(false)}
+                  className={`flex items-center justify-between px-3 py-2.5 rounded-xl text-sm no-underline transition-colors ${
+                    active
+                      ? 'bg-[#FCECE9] text-[#E84118] font-bold'
+                      : 'text-[#1F2937] font-medium hover:bg-slate-50'
+                  }`}
+                >
+                  <span className="flex items-center gap-2.5">
+                    {link.icon === 'udaan' && <Film className="w-4 h-4 text-[#DF2B2B]" />}
+                    {link.icon === 'wellness' && <HeartPulse className="w-4 h-4 text-[#DB2777]" />}
+                    {link.isLive && <MessageSquare className="w-4 h-4 text-[#E84118]" />}
+                    <span>{link.name}</span>
+                  </span>
+                  {link.isLive && (
+                    <span className="px-2 py-0.5 rounded bg-[#EC5B4E] text-white text-[10px] font-extrabold uppercase tracking-wider">
+                      LIVE
+                    </span>
+                  )}
+                </Link>
+              );
+            })}
+          </nav>
+
+          {isUserAuthenticated && (
+            <div className="pt-2 border-t border-slate-200 grid grid-cols-2 gap-2">
+              <Link
+                to="/profile"
+                onClick={() => setMobileMenuOpen(false)}
+                className="flex items-center justify-center gap-1.5 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-[#1F2937] no-underline"
+              >
+                <User className="w-3.5 h-3.5 text-[#E84118]" />
+                <span>My Profile</span>
+              </Link>
+              <Link
+                to="/my-activity"
+                onClick={() => setMobileMenuOpen(false)}
+                className="flex items-center justify-center gap-1.5 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-[#1F2937] no-underline"
+              >
+                <Activity className="w-3.5 h-3.5 text-[#E84118]" />
+                <span>My Activity</span>
+              </Link>
+            </div>
+          )}
         </div>
       )}
     </header>
   );
 };
+
+export default Navbar;

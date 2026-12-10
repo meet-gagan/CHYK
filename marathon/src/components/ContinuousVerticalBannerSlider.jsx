@@ -50,7 +50,7 @@ export const ContinuousVerticalBannerSlider = ({ banners = [] }) => {
     {
       id: 'p7',
       imageUrl: 'https://images.unsplash.com/photo-1544367567-0f2fcb009e0b?q=80&w=800&auto=format&fit=crop',
-      title: 'MOVE. INSPIRE. CONNECT. ADONI 2026',
+      title: 'MOVE. INSPIRE. CONNECT. ADONI 2027',
       tag: 'ANTI-DRUG MOVEMENT',
       color: 'from-blue-600 to-cyan-400',
     },
@@ -92,7 +92,7 @@ export const ContinuousVerticalBannerSlider = ({ banners = [] }) => {
   const activeCleanTag = activeItem
     ? (activeItem.tag || activeItem.category || '')
         .replace(/\b(mini-)?marathon\b\s*/gi, '')
-        .replace(/\b2026\b/gi, '')
+        .replace(/\b202[67]\b/gi, '')
         .trim()
     : '';
 
@@ -112,7 +112,7 @@ export const ContinuousVerticalBannerSlider = ({ banners = [] }) => {
         {duplicatedItems.map((item, idx) => {
           const cleanTag = (item.tag || item.category || '')
             .replace(/\b(mini-)?marathon\b\s*/gi, '')
-            .replace(/\b2026\b/gi, '')
+            .replace(/\b202[67]\b/gi, '')
             .trim();
 
           const originalIndex = idx % itemsToDisplay.length;
@@ -235,7 +235,7 @@ export const ContinuousVerticalBannerSlider = ({ banners = [] }) => {
                   {activeItem.title}
                 </h4>
                 <p className="text-xs text-slate-400 font-bold tracking-wider uppercase">
-                  CHINMAYA YUVA KENDRA, ADONI • Anti-Drug Movement 2026
+                  CHINMAYA YUVA KENDRA, ADONI • Anti-Drug Movement 2027
                 </p>
               </div>
 

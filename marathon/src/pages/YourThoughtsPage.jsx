@@ -112,8 +112,24 @@ export const YourThoughtsPage = () => {
   const navigate = useNavigate();
 
   // Story Board state
-  const [thoughts, setThoughts] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const [thoughts, setThoughts] = useState(() => {
+    try {
+      const cached = localStorage.getItem('cached_marathon_approved_thoughts');
+      const parsed = cached ? JSON.parse(cached) : null;
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
+  });
+  const [loading, setLoading] = useState(() => {
+    try {
+      const cached = localStorage.getItem('cached_marathon_approved_thoughts');
+      const parsed = cached ? JSON.parse(cached) : null;
+      return !(Array.isArray(parsed) && parsed.length > 0);
+    } catch {
+      return true;
+    }
+  });
   const [error, setError] = useState(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedColorFilter, setSelectedColorFilter] = useState('ALL');
@@ -153,7 +169,7 @@ export const YourThoughtsPage = () => {
 
   // Set document title & fetch multi-website CMS data
   useEffect(() => {
-    document.title = 'Your Thoughts & Story Board | Mini-Marathon 2026';
+    document.title = 'Your Thoughts & Story Board | Mini-Marathon 2027';
     window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
 
     webContentService
@@ -169,23 +185,47 @@ export const YourThoughtsPage = () => {
 
   const f = pageData?.fieldsMap || {};
 
-  // Fetch approved thoughts
+  // Fetch approved thoughts with automatic retry and resilient local cache fallback
   const fetchThoughts = async () => {
-    setLoading(true);
     setError(null);
+    let hasCachedThoughts = false;
     try {
-      const res = await thoughtService.getApprovedThoughts({ limit: 100 });
-      if (res.data?.success) {
-        setThoughts(res.data.data || []);
-      } else {
-        setError('Unable to load thoughts right now.');
-      }
-    } catch (err) {
-      console.error('Error fetching approved thoughts:', err);
-      setError('Could not connect to the story board. Please try again later.');
-    } finally {
-      setLoading(false);
+      const cached = localStorage.getItem('cached_marathon_approved_thoughts');
+      const parsed = cached ? JSON.parse(cached) : null;
+      hasCachedThoughts = Array.isArray(parsed) && parsed.length > 0;
+    } catch {}
+
+    if (!hasCachedThoughts) {
+      setLoading(true);
     }
+
+    let lastErr = null;
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try {
+        const res = await thoughtService.getApprovedThoughts({ limit: 100 });
+        if (res.data?.success && Array.isArray(res.data.data)) {
+          setThoughts(res.data.data);
+          try {
+            localStorage.setItem('cached_marathon_approved_thoughts', JSON.stringify(res.data.data));
+          } catch {}
+          setError(null);
+          setLoading(false);
+          return;
+        }
+        lastErr = new Error('Unable to load thoughts right now.');
+      } catch (err) {
+        lastErr = err;
+        if (attempt === 0) {
+          await new Promise((r) => setTimeout(r, 1200));
+        }
+      }
+    }
+
+    console.error('Error fetching approved thoughts:', lastErr);
+    if (!hasCachedThoughts) {
+      setError('Could not connect to the story board. Please try again later.');
+    }
+    setLoading(false);
   };
 
   useEffect(() => {
@@ -244,7 +284,7 @@ export const YourThoughtsPage = () => {
     }
 
     if (!isUserAuthenticated) {
-      setComposerError('Please log in with your phone number to submit your thought.');
+      setComposerError('Please sign in with your Mini-Marathon account to submit your thought.');
       return;
     }
 
@@ -579,7 +619,7 @@ export const YourThoughtsPage = () => {
                         <span>Anonymous Runner</span>
                       </span>
                       <span className="text-[10px] tracking-wide uppercase whitespace-nowrap inline-block">
-                        Mini&#8209;Marathon 2026
+                        Mini&#8209;Marathon 2027
                       </span>
                     </div>
                   </article>

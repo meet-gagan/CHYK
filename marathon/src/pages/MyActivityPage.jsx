@@ -335,7 +335,7 @@ export const MyActivityPage = () => {
                       <div className="space-y-1 max-w-md mx-auto">
                         <h3 className="text-lg font-bold text-[var(--text-primary)]">No registrations found</h3>
                         <p className="text-xs text-[var(--text-muted)]">
-                          You have not registered for any events yet. Join the upcoming Anti-Drug Movement Mini-Marathon Run 2026!
+                          You have not registered for any events yet. Join the upcoming Anti-Drug Movement Mini-Marathon Run 2027!
                         </p>
                       </div>
                       <Link to="/register" className="inline-flex btn-primary py-3 px-6 rounded-2xl text-xs font-bold text-decoration-none">
@@ -354,7 +354,7 @@ export const MyActivityPage = () => {
                       <div className="flex items-start justify-between gap-2 border-b border-[var(--border-color)] pb-3.5">
                         <div>
                           <span className="text-[10px] font-black uppercase tracking-widest text-[var(--orange)]">
-                            MINI-MARATHON 2026 PASS
+                            MINI-MARATHON 2027 PASS
                           </span>
                           <h3 className="text-base sm:text-lg font-black text-[var(--text-primary)]">{reg.fullName}</h3>
                           <p className="text-xs font-bold text-emerald-500 font-mono mt-0.5">ID: {reg.registrationId}</p>

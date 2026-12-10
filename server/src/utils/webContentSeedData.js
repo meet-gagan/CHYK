@@ -686,9 +686,9 @@ export const DEFAULT_WEBSITE_PAGES = {
       isSystemPage: true,
       status: 'PUBLISHED',
       seo: {
-        metaTitle: 'Anti-Drug Movement Mini-Marathon Run 2026 | Official Portal',
-        metaDescription: 'Official registration portal for the 3K Anti-Drug Movement Mini-Marathon Run 2026 in Adoni.',
-        keywords: 'Mini-Marathon 2026, Anti-Drug, Adoni, Free Registration, Chinmaya Yuva Kendra',
+        metaTitle: 'Anti-Drug Movement Mini-Marathon Run 2027 | Official Portal',
+        metaDescription: 'Official registration portal for the 3K Anti-Drug Movement Mini-Marathon Run 2027 in Adoni.',
+        keywords: 'Mini-Marathon 2027, Anti-Drug, Adoni, Free Registration, Chinmaya Yuva Kendra',
       },
       sections: [
         {
@@ -699,7 +699,7 @@ export const DEFAULT_WEBSITE_PAGES = {
           isEnabled: true,
           fields: [
             { key: 'badgeText', label: 'Organizers Badge', type: 'text', value: 'CHINMAYA MISSION, ADONI & CHINMAYA YUVA KENDRA, ADONI' },
-            { key: 'title', label: 'Event Title', type: 'text', value: 'ANTI-DRUG MOVEMENT MINI-MARATHON RUN 2026' },
+            { key: 'title', label: 'Event Title', type: 'text', value: 'ANTI-DRUG MOVEMENT MINI-MARATHON RUN 2027' },
             { key: 'subtitle', label: 'Movement Slogan', type: 'text', value: 'WE RISE. WE RUN. WE RESIST.' },
             { key: 'description', label: 'Callout Tagline', type: 'textarea', value: 'Anti Drug Mini-Marathon' },
             { key: 'primaryButtonText', label: 'Primary Button Label', type: 'text', value: 'REGISTER NOW' },
@@ -824,7 +824,7 @@ export const DEFAULT_WEBSITE_PAGES = {
       isSystemPage: true,
       status: 'PUBLISHED',
       seo: {
-        metaTitle: 'Frequently Asked Questions | Anti-Drug Mini-Marathon 2026',
+        metaTitle: 'Frequently Asked Questions | Anti-Drug Mini-Marathon 2027',
         metaDescription: 'Frequently asked questions about registration, T-shirts, entry passes, and event day guidelines.',
         keywords: 'Mini-Marathon FAQs, Questions, Adoni Mini-Marathon, T-shirt, Entry Pass',
       },
@@ -837,12 +837,12 @@ export const DEFAULT_WEBSITE_PAGES = {
           isEnabled: true,
           fields: [
             { key: 'title', label: 'FAQ Page Title', type: 'text', value: 'Frequently Asked Questions' },
-            { key: 'subtitle', label: 'Subtitle Description', type: 'textarea', value: 'Clear answers to everything you need to know about the Anti-Drug Mini-Marathon Run 2026.' },
+            { key: 'subtitle', label: 'Subtitle Description', type: 'textarea', value: 'Clear answers to everything you need to know about the Anti-Drug Mini-Marathon Run 2027.' },
           ],
           items: [
-            { itemId: 'faq-1', title: 'When and where is the Anti-Drug Mini-Marathon Run 2026?', description: 'The mini-marathon will be held on Sunday, 24 January 2027, starting at 6:00 AM from Chinmaya Mission, Adoni, Andhra Pradesh. All runners must assemble by 5:30 AM.', order: 1 },
+            { itemId: 'faq-1', title: 'When and where is the Anti-Drug Mini-Marathon Run 2027?', description: 'The mini-marathon will be held on Sunday, 24 January 2027, starting at 6:00 AM from Chinmaya Mission, Adoni, Andhra Pradesh. All runners must assemble by 5:30 AM.', order: 1 },
             { itemId: 'faq-2', title: 'Who can participate in the mini-marathon?', description: 'The mini-marathon is open to everyone! Students from schools and colleges, working professionals, families, youth, and senior citizens in Adoni are all warmly invited to join.', order: 2 },
-            { itemId: 'faq-3', title: 'Is there an entry fee for registration?', description: 'No, participation in the Anti-Drug Movement Mini-Marathon Run 2026 is completely FREE. It is a community awareness initiative organized by Chinmaya Mission, Adoni & Chinmaya Yuva Kendra, Adoni.', order: 3 },
+            { itemId: 'faq-3', title: 'Is there an entry fee for registration?', description: 'No, participation in the Anti-Drug Movement Mini-Marathon Run 2027 is completely FREE. It is a community awareness initiative organized by Chinmaya Mission, Adoni & Chinmaya Yuva Kendra, Adoni.', order: 3 },
             { itemId: 'faq-4', title: 'How can schools and colleges submit registrations?', description: 'Educational institutions can register multiple students at once through bulk registrations. Individual students can also register directly online through our student registration form.', order: 4 },
             { itemId: 'faq-5', title: 'Will certificates and T-shirts be provided to participants?', description: 'Yes! Every registered participant who completes the mini-marathon will receive an official Anti-Drug Movement Mini-Marathon certificate, event T-shirt, and refreshments.', order: 5 },
             { itemId: 'faq-6', title: 'How do I get my Mini-Marathon Entry Pass?', description: 'Once you complete your registration, an official Entry Pass with a secure QR code will be generated instantly. You can view, download, or print it anytime from your profile.', order: 6 },
@@ -859,7 +859,7 @@ export const DEFAULT_WEBSITE_PAGES = {
       isSystemPage: true,
       status: 'PUBLISHED',
       seo: {
-        metaTitle: 'Our Story Board & Community Thoughts | Mini-Marathon 2026',
+        metaTitle: 'Our Story Board & Community Thoughts | Mini-Marathon 2027',
         metaDescription: 'Share your personal message against addiction and read inspiring stories from fellow runners across Adoni.',
         keywords: 'Your Thoughts, Story Board, Mini-Marathon Community, Adoni, Inspiration',
       },
@@ -890,7 +890,7 @@ export const DEFAULT_WEBSITE_PAGES = {
       isSystemPage: true,
       status: 'PUBLISHED',
       seo: {
-        metaTitle: 'Register for Anti-Drug Mini-Marathon 2026',
+        metaTitle: 'Register for Anti-Drug Mini-Marathon 2027',
         metaDescription: 'Free online registration for individual runners and bulk school/college batches.',
         keywords: 'Register, Mini-Marathon Pass, Free Entry, Adoni Mini-Marathon',
       },
@@ -902,7 +902,7 @@ export const DEFAULT_WEBSITE_PAGES = {
           order: 1,
           isEnabled: true,
           fields: [
-            { key: 'title', label: 'Registration Title', type: 'text', value: 'Anti-Drug Movement Mini-Marathon Run 2026' },
+            { key: 'title', label: 'Registration Title', type: 'text', value: 'Anti-Drug Movement Mini-Marathon Run 2027' },
             { key: 'subtitle', label: 'Sub-heading', type: 'text', value: 'Individual & Student Batch Registration' },
             {
               key: 'guidelines',

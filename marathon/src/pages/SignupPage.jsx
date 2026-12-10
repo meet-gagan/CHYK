@@ -3,9 +3,11 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import confetti from 'canvas-confetti';
 import { useAuth } from '../context/AuthContext';
 import { formatPhoneInput, getCleanPhoneNumber } from '../utils/phoneUtils';
+import { normalizeEmail, isValidEmail } from '../utils/emailUtils';
 import { calculateAgeFromDob, getMaxDobDate } from '../utils/dateUtils';
 import {
   User,
+  Mail,
   Calendar,
   Briefcase,
   Phone,
@@ -29,6 +31,7 @@ export const SignupPage = () => {
 
   const [formData, setFormData] = useState({
     fullName: '',
+    email: '',
     dob: '',
     profession: '',
     phone: '',
@@ -61,6 +64,11 @@ export const SignupPage = () => {
 
     if (!formData.fullName.trim()) {
       newErrors.fullName = 'Full Name is required';
+    }
+
+    const cleanEmail = normalizeEmail(formData.email);
+    if (!isValidEmail(cleanEmail)) {
+      newErrors.email = 'Please enter a valid Email Address';
     }
 
     if (!formData.dob) {
@@ -102,9 +110,11 @@ export const SignupPage = () => {
     setSubmitting(true);
     try {
       const cleanPhone = getCleanPhoneNumber(formData.phone);
+      const cleanEmail = normalizeEmail(formData.email);
       const calcAge = calculateAgeFromDob(formData.dob);
       const res = await signup({
         fullName: formData.fullName.trim(),
+        email: cleanEmail,
         dob: formData.dob,
         dateOfBirth: formData.dob,
         age: calcAge !== null ? calcAge : undefined,
@@ -146,10 +156,10 @@ export const SignupPage = () => {
             <UserPlus className="w-7 h-7" />
           </div>
           <h1 className="text-2xl sm:text-3xl font-black font-heading text-[var(--text-primary)] tracking-tight">
-            Create Your Account
+            Create Marathon Account
           </h1>
           <p className="text-xs sm:text-sm text-[var(--text-muted)] font-medium">
-            One account for all Chinmaya Mission, Adoni events, services, and activities
+            Create your independent Mini-Marathon 2027 account for registrations & entry passes
           </p>
         </div>
 
@@ -191,6 +201,30 @@ export const SignupPage = () => {
               />
             </div>
             {errors.fullName && <p className="text-[11px] font-semibold text-red-500 pl-1">{errors.fullName}</p>}
+          </div>
+
+          <div className="space-y-1.5">
+            <label className="block text-xs font-bold text-[var(--text-primary)] uppercase tracking-wider">
+              Email Address <span className="text-red-500">*</span>
+            </label>
+            <div className="relative flex items-center">
+              <div className="absolute left-3.5 pointer-events-none text-[var(--text-muted)]">
+                <Mail className="w-4 h-4 text-[var(--orange)]" />
+              </div>
+              <input
+                type="email"
+                name="email"
+                autoComplete="email"
+                value={formData.email}
+                onChange={handleChange}
+                placeholder="you@example.com"
+                required
+                className={`w-full pl-10 pr-4 py-3 rounded-2xl bg-[var(--bg-tertiary)] border text-[var(--text-primary)] font-semibold text-sm placeholder-[var(--text-muted)] focus:outline-none transition-all shadow-inner ${
+                  errors.email ? 'border-red-500' : 'border-[var(--border-color)] focus:border-[var(--orange)]'
+                }`}
+              />
+            </div>
+            {errors.email && <p className="text-[11px] font-semibold text-red-500 pl-1">{errors.email}</p>}
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { formatPhoneInput, getCleanPhoneNumber } from '../utils/phoneUtils';
@@ -28,6 +28,10 @@ export const LoginPage = () => {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
 
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, []);
+
   const handlePhoneChange = (e) => {
     const formatted = formatPhoneInput(e.target.value);
     setPhone(formatted);
@@ -40,12 +44,12 @@ export const LoginPage = () => {
 
     const cleanPhone = getCleanPhoneNumber(phone);
     if (!cleanPhone || cleanPhone.length !== 10 || !/^[6-9]/.test(cleanPhone)) {
-      setError('Please enter a valid 10-digit mobile number starting with 6-9');
+      setError('Please enter a valid 10-digit mobile number starting with 6-9.');
       return;
     }
 
     if (!password) {
-      setError('Please enter your password');
+      setError('Please enter your password.');
       return;
     }
 
@@ -53,11 +57,10 @@ export const LoginPage = () => {
     try {
       const res = await login({ phone: cleanPhone, password });
       if (res.success) {
-        // Safe internal redirect
         const safeRedirect = redirectUrl.startsWith('/') && !redirectUrl.startsWith('//') ? redirectUrl : '/my-activity';
         navigate(safeRedirect, { replace: true });
       } else {
-        setError(res.message || 'Invalid credentials. Please try again.');
+        setError(res.message || 'Invalid mobile number or password.');
       }
     } catch (err) {
       setError('An unexpected error occurred during login. Please try again.');
@@ -77,10 +80,10 @@ export const LoginPage = () => {
             <LogIn className="w-7 h-7" />
           </div>
           <h1 className="text-2xl sm:text-3xl font-black font-heading text-[var(--text-primary)] tracking-tight">
-            Welcome Back
+            Mini-Marathon Sign In
           </h1>
           <p className="text-xs sm:text-sm text-[var(--text-muted)] font-medium">
-            Sign in to access your registrations, event passes, and community activities
+            Sign in with your Mini-Marathon 2027 phone number &amp; password to view passes and activities
           </p>
         </div>
 
@@ -112,6 +115,7 @@ export const LoginPage = () => {
               </div>
               <input
                 type="tel"
+                autoComplete="tel"
                 value={phone}
                 onChange={handlePhoneChange}
                 placeholder="10-digit mobile number"
@@ -134,6 +138,7 @@ export const LoginPage = () => {
               </div>
               <input
                 type={showPassword ? 'text' : 'password'}
+                autoComplete="current-password"
                 value={password}
                 onChange={(e) => {
                   setPassword(e.target.value);
@@ -175,18 +180,18 @@ export const LoginPage = () => {
 
         <div className="text-center pt-4 border-t border-[var(--border-color)] relative z-10 space-y-3">
           <p className="text-xs text-[var(--text-muted)] font-medium">
-            New to Chinmaya Mission, Adoni?{' '}
+            New to Mini-Marathon 2027?{' '}
             <Link
               to={`/signup${searchParams.toString() ? `?${searchParams.toString()}` : ''}`}
               className="text-[var(--orange)] font-bold hover:underline transition-colors ml-1"
             >
-              Create an Account
+              Create a Marathon Account
             </Link>
           </p>
 
           <div className="flex items-center justify-center gap-2 text-[11px] text-[var(--text-muted)] pt-1">
             <ShieldCheck className="w-3.5 h-3.5 text-emerald-500" />
-            <span>Secure 256-bit encrypted authentication</span>
+            <span>Dedicated Mini-Marathon authentication</span>
           </div>
         </div>
       </div>

@@ -16,7 +16,7 @@ const startServer = async () => {
 
   server = app.listen(PORT, () => {
     console.log(`\n======================================================`);
-    console.log(`🏃 ANTI-DRUG MOVEMENT MARATHON RUN 2026 BACKEND SERVER`);
+    console.log(`🏃 ANTI-DRUG MOVEMENT MINI-MARATHON RUN 2027 BACKEND SERVER`);
     console.log(`📍 Location: Adoni, Andhra Pradesh, India`);
     console.log(`🏛️ Organizers: Chinmaya Mission & Chinmaya Yuva Kendra`);
     console.log(`🚀 Server running on: http://localhost:${PORT}`);

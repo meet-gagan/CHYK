@@ -22,6 +22,13 @@ const registrationSchema = new mongoose.Schema(
     isStudent: { type: Boolean, default: true },
     institutionName: { type: String, default: 'N/A', trim: true },
     contactNumber: { type: String, required: true, trim: true, index: true },
+    email: {
+      type: String,
+      trim: true,
+      lowercase: true,
+      default: '',
+      index: true,
+    },
     tShirtSize: {
       type: String,
       enum: ['XS', 'S', 'M', 'L', 'XL', 'XXL', 'XXXL'],

@@ -8,7 +8,7 @@ import {
   approveThought,
   rejectThought,
 } from '../controllers/thoughtController.js';
-import { protect } from '../middleware/authMiddleware.js';
+import { protect, protectMarathon } from '../middleware/authMiddleware.js';
 import { requireAdmin } from '../middleware/adminMiddleware.js';
 
 const router = express.Router();
@@ -19,8 +19,8 @@ router.get('/', getApprovedThoughts);
 // Publicly view single approved thought
 router.get('/:id', getApprovedThoughtById);
 
-// Submit a new thought (saved as PENDING)
-router.post('/', protect, createThought);
+// Submit a new thought (saved as PENDING) — Marathon portal users only
+router.post('/', protectMarathon, createThought);
 
 // Moderation list (all submissions with submitter details)
 router.get('/admin/list', protect, requireAdmin, getAdminThoughts);

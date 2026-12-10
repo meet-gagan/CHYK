@@ -4,7 +4,7 @@ const DEFAULT_SECTIONS = [
   {
     sectionId: 'hero-1',
     type: 'hero',
-    title: 'ANTI-DRUG MOVEMENT MINI-MARATHON RUN 2026',
+    title: 'ANTI-DRUG MOVEMENT MINI-MARATHON RUN 2027',
     subtitle: 'WE RISE. WE RUN. WE RESIST.',
     description: 'Anti Drug Mini-Marathon',
     badgeText: 'CHINMAYA MISSION, ADONI & CHINMAYA YUVA KENDRA, ADONI',
@@ -89,8 +89,8 @@ const getOrCreateHomePage = async () => {
     // Automatically keep Hero slogans up to date
     let needsSave = false;
     const heroSection = homePage.sections?.find((s) => s.type === 'hero' || s.sectionId === 'hero-1');
-    if (heroSection && (/YOUR LIFE/i.test(heroSection.subtitle) || /Run for a Drug-Free/i.test(heroSection.description) || /RUN FOR LIFE/i.test(heroSection.description) || heroSection.title === 'ANTI-DRUG MOVEMENT MARATHON RUN 2026')) {
-      heroSection.title = 'ANTI-DRUG MOVEMENT MINI-MARATHON RUN 2026';
+    if (heroSection && (/YOUR LIFE/i.test(heroSection.subtitle) || /Run for a Drug-Free/i.test(heroSection.description) || /RUN FOR LIFE/i.test(heroSection.description) || heroSection.title === 'ANTI-DRUG MOVEMENT MARATHON RUN 2026' || heroSection.title === 'ANTI-DRUG MOVEMENT MINI-MARATHON RUN 2026')) {
+      heroSection.title = 'ANTI-DRUG MOVEMENT MINI-MARATHON RUN 2027';
       heroSection.subtitle = 'WE RISE. WE RUN. WE RESIST.';
       heroSection.description = 'Anti Drug Mini-Marathon';
       needsSave = true;

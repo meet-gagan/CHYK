@@ -29,7 +29,7 @@ export const MarathonComingSoonPage = () => {
   const [timeLeft, setTimeLeft] = useState(calculateTimeLeft());
 
   useEffect(() => {
-    document.title = 'Coming Soon | Anti-Drug Movement Mini-Marathon Run 2026 - Adoni';
+    document.title = 'Coming Soon | Anti-Drug Movement Mini-Marathon Run 2027 - Adoni';
     const timer = setInterval(() => {
       setTimeLeft(calculateTimeLeft());
     }, 1000);
@@ -97,7 +97,7 @@ export const MarathonComingSoonPage = () => {
           <h1 className="text-3xl sm:text-5xl md:text-6xl font-black font-heading tracking-tight leading-[1.1] text-white">
             ANTI-DRUG MOVEMENT <br />
             <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#F0441D] via-[#FFD12D] to-[#06B6D4] whitespace-nowrap inline-block">
-              MINI&#8209;MARATHON RUN 2026
+              MINI&#8209;MARATHON RUN 2027
             </span>
           </h1>
 
@@ -151,7 +151,7 @@ export const MarathonComingSoonPage = () => {
           An initiative by <strong>Chinmaya Mission, Adoni</strong> & <strong>Chinmaya Yuva Kendra, Adoni</strong>
         </p>
         <p className="text-[11px] text-slate-500 mt-0.5">
-          © 2026 Anti-Drug Movement Mini-Marathon. All rights reserved.
+          © 2027 Anti-Drug Movement Mini-Marathon. All rights reserved.
         </p>
       </footer>
     </div>

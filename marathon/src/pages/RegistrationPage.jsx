@@ -9,6 +9,7 @@ import { RegistrationAuthModal } from '../components/auth/RegistrationAuthModal'
 import { MarathonRouteMap } from '../components/MarathonRouteMap';
 import { adoniInstitutionsList } from '../utils/constants';
 import { formatPhoneInput, getCleanPhoneNumber } from '../utils/phoneUtils';
+import { normalizeEmail, isValidEmail } from '../utils/emailUtils';
 import { calculateAgeFromDob, getMaxDobDate } from '../utils/dateUtils';
 import { renderNoBreakMiniMarathon } from '../utils/textUtils';
 import {
@@ -18,6 +19,7 @@ import {
   Download,
   Upload,
   User,
+  Mail,
   Users,
   Building,
   AlertCircle,
@@ -47,6 +49,7 @@ export const RegistrationPage = () => {
   // Participant 1 (Primary User) Form State
   const [indForm, setIndForm] = useState({
     fullName: '',
+    email: '',
     dob: '',
     age: '',
     standard: '',
@@ -63,6 +66,7 @@ export const RegistrationPage = () => {
   // Add Friends Feature State (Supports 1 to 5 participants)
   const createBlankFriend = () => ({
     fullName: '',
+    email: '',
     dob: '',
     age: '',
     standard: '',
@@ -219,6 +223,7 @@ export const RegistrationPage = () => {
       setIndForm((prev) => ({
         ...prev,
         fullName: prev.fullName || user.fullName || '',
+        email: prev.email || user.email || '',
         dob: prev.dob || userDob || '',
         age: prev.age || (userAge ? String(userAge) : ''),
         profession: prev.profession || user.profession || '',
@@ -243,6 +248,11 @@ export const RegistrationPage = () => {
   const validateParticipant1 = () => {
     const errs = {};
     if (!indForm.fullName.trim()) errs.fullName = 'Full Name is required for certificate';
+
+    const cleanEmail = normalizeEmail(indForm.email);
+    if (!isValidEmail(cleanEmail)) {
+      errs.email = 'Please enter a valid Email Address';
+    }
 
     const cleanPhone = getCleanPhoneNumber(indForm.contactNumber);
     if (cleanPhone.length !== 10 || !/^[6-9]/.test(cleanPhone)) {
@@ -365,6 +375,13 @@ export const RegistrationPage = () => {
       const participantLabel = `Participant ${idx + 2}`;
       if (!f.fullName.trim()) errs.fullName = `${participantLabel}'s Full Name is required for certificate`;
 
+      if (f.email && String(f.email).trim()) {
+        const cleanFriendEmail = normalizeEmail(f.email);
+        if (!isValidEmail(cleanFriendEmail)) {
+          errs.email = `Please enter a valid Email Address for ${participantLabel}`;
+        }
+      }
+
       const cleanPhone = getCleanPhoneNumber(f.contactNumber);
       if (cleanPhone.length !== 10 || !/^[6-9]/.test(cleanPhone)) {
         errs.contactNumber = 'Valid 10-digit Indian mobile number required (starting with 6-9)';
@@ -413,6 +430,7 @@ export const RegistrationPage = () => {
             : (f.age ? parseInt(f.age, 10) : undefined);
           return {
             fullName: f.fullName.trim(),
+            email: f.email && String(f.email).trim() ? normalizeEmail(f.email) : undefined,
             dob: f.dob || undefined,
             dateOfBirth: f.dob || undefined,
             age: friendAge,
@@ -432,6 +450,7 @@ export const RegistrationPage = () => {
         const payload = {
           primary: {
             fullName: indForm.fullName.trim(),
+            email: normalizeEmail(indForm.email),
             dob: indForm.dob || undefined,
             dateOfBirth: indForm.dob || undefined,
             age: primaryAge,
@@ -468,6 +487,7 @@ export const RegistrationPage = () => {
         // Single participant submission
         const payload = {
           fullName: indForm.fullName.trim(),
+          email: normalizeEmail(indForm.email),
           dob: indForm.dob || undefined,
           dateOfBirth: indForm.dob || undefined,
           age: primaryAge,
@@ -894,6 +914,32 @@ export const RegistrationPage = () => {
                 {indErrors.fullName && <p className="text-xs text-red-500 font-bold mt-1">{indErrors.fullName}</p>}
               </div>
 
+              <div>
+                <label className="block text-xs font-bold text-[var(--text-primary)] mb-1 uppercase tracking-wider">
+                  Participant 1's Email Address *
+                </label>
+                <div className="relative">
+                  <Mail className="w-5 h-5 text-[var(--orange)] absolute left-3.5 top-3.5" />
+                  <input
+                    type="email"
+                    required
+                    disabled={!isRegistrationOpen}
+                    value={indForm.email}
+                    onChange={(e) => {
+                      setIndForm({ ...indForm, email: e.target.value });
+                      if (indErrors.email) {
+                        setIndErrors((prev) => ({ ...prev, email: undefined }));
+                      }
+                    }}
+                    placeholder="Enter Participant 1's email address (e.g. runner@example.com)"
+                    className={`w-full pl-11 pr-4 py-3.5 rounded-2xl bg-[var(--bg-primary)] border text-sm text-[var(--text-primary)] focus:outline-none ${
+                      indErrors.email ? 'border-red-500' : 'border-[var(--border-color)] focus:border-[var(--orange)]'
+                    }`}
+                  />
+                </div>
+                {indErrors.email && <p className="text-xs text-red-500 font-bold mt-1">{indErrors.email}</p>}
+              </div>
+
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
                 <div>
                   <div className="flex items-center justify-between mb-1">
@@ -1080,7 +1126,7 @@ export const RegistrationPage = () => {
                     className="w-5 h-5 mt-0.5 text-[var(--orange)] rounded accent-[var(--orange)] cursor-pointer"
                   />
                   <span className="text-xs text-[var(--text-muted)] font-semibold leading-relaxed">
-                    I hereby declare that I am physically fit to participate in the Anti-Drug Movement Mini-Marathon Run 2026. I agree to the event rules,{' '}
+                    I hereby declare that I am physically fit to participate in the Anti-Drug Movement Mini-Marathon Run 2027. I agree to the event rules,{' '}
                     <Link
                       to="/terms"
                       className="text-[var(--orange)] underline font-bold hover:text-[var(--orange)]/80"
@@ -1222,6 +1268,30 @@ export const RegistrationPage = () => {
                       </div>
                       {friendsErrors[idx]?.fullName && (
                         <p className="text-xs text-red-500 font-bold mt-1">{friendsErrors[idx].fullName}</p>
+                      )}
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-bold text-[var(--text-primary)] mb-1 uppercase tracking-wider">
+                        Participant {idx + 2}'s Email Address (Optional)
+                      </label>
+                      <div className="relative">
+                        <Mail className="w-5 h-5 text-[var(--cyan)] absolute left-3.5 top-3.5" />
+                        <input
+                          type="email"
+                          disabled={!isRegistrationOpen}
+                          value={friendItem.email || ''}
+                          onChange={(e) => updateFriendField(idx, 'email', e.target.value)}
+                          placeholder={`Enter participant ${idx + 2}'s email address`}
+                          className={`w-full pl-11 pr-4 py-3.5 rounded-2xl bg-[var(--bg-primary)] border text-sm text-[var(--text-primary)] focus:outline-none ${
+                            friendsErrors[idx]?.email
+                              ? 'border-red-500'
+                              : 'border-[var(--border-color)] focus:border-[var(--cyan)]'
+                          }`}
+                        />
+                      </div>
+                      {friendsErrors[idx]?.email && (
+                        <p className="text-xs text-red-500 font-bold mt-1">{friendsErrors[idx].email}</p>
                       )}
                     </div>
 
@@ -1420,7 +1490,7 @@ export const RegistrationPage = () => {
                           className="w-5 h-5 mt-0.5 text-[var(--cyan)] rounded accent-[var(--cyan)] cursor-pointer"
                         />
                         <span className="text-xs text-[var(--text-muted)] font-semibold leading-relaxed">
-                          I declare on behalf of Participant {idx + 2} ({friendItem.fullName.trim() || `Participant ${idx + 2}`}) that they are physically fit to participate in the Anti-Drug Movement Mini-Marathon Run 2026 and agree to the event rules,{' '}
+                          I declare on behalf of Participant {idx + 2} ({friendItem.fullName.trim() || `Participant ${idx + 2}`}) that they are physically fit to participate in the Anti-Drug Movement Mini-Marathon Run 2027 and agree to the event rules,{' '}
                           <Link
                             to="/terms"
                             className="text-[var(--cyan)] underline font-bold hover:text-[var(--cyan)]/80"
@@ -1651,6 +1721,7 @@ export const RegistrationPage = () => {
         initialMode={authModalMode}
         prefill={{
           fullName: indForm.fullName || '',
+          email: indForm.email || '',
           phone: indForm.contactNumber || bulkForm.phone || '',
           dob: indForm.dob || '',
           profession: indForm.profession || '',

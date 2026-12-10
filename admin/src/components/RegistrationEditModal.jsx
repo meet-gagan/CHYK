@@ -18,6 +18,7 @@ export const RegistrationEditModal = ({ registration, onClose, onUpdated }) => {
 const RegistrationEditModalContent = ({ registration, onClose, onUpdated }) => {
   const [form, setForm] = useState({
     fullName: registration.fullName || '',
+    email: registration.email || '',
     age: registration.age ?? '',
     standard: registration.standard || '',
     profession: registration.profession || '',
@@ -42,6 +43,7 @@ const RegistrationEditModalContent = ({ registration, onClose, onUpdated }) => {
     try {
       const payload = {
         fullName: form.fullName.trim(),
+        email: form.email.trim(),
         age: form.age !== '' ? parseInt(form.age, 10) : null,
         standard: form.standard ? form.standard.trim() : null,
         profession: form.profession ? form.profession.trim() : null,
@@ -109,6 +111,19 @@ const RegistrationEditModalContent = ({ registration, onClose, onUpdated }) => {
               required
               value={form.fullName}
               onChange={(e) => setForm({ ...form, fullName: e.target.value })}
+              className="w-full py-2.5 px-3 rounded-xl bg-[#0B132B] border border-white/10 font-semibold text-white focus:outline-none focus:border-[#00B4D8]"
+            />
+          </div>
+
+          <div>
+            <label className="block font-bold text-white uppercase mb-1">
+              Email Address
+            </label>
+            <input
+              type="email"
+              value={form.email}
+              onChange={(e) => setForm({ ...form, email: e.target.value })}
+              placeholder="participant@example.com"
               className="w-full py-2.5 px-3 rounded-xl bg-[#0B132B] border border-white/10 font-semibold text-white focus:outline-none focus:border-[#00B4D8]"
             />
           </div>

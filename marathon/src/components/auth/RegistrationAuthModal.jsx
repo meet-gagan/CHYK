@@ -2,11 +2,13 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { formatPhoneInput, getCleanPhoneNumber } from '../../utils/phoneUtils';
+import { normalizeEmail, isValidEmail } from '../../utils/emailUtils';
 import { calculateAgeFromDob } from '../../utils/dateUtils';
 import {
   X,
   LogIn,
   UserPlus,
+  Mail,
   Phone,
   Lock,
   User,
@@ -37,6 +39,7 @@ export const RegistrationAuthModal = ({
   // Signup form state
   const [signupForm, setSignupForm] = useState({
     fullName: '',
+    email: '',
     phone: '',
     dob: '',
     profession: '',
@@ -88,8 +91,10 @@ export const RegistrationAuthModal = ({
       setShowConfirmPassword(false);
 
       const formattedPhone = prefill.phone ? formatPhoneInput(prefill.phone) : '';
+      const prefillEmail = prefill.email || '';
       setSignupForm({
         fullName: prefill.fullName || '',
+        email: prefillEmail,
         phone: formattedPhone,
         dob: prefill.dob || '',
         profession: prefill.profession || '',
@@ -140,6 +145,11 @@ export const RegistrationAuthModal = ({
       errs.fullName = 'Full Name is required';
     }
 
+    const cleanEmail = normalizeEmail(signupForm.email);
+    if (!isValidEmail(cleanEmail)) {
+      errs.email = 'Please enter a valid Email Address';
+    }
+
     const cleanPhone = getCleanPhoneNumber(signupForm.phone);
     if (!cleanPhone || cleanPhone.length !== 10 || !/^[6-9]/.test(cleanPhone)) {
       errs.phone = 'Valid 10-digit Indian phone number required (starting with 6-9)';
@@ -183,10 +193,12 @@ export const RegistrationAuthModal = ({
     setSubmitting(true);
     try {
       const cleanPhone = getCleanPhoneNumber(signupForm.phone);
+      const cleanEmail = normalizeEmail(signupForm.email);
       const calcAge = signupForm.dob ? calculateAgeFromDob(signupForm.dob) : undefined;
 
       const res = await signup({
         fullName: signupForm.fullName.trim(),
+        email: cleanEmail,
         phone: cleanPhone,
         dob: signupForm.dob || undefined,
         dateOfBirth: signupForm.dob || undefined,
@@ -236,7 +248,7 @@ export const RegistrationAuthModal = ({
         }
         onClose();
       } else {
-        setError(res.message || 'Invalid credentials. Please verify your phone and password.');
+        setError(res.message || 'Invalid mobile number or password.');
       }
     } catch (err) {
       setError(err?.message || 'An unexpected error occurred during login.');
@@ -280,7 +292,7 @@ export const RegistrationAuthModal = ({
         <div className="text-center space-y-1.5 mb-5 relative z-10">
           <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-extrabold uppercase tracking-widest bg-[var(--orange)]/15 text-[var(--orange)] border border-[var(--orange)]/30">
             <Sparkles className="w-3 h-3" />
-            <span>Anti-Drug Movement <span className="whitespace-nowrap inline-block">Mini&#8209;Marathon</span> 2026</span>
+            <span>Anti-Drug Movement <span className="whitespace-nowrap inline-block">Mini&#8209;Marathon</span> 2027</span>
           </div>
 
           <h3 className="text-xl sm:text-2xl font-black font-heading text-[var(--text-primary)] tracking-tight">
@@ -292,7 +304,7 @@ export const RegistrationAuthModal = ({
               ? 'Sign in or create an account to finalize your School/College batch registration'
               : mode === 'signup'
               ? <>New participant? Create your account in 30 seconds to proceed with <span className="whitespace-nowrap inline-block">mini&#8209;marathon</span> registration.</>
-              : 'Already have an account? Sign in with your phone and password to register.'}
+              : 'Already have a Mini-Marathon account? Sign in with your mobile number and password to register.'}
           </p>
         </div>
 
@@ -381,6 +393,33 @@ export const RegistrationAuthModal = ({
               {validationErrors.fullName && (
                 <p className="text-[10px] text-red-500 font-bold mt-1">
                   {validationErrors.fullName}
+                </p>
+              )}
+            </div>
+
+            <div>
+              <label className="block text-[11px] font-bold text-[var(--text-primary)] uppercase tracking-wider mb-1">
+                Email Address <span className="text-red-500">*</span>
+              </label>
+              <div className="relative">
+                <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-[var(--text-muted)]">
+                  <Mail className="w-4 h-4" />
+                </div>
+                <input
+                  type="email"
+                  name="email"
+                  autoComplete="email"
+                  value={signupForm.email}
+                  onChange={handleSignupChange}
+                  placeholder="you@example.com"
+                  className={`w-full pl-9 pr-3 py-2 rounded-xl bg-[var(--bg-tertiary)] border text-xs text-[var(--text-primary)] focus:outline-none focus:border-[var(--orange)] transition-colors ${
+                    validationErrors.email ? 'border-red-500' : 'border-[var(--border-color)]'
+                  }`}
+                />
+              </div>
+              {validationErrors.email && (
+                <p className="text-[10px] text-red-500 font-bold mt-1">
+                  {validationErrors.email}
                 </p>
               )}
             </div>
@@ -532,6 +571,7 @@ export const RegistrationAuthModal = ({
                 <input
                   type="tel"
                   name="phone"
+                  autoComplete="tel"
                   value={loginForm.phone}
                   onChange={handleLoginChange}
                   placeholder="10-digit mobile number"

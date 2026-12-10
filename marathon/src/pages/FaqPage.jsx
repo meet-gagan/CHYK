@@ -16,7 +16,7 @@ import { renderNoBreakMiniMarathon } from '../utils/textUtils';
 const DEFAULT_MARATHON_FAQS = [
   {
     _id: 'faq-1',
-    question: 'When and where is the Anti-Drug Mini-Marathon Run 2026?',
+    question: 'When and where is the Anti-Drug Mini-Marathon Run 2027?',
     answer: 'The mini-marathon will be held on Sunday, 24 January 2027, starting at 6:00 AM from Chinmaya Mission, Adoni, Andhra Pradesh. All runners must assemble by 5:30 AM.',
   },
   {
@@ -27,7 +27,7 @@ const DEFAULT_MARATHON_FAQS = [
   {
     _id: 'faq-3',
     question: 'Is there an entry fee for registration?',
-    answer: 'No, participation in the Anti-Drug Movement Mini-Marathon Run 2026 is completely FREE. It is a community awareness initiative organized by Chinmaya Mission, Adoni & Chinmaya Yuva Kendra, Adoni.',
+    answer: 'No, participation in the Anti-Drug Movement Mini-Marathon Run 2027 is completely FREE. It is a community awareness initiative organized by Chinmaya Mission, Adoni & Chinmaya Yuva Kendra, Adoni.',
   },
   {
     _id: 'faq-4',
@@ -91,9 +91,12 @@ export const FaqPage = () => {
           if (Array.isArray(items) && items.length > 0) {
             setFaqs(items.map((it) => ({
               _id: it.itemId || it._id,
-              question: (it.title || '').replace(/(?<!mini[- ])marathon/gi, 'Mini-Marathon'),
+              question: (it.title || '')
+                .replace(/(?<!mini[- ])marathon/gi, 'Mini-Marathon')
+                .replace(/(mini[-\u2011\s]?marathon(?:\s+run)?)\s+2026\b/gi, '$1 2027'),
               answer: (it.description || '')
                 .replace(/(?<!mini[- ])marathon/gi, 'mini-marathon')
+                .replace(/(mini[-\u2011\s]?marathon(?:\s+run)?)\s+2026\b/gi, '$1 2027')
                 .replace(/20\s*December\s*2026/gi, '24 January 2027')
                 .replace(/20\s*Dec\s*2026/gi, '24 Jan 2027'),
             })));
@@ -107,9 +110,12 @@ export const FaqPage = () => {
         if (Array.isArray(apiFaqs) && apiFaqs.length > 0) {
           setFaqs(apiFaqs.map((it) => ({
             ...it,
-            question: (it.question || '').replace(/(?<!mini[- ])marathon/gi, 'Mini-Marathon'),
+            question: (it.question || '')
+              .replace(/(?<!mini[- ])marathon/gi, 'Mini-Marathon')
+              .replace(/(mini[-\u2011\s]?marathon(?:\s+run)?)\s+2026\b/gi, '$1 2027'),
             answer: (it.answer || '')
               .replace(/(?<!mini[- ])marathon/gi, 'mini-marathon')
+              .replace(/(mini[-\u2011\s]?marathon(?:\s+run)?)\s+2026\b/gi, '$1 2027')
               .replace(/20\s*December\s*2026/gi, '24 January 2027')
               .replace(/20\s*Dec\s*2026/gi, '24 Jan 2027'),
           })));
@@ -175,7 +181,7 @@ export const FaqPage = () => {
           <p className="text-sm sm:text-base text-[var(--text-muted)] max-w-2xl mx-auto font-medium">
             {renderNoBreakMiniMarathon(
               f.faq_list?.subtitle ||
-              'Everything you need to know about the Anti-Drug Movement Mini-Marathon Run 2026. Have a question not listed here? Ask our organizers directly!'
+              'Everything you need to know about the Anti-Drug Movement Mini-Marathon Run 2027. Have a question not listed here? Ask our organizers directly!'
             )}
           </p>
 

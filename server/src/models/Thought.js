@@ -8,6 +8,12 @@ const thoughtSchema = new mongoose.Schema(
       required: true,
       index: true,
     },
+    userSource: {
+      type: String,
+      enum: ['main', 'marathon'],
+      default: 'main',
+      index: true,
+    },
     content: {
       type: String,
       required: true,

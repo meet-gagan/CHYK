@@ -98,7 +98,7 @@ export const EntryPass = ({ registration, eventConfig, id = 'official-entry-pass
 
       <div style={{ textAlign: 'center', margin: '14px 0' }}>
         <h1 style={{ fontSize: '20px', fontWeight: 900, color: '#0f172a', letterSpacing: '0.03em', textTransform: 'uppercase', margin: 0, lineHeight: 1.2 }}>
-          ANTI-DRUG <span style={{ whiteSpace: 'nowrap', display: 'inline-block' }}>MINI&#8209;MARATHON</span> 2026
+          ANTI-DRUG <span style={{ whiteSpace: 'nowrap', display: 'inline-block' }}>MINI&#8209;MARATHON</span> 2027
         </h1>
         <p style={{ fontSize: '11px', fontWeight: 800, color: '#ea580c', letterSpacing: '0.2em', textTransform: 'uppercase', margin: '4px 0 0 0' }}>
           ENTRY PASS

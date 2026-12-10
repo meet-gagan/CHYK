@@ -2,7 +2,7 @@ import mongoose from 'mongoose';
 
 const eventConfigSchema = new mongoose.Schema(
   {
-    programName: { type: String, default: 'ANTI-DRUG MOVEMENT MINI-MARATHON RUN 2026' },
+    programName: { type: String, default: 'ANTI-DRUG MOVEMENT MINI-MARATHON RUN 2027' },
     slogan: { type: String, default: 'WE RISE. WE RUN. WE RESIST.' },
     subSlogan: { type: String, default: 'Anti Drug Mini-Marathon' },
     location: { type: String, default: 'Adoni, Andhra Pradesh, India' },

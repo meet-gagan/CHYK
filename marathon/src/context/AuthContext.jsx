@@ -91,14 +91,10 @@ export const AuthProvider = ({ children }) => {
       if (
         !e.key ||
         e.key === AUTH_KEYS.USER_TOKEN ||
-        e.key === AUTH_KEYS.USER_USER ||
-        e.key === AUTH_KEYS.LEGACY_TOKEN ||
-        e.key === AUTH_KEYS.LEGACY_USER
+        e.key === AUTH_KEYS.USER_USER
       ) {
         try {
-          const savedUser =
-            localStorage.getItem(AUTH_KEYS.USER_USER) ||
-            localStorage.getItem(AUTH_KEYS.LEGACY_USER);
+          const savedUser = localStorage.getItem(AUTH_KEYS.USER_USER);
           setNormalUser(savedUser ? JSON.parse(savedUser) : null);
           setNormalToken(getUserToken());
         } catch {
@@ -107,8 +103,17 @@ export const AuthProvider = ({ children }) => {
       }
     };
 
+    const handleSessionCleared = () => {
+      setNormalUser(null);
+      setNormalToken('');
+    };
+
     window.addEventListener('storage', handleStorageChange);
-    return () => window.removeEventListener('storage', handleStorageChange);
+    window.addEventListener('marathon_auth_session_cleared', handleSessionCleared);
+    return () => {
+      window.removeEventListener('storage', handleStorageChange);
+      window.removeEventListener('marathon_auth_session_cleared', handleSessionCleared);
+    };
   }, []);
 
   // Check if current active page is within the Admin panel
@@ -132,19 +137,26 @@ export const AuthProvider = ({ children }) => {
     return normalToken || '';
   }, [adminToken, normalToken]);
 
-  // Public User Signup Handler (Always assigns normal user role)
+  const saveMarathonSession = (payload) => {
+    const { token: nestedToken, ...userData } = payload.data;
+    const jwtToken = payload.token || nestedToken || '';
+    setNormalUser(userData);
+    setNormalToken(jwtToken);
+    try {
+      localStorage.setItem(AUTH_KEYS.USER_USER, JSON.stringify(userData));
+      if (jwtToken) {
+        localStorage.setItem(AUTH_KEYS.USER_TOKEN, jwtToken);
+      }
+    } catch {}
+    return userData;
+  };
+
   const signup = async (formData) => {
     setLoading(true);
     try {
       const res = await authService.signup(formData);
       if (res.data?.success && res.data?.data) {
-        const { token: jwtToken, ...userData } = res.data.data;
-        setNormalUser(userData);
-        setNormalToken(jwtToken);
-        localStorage.setItem(AUTH_KEYS.USER_USER, JSON.stringify(userData));
-        localStorage.setItem(AUTH_KEYS.USER_TOKEN, jwtToken);
-        localStorage.setItem(AUTH_KEYS.LEGACY_USER, JSON.stringify(userData));
-        localStorage.setItem(AUTH_KEYS.LEGACY_TOKEN, jwtToken);
+        const userData = saveMarathonSession(res.data);
         return { success: true, user: userData, message: res.data.message };
       }
       return { success: false, message: res.data?.message || 'Signup failed' };
@@ -158,26 +170,19 @@ export const AuthProvider = ({ children }) => {
     }
   };
 
-  // Public User Login Handler (Phone + Password)
-  const login = async ({ phone, email, password }) => {
+  const login = async ({ phone, password }) => {
     setLoading(true);
     try {
-      const res = await authService.login({ phone, email, password });
+      const res = await authService.login({ phone, password });
       if (res.data?.success && res.data?.data) {
-        const { token: jwtToken, ...userData } = res.data.data;
-        setNormalUser(userData);
-        setNormalToken(jwtToken);
-        localStorage.setItem(AUTH_KEYS.USER_USER, JSON.stringify(userData));
-        localStorage.setItem(AUTH_KEYS.USER_TOKEN, jwtToken);
-        localStorage.setItem(AUTH_KEYS.LEGACY_USER, JSON.stringify(userData));
-        localStorage.setItem(AUTH_KEYS.LEGACY_TOKEN, jwtToken);
+        const userData = saveMarathonSession(res.data);
         return { success: true, user: userData, message: res.data.message };
       }
       return { success: false, message: res.data?.message || 'Login failed' };
     } catch (err) {
       return {
         success: false,
-        message: err.response?.data?.message || 'Invalid credentials. Please check your details.',
+        message: err.response?.data?.message || 'Invalid mobile number or password.',
       };
     } finally {
       setLoading(false);
@@ -225,7 +230,6 @@ export const AuthProvider = ({ children }) => {
         setNormalUser((prev) => {
           const next = { ...prev, ...updated };
           localStorage.setItem(AUTH_KEYS.USER_USER, JSON.stringify(next));
-          localStorage.setItem(AUTH_KEYS.LEGACY_USER, JSON.stringify(next));
           return next;
         });
         return { success: true, data: updated, message: res.data.message };
@@ -246,6 +250,12 @@ export const AuthProvider = ({ children }) => {
     setLoading(true);
     try {
       const res = await authService.changePassword(passwords);
+      if (res.data?.token) {
+        setNormalToken(res.data.token);
+        try {
+          localStorage.setItem(AUTH_KEYS.USER_TOKEN, res.data.token);
+        } catch {}
+      }
       return { success: true, message: res.data?.message || 'Password changed successfully' };
     } catch (err) {
       return {
@@ -257,7 +267,25 @@ export const AuthProvider = ({ children }) => {
     }
   };
 
-  // Refresh user data from server with role verification
+  const logoutAdmin = useCallback(() => {
+    setAdminUser(null);
+    setAdminToken('');
+    try {
+      localStorage.removeItem(AUTH_KEYS.ADMIN_USER);
+      localStorage.removeItem(AUTH_KEYS.ADMIN_TOKEN);
+    } catch {}
+  }, []);
+
+  const logoutUser = useCallback(() => {
+    authService.logout().catch(() => {});
+    setNormalUser(null);
+    setNormalToken('');
+    try {
+      localStorage.removeItem(AUTH_KEYS.USER_USER);
+      localStorage.removeItem(AUTH_KEYS.USER_TOKEN);
+    } catch {}
+  }, []);
+
   const refreshUser = async () => {
     if (adminToken) {
       try {
@@ -266,7 +294,9 @@ export const AuthProvider = ({ children }) => {
           const role = (res.data.data.role || '').toLowerCase();
           if (role === 'admin') {
             setAdminUser(res.data.data);
-            localStorage.setItem(AUTH_KEYS.ADMIN_USER, JSON.stringify(res.data.data));
+            try {
+              localStorage.setItem(AUTH_KEYS.ADMIN_USER, JSON.stringify(res.data.data));
+            } catch {}
           } else {
             logoutAdmin();
           }
@@ -283,8 +313,9 @@ export const AuthProvider = ({ children }) => {
         const res = await authService.verifySession('user');
         if (res.data?.success && res.data?.data) {
           setNormalUser(res.data.data);
-          localStorage.setItem(AUTH_KEYS.USER_USER, JSON.stringify(res.data.data));
-          localStorage.setItem(AUTH_KEYS.LEGACY_USER, JSON.stringify(res.data.data));
+          try {
+            localStorage.setItem(AUTH_KEYS.USER_USER, JSON.stringify(res.data.data));
+          } catch {}
         }
       } catch (err) {
         if (err.response?.status === 401) {
@@ -293,28 +324,6 @@ export const AuthProvider = ({ children }) => {
       }
     }
   };
-
-  // Admin-Specific Logout (Leaves user session untouched)
-  const logoutAdmin = useCallback(() => {
-    setAdminUser(null);
-    setAdminToken('');
-    try {
-      localStorage.removeItem(AUTH_KEYS.ADMIN_USER);
-      localStorage.removeItem(AUTH_KEYS.ADMIN_TOKEN);
-    } catch {}
-  }, []);
-
-  // User-Specific Logout (Leaves admin session untouched)
-  const logoutUser = useCallback(() => {
-    setNormalUser(null);
-    setNormalToken('');
-    try {
-      localStorage.removeItem(AUTH_KEYS.USER_USER);
-      localStorage.removeItem(AUTH_KEYS.USER_TOKEN);
-      localStorage.removeItem(AUTH_KEYS.LEGACY_USER);
-      localStorage.removeItem(AUTH_KEYS.LEGACY_TOKEN);
-    } catch {}
-  }, []);
 
   // Context-aware generic logout
   const logout = useCallback(() => {

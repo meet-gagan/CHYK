@@ -168,7 +168,7 @@ export const CommunityStoryBoardSection = ({ content }) => {
                     {theme.name}
                   </span>
                   <span className="text-[10px] uppercase font-mono tracking-wide">
-                    Adoni 2026
+                    Adoni 2027
                   </span>
                 </div>
 

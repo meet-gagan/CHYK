@@ -1,16 +1,11 @@
 import React, { useEffect } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import { useAuth } from '../context/AuthContext';
 import {
-  Award,
   ShieldCheck,
   Flame,
   Target,
   HeartHandshake,
   Users,
   CheckCircle2,
-  Sparkles,
-  ArrowRight,
   Activity,
   Flag,
   Globe2,
@@ -18,21 +13,10 @@ import {
 } from 'lucide-react';
 
 export const AboutPage = () => {
-  const { isUserAuthenticated, openAuthModal } = useAuth();
-  const navigate = useNavigate();
-
   useEffect(() => {
     document.title = 'About The Mini-Marathon | WE RISE. WE RUN. WE RESIST';
     window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
   }, []);
-
-  const handleRegisterClick = () => {
-    if (!isUserAuthenticated) {
-      openAuthModal('signup', '/register');
-    } else {
-      navigate('/register');
-    }
-  };
 
   const reasons = [
     {
@@ -264,11 +248,6 @@ export const AboutPage = () => {
 
         <section className="p-6 sm:p-10 rounded-3xl bg-gradient-to-b from-slate-900 to-slate-950 text-white shadow-xl space-y-8">
           <div className="space-y-3">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-orange-500/20 border border-orange-500/30 text-orange-400 text-xs font-black tracking-wider uppercase">
-              <Sparkles className="w-3.5 h-3.5" />
-              <span>EVERY STEP HAS A PURPOSE</span>
-            </div>
-
             <h2 className="text-2xl sm:text-4xl font-black font-heading text-white">
               WHY RUN?
             </h2>
@@ -337,42 +316,6 @@ export const AboutPage = () => {
             <p className="font-bold text-[var(--text-primary)]">
               You don't have to be the fastest runner. You just have to be willing to take a stand.
             </p>
-          </div>
-        </section>
-
-        <section className="relative p-6 sm:p-10 rounded-3xl bg-gradient-to-r from-[var(--orange)]/15 via-[var(--bg-secondary,#FFFBF5)] to-cyan-500/15 border border-[var(--border-color,#E5E7EB)] shadow-xl overflow-hidden text-center sm:text-left flex flex-col sm:flex-row items-center justify-between gap-6">
-          <div className="max-w-xl space-y-3">
-            <h2 className="text-xl sm:text-3xl font-black font-heading text-[var(--text-primary)]">
-              TAKE THE PLEDGE. TAKE THE STEP.
-            </h2>
-
-            <p className="text-xs sm:text-sm text-[var(--text-muted)] leading-relaxed">
-              Let us rise above addiction, run towards awareness and resist the influence of drugs.
-              Join the movement. Inspire change. Be the voice of a drug-free generation.
-            </p>
-
-            <div className="pt-2 flex flex-wrap items-center gap-2">
-              <span className="px-3 py-1 rounded-lg bg-slate-900 text-white text-[11px] font-black uppercase tracking-wider">
-                WE RISE. WE RUN. WE RESIST.
-              </span>
-            </div>
-          </div>
-
-          <div className="flex flex-col sm:flex-row items-center gap-3 shrink-0 w-full sm:w-auto">
-            <button
-              onClick={handleRegisterClick}
-              className="btn-primary w-full sm:w-auto py-3.5 px-7 text-xs sm:text-sm font-extrabold shadow-lg hover:shadow-xl flex items-center justify-center gap-2 cursor-pointer transition-transform hover:scale-105 whitespace-nowrap"
-            >
-              <Award className="w-4 h-4 shrink-0" />
-              <span>REGISTER FOR <span className="whitespace-nowrap inline-block">MINI&#8209;MARATHON</span></span>
-            </button>
-            <Link
-              to="/route-map"
-              className="btn-secondary w-full sm:w-auto py-3.5 px-6 text-xs sm:text-sm font-bold text-decoration-none bg-white border border-[var(--border-color)] hover:border-[var(--orange)] flex items-center justify-center gap-2 whitespace-nowrap"
-            >
-              <span>Explore Route</span>
-              <ArrowRight className="w-4 h-4 shrink-0" />
-            </Link>
           </div>
         </section>
       </main>

@@ -21,7 +21,7 @@ const DEFAULT_HOMEPAGE_SECTIONS = [
   {
     sectionId: 'hero-1',
     type: 'hero',
-    title: 'ANTI-DRUG MOVEMENT MINI\u2011MARATHON RUN 2026',
+    title: 'ANTI-DRUG MOVEMENT MINI\u2011MARATHON RUN 2027',
     subtitle: 'WE RISE. WE RUN. WE RESIST.',
     description: 'Anti Drug Mini\u2011Marathon',
     badgeText: 'CHINMAYA MISSION, ADONI & CHINMAYA YUVA KENDRA, ADONI',
@@ -88,7 +88,7 @@ const DEFAULT_ACTIVITIES = [
 const DEFAULT_FAQS = [
   {
     _id: 'faq-1',
-    question: 'When and where is the Anti-Drug Mini-Marathon Run 2026?',
+    question: 'When and where is the Anti-Drug Mini-Marathon Run 2027?',
     answer: 'The event will take place on Sunday, 24 January 2027, starting at 6:00 AM from Chinmaya Mission, Adoni, Andhra Pradesh.',
   },
   {
@@ -344,15 +344,28 @@ export const HomePage = () => {
     })
     .map((s) => ({
       ...s,
-      title: s.title ? s.title.replace(/(?<!mini[- ])marathon/gi, 'Mini-Marathon') : s.title,
+      title: s.title
+        ? s.title
+            .replace(/(?<!mini[- ])marathon/gi, 'Mini-Marathon')
+            .replace(/(mini[-\u2011\s]?marathon(?:\s+run)?)\s+2026\b/gi, '$1 2027')
+        : s.title,
       subtitle: s.subtitle
         ? s.subtitle
             .replace(/(?<!mini[- ])marathon/gi, 'Mini-Marathon')
+            .replace(/(mini[-\u2011\s]?marathon(?:\s+run)?)\s+2026\b/gi, '$1 2027')
             .replace(/20\s*December\s*2026/gi, '24 January 2027')
             .replace(/20\s*Dec\s*2026/gi, '24 Jan 2027')
         : s.subtitle,
-      description: s.description ? s.description.replace(/(?<!mini[- ])marathon/gi, 'mini-marathon') : s.description,
-      badgeText: s.badgeText ? s.badgeText.replace(/(?<!mini[- ])marathon/gi, 'Mini-Marathon') : s.badgeText,
+      description: s.description
+        ? s.description
+            .replace(/(?<!mini[- ])marathon/gi, 'mini-marathon')
+            .replace(/(mini[-\u2011\s]?marathon(?:\s+run)?)\s+2026\b/gi, '$1 2027')
+        : s.description,
+      badgeText: s.badgeText
+        ? s.badgeText
+            .replace(/(?<!mini[- ])marathon/gi, 'Mini-Marathon')
+            .replace(/(mini[-\u2011\s]?marathon(?:\s+run)?)\s+2026\b/gi, '$1 2027')
+        : s.badgeText,
       primaryButtonText: s.primaryButtonText ? s.primaryButtonText.replace(/(?<!mini[- ])marathon/gi, 'Mini-Marathon') : s.primaryButtonText,
     }));
 

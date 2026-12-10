@@ -1,8 +1,10 @@
 import crypto from 'crypto';
 import Registration from '../models/Registration.js';
+import MarathonRegistration from '../models/MarathonRegistration.js';
 import BulkBatch from '../models/BulkBatch.js';
 import { generateRegistrationId } from '../utils/registrationIdGenerator.js';
 import { syncRegistrationToGoogleSheets } from '../config/googleSheets.js';
+import { normalizeEmail, isValidEmail } from '../utils/validationUtils.js';
 
 /**
  * Generate unique, unguessable entry pass identifier
@@ -71,7 +73,7 @@ export const registrationService = {
    * Create an Individual Registration (or delegates to Group Registration if a friend is included)
    * Format: CMA + YEAR + IN + INDEX (e.g. CMA2026IN01)
    */
-  async createIndividualRegistration(data, userId = null) {
+  async createIndividualRegistration(data, userId = null, options = {}) {
     // If multiple friends or single friend data is provided, route through group registration
     const friendsArray = Array.isArray(data.friends) && data.friends.length > 0
       ? data.friends
@@ -80,13 +82,14 @@ export const registrationService = {
       : null;
 
     if (friendsArray && friendsArray.length > 0) {
-      return this.createGroupRegistration(data.primary || data, friendsArray, userId);
+      return this.createGroupRegistration(data.primary || data, friendsArray, userId, options);
     }
 
     const {
       fullName,
       studentName,
       name,
+      email,
       age,
       dob,
       dateOfBirth,
@@ -106,6 +109,11 @@ export const registrationService = {
     const finalName = (fullName || studentName || name || '').trim();
     if (!finalName) {
       throw new Error('Full Name is required.');
+    }
+
+    const normalizedEmail = normalizeEmail(email || options.actorEmail || '');
+    if (!isValidEmail(normalizedEmail)) {
+      throw new Error('Please provide a valid Email Address.');
     }
 
     const rawPhone = contactNumber || parentPhone || phone || '';
@@ -135,9 +143,10 @@ export const registrationService = {
 
     // Duplicate submission guard (15 seconds window for exact same student & phone)
     const fifteenSecondsAgo = new Date(Date.now() - 15 * 1000);
-    const existingRecent = await Registration.findOne({
+    const existingRecent = await MarathonRegistration.findOne({
       fullName: finalName,
       contactNumber: cleanPhone,
+      email: normalizedEmail,
       createdAt: { $gte: fifteenSecondsAgo },
     });
     if (existingRecent) {
@@ -148,14 +157,16 @@ export const registrationService = {
     const { registrationId, year, index } = await generateRegistrationId('individual');
     const entryPassId = generateEntryPassId(registrationId);
 
-    const registration = new Registration({
+    const registration = new MarathonRegistration({
       registrationId,
       registrationYear: year,
       registrationIndex: index,
       userId,
+      marathonUserId: options.isMarathonUser ? userId : null,
       registeredBy: userId,
       entryPassId,
       fullName: finalName,
+      email: normalizedEmail,
       age: isNaN(parsedAge) ? null : parsedAge,
       dob: rawDob || null,
       standard: finalStandard,
@@ -190,7 +201,7 @@ export const registrationService = {
    * Atomically registers distinct participants linked by a unique groupId.
    * All participants receive distinct sequential registration IDs and unique entry pass IDs.
    */
-  async createGroupRegistration(primaryData, friendsInput, userId = null) {
+  async createGroupRegistration(primaryData, friendsInput, userId = null, options = {}) {
     const friendsList = Array.isArray(friendsInput) ? friendsInput : [friendsInput];
     if (friendsList.length === 0) {
       throw new Error('At least one friend must be included for group registration.');
@@ -202,6 +213,10 @@ export const registrationService = {
     const primaryName = (primaryData.fullName || primaryData.name || '').trim();
     if (!primaryName) {
       throw new Error('Participant 1 (Your) Full Name is required.');
+    }
+    const primaryEmail = normalizeEmail(primaryData.email || options.actorEmail || '');
+    if (!isValidEmail(primaryEmail)) {
+      throw new Error('Participant 1 (Your) valid Email Address is required.');
     }
     const primaryPhone = sanitizePhone(primaryData.contactNumber || primaryData.phone || '');
     if (primaryPhone.length !== 10 || !/^[6-9]/.test(primaryPhone)) {
@@ -233,6 +248,13 @@ export const registrationService = {
       if (!friendName) {
         throw new Error(`Participant ${friendNum + 1} (Friend ${friendNum}) Full Name is required.`);
       }
+      let friendEmail = '';
+      if (friendData.email && String(friendData.email).trim()) {
+        friendEmail = normalizeEmail(friendData.email);
+        if (!isValidEmail(friendEmail)) {
+          throw new Error(`Participant ${friendNum + 1} (Friend ${friendNum}) Email Address is invalid.`);
+        }
+      }
       const friendPhone = sanitizePhone(friendData.contactNumber || friendData.phone || '');
       if (friendPhone.length !== 10 || !/^[6-9]/.test(friendPhone)) {
         throw new Error(`Participant ${friendNum + 1} (Friend ${friendNum}) valid 10-digit mobile number starting with 6-9 is required.`);
@@ -256,6 +278,7 @@ export const registrationService = {
 
       validatedFriends.push({
         friendName,
+        friendEmail,
         friendPhone,
         friendSize,
         friendDob: rawFriendDob || null,
@@ -269,13 +292,14 @@ export const registrationService = {
     }
 
     const fifteenSecondsAgo = new Date(Date.now() - 15 * 1000);
-    const existingRecentPrimary = await Registration.findOne({
+    const existingRecentPrimary = await MarathonRegistration.findOne({
       fullName: primaryName,
       contactNumber: primaryPhone,
+      email: primaryEmail,
       createdAt: { $gte: fifteenSecondsAgo },
     });
     if (existingRecentPrimary && existingRecentPrimary.groupId) {
-      const existingFriends = await Registration.find({
+      const existingFriends = await MarathonRegistration.find({
         groupId: existingRecentPrimary.groupId,
         groupRole: 'friend',
       }).sort({ registrationIndex: 1 });
@@ -298,16 +322,18 @@ export const registrationService = {
     const idGen1 = await generateRegistrationId('individual');
     const entryPassId1 = generateEntryPassId(idGen1.registrationId);
 
-    const reg1 = new Registration({
+    const reg1 = new MarathonRegistration({
       registrationId: idGen1.registrationId,
       registrationYear: idGen1.year,
       registrationIndex: idGen1.index,
       userId,
+      marathonUserId: options.isMarathonUser ? userId : null,
       registeredBy: userId,
       groupId,
       groupRole: 'primary',
       entryPassId: entryPassId1,
       fullName: primaryName,
+      email: primaryEmail,
       age: isNaN(parsedPrimaryAge) ? null : parsedPrimaryAge,
       dob: rawPrimaryDob || null,
       dateOfBirth: parsedPrimaryDob,
@@ -327,16 +353,18 @@ export const registrationService = {
       const idGenFriend = await generateRegistrationId('individual');
       const entryPassIdFriend = generateEntryPassId(idGenFriend.registrationId);
 
-      const regFriend = new Registration({
+      const regFriend = new MarathonRegistration({
         registrationId: idGenFriend.registrationId,
         registrationYear: idGenFriend.year,
         registrationIndex: idGenFriend.index,
         userId: null,
+        marathonUserId: options.isMarathonUser ? userId : null,
         registeredBy: userId,
         groupId,
         groupRole: 'friend',
         entryPassId: entryPassIdFriend,
         fullName: vf.friendName,
+        email: vf.friendEmail || '',
         age: isNaN(vf.parsedFriendAge) ? null : vf.parsedFriendAge,
         dob: vf.friendDob,
         dateOfBirth: vf.parsedFriendDob,
@@ -364,7 +392,7 @@ export const registrationService = {
     } catch (saveErr) {
       console.error('[Group Registration Rollback] Removing saved records due to failure:', saveErr.message);
       for (const rec of savedRecords) {
-        await Registration.findByIdAndDelete(rec._id).catch(() => {});
+        await MarathonRegistration.findByIdAndDelete(rec._id).catch(() => {});
       }
       throw new Error(`Failed to save friend registration: ${saveErr.message}`);
     }
@@ -387,11 +415,12 @@ export const registrationService = {
    * Create a Single School / College Registration
    * Format: CMA + YEAR + SC + INDEX (e.g. CMA2026SC01)
    */
-  async createSchoolCollegeRegistration(data, userId = null) {
+  async createSchoolCollegeRegistration(data, userId = null, options = {}) {
     const {
       fullName,
       studentName,
       name,
+      email,
       age,
       standard,
       institutionName,
@@ -411,6 +440,17 @@ export const registrationService = {
     const finalName = (fullName || studentName || name || '').trim();
     if (!finalName) {
       throw new Error('Student name is required.');
+    }
+
+    let normalizedEmail = '';
+    if (email && String(email).trim()) {
+      normalizedEmail = normalizeEmail(email);
+      if (!isValidEmail(normalizedEmail)) {
+        throw new Error('Please provide a valid Email Address.');
+      }
+    } else if (options.actorEmail) {
+      const candidate = normalizeEmail(options.actorEmail);
+      if (isValidEmail(candidate)) normalizedEmail = candidate;
     }
 
     const rawPhone = contactNumber || parentPhone || phone || '';
@@ -441,14 +481,16 @@ export const registrationService = {
     const { registrationId, year, index } = await generateRegistrationId('school_college');
     const entryPassId = generateEntryPassId(registrationId);
 
-    const registration = new Registration({
+    const registration = new MarathonRegistration({
       registrationId,
       registrationYear: year,
       registrationIndex: index,
       userId,
+      marathonUserId: options.isMarathonUser ? userId : null,
       registeredBy: userId,
       entryPassId,
       fullName: finalName,
+      email: normalizedEmail,
       age: isNaN(parsedAge) ? null : parsedAge,
       standard: finalStandard,
       dateOfBirth: parsedDob,
@@ -490,6 +532,7 @@ export const registrationService = {
     students,
     file,
     userId = null,
+    isMarathonUser = false,
   }) {
     if (!contactPersonName || !phone || !institutionName) {
       throw new Error('Contact person name, phone number, and institution name are required.');
@@ -545,18 +588,24 @@ export const registrationService = {
       const studentStandard = (st.standard || st['Standard / Class'] || st['Class'] || '').toString().trim() || null;
       const studentSchool = (st.school || st['School / College'] || institutionName).toString().trim();
 
+      const stEmailRaw = st.email || st.Email || st['Email Address'] || st['EMAIL'] || '';
+      const stEmailNorm = normalizeEmail(stEmailRaw);
+      const studentEmail = stEmailNorm && isValidEmail(stEmailNorm) ? stEmailNorm : '';
+
       // Atomically generate sequential CMA...SC... ID
       const { registrationId, year: regYear, index: regIndex } = await generateRegistrationId('school_college');
       const entryPassId = generateEntryPassId(registrationId);
 
-      const reg = new Registration({
+      const reg = new MarathonRegistration({
         registrationId,
         registrationYear: regYear,
         registrationIndex: regIndex,
         userId,
+        marathonUserId: isMarathonUser ? userId : null,
         registeredBy: userId,
         entryPassId,
         fullName: studentName,
+        email: studentEmail,
         age: isNaN(studentAge) ? null : studentAge,
         standard: studentStandard,
         isStudent: true,
@@ -635,12 +684,13 @@ export const registrationService = {
       Object.assign(query, typeCondition);
     }
 
-    // Search across ID, Name, Phone, Institution, Standard
+    // Search across ID, Name, Email, Phone, Institution, Standard
     if (search && search.trim()) {
       const searchRegex = new RegExp(search.trim(), 'i');
       const searchConditions = [
         { registrationId: searchRegex },
         { fullName: searchRegex },
+        { email: searchRegex },
         { contactNumber: searchRegex },
         { institutionName: searchRegex },
         { standard: searchRegex },
@@ -673,11 +723,36 @@ export const registrationService = {
     const skip = (pageNum - 1) * limitNum;
     const sortOrder = order === 'asc' ? 1 : -1;
     const sortObj = { [sortBy]: sortOrder };
+    const fetchWindow = skip + limitNum;
 
-    const [items, total] = await Promise.all([
-      Registration.find(query).sort(sortObj).skip(skip).limit(limitNum),
+    const [marathonItems, legacyItems, marathonTotal, legacyTotal] = await Promise.all([
+      MarathonRegistration.find(query).sort(sortObj).limit(fetchWindow).lean(),
+      Registration.find(query).sort(sortObj).limit(fetchWindow).lean(),
+      MarathonRegistration.countDocuments(query),
       Registration.countDocuments(query),
     ]);
+
+    const mergedMap = new Map();
+    for (const item of [...marathonItems, ...legacyItems]) {
+      if (item?.registrationId && !mergedMap.has(item.registrationId)) {
+        mergedMap.set(item.registrationId, item);
+      }
+    }
+
+    const sortedItems = Array.from(mergedMap.values()).sort((a, b) => {
+      const valA = a[sortBy] ?? a.createdAt;
+      const valB = b[sortBy] ?? b.createdAt;
+      if (valA instanceof Date || sortBy === 'createdAt') {
+        return (new Date(valA) - new Date(valB)) * sortOrder;
+      }
+      if (typeof valA === 'number' && typeof valB === 'number') {
+        return (valA - valB) * sortOrder;
+      }
+      return String(valA || '').localeCompare(String(valB || '')) * sortOrder;
+    });
+
+    const items = sortedItems.slice(skip, skip + limitNum);
+    const total = Math.max(marathonTotal + legacyTotal, sortedItems.length);
 
     return {
       items,
@@ -696,12 +771,20 @@ export const registrationService = {
   async getRegistrationById(id) {
     if (!id) return null;
     const cleaned = String(id).trim();
-    let reg = await Registration.findOne({
+    const idFilter = {
       $or: [
         { registrationId: cleaned.toUpperCase() },
         { entryPassId: cleaned.toUpperCase() },
       ],
-    });
+    };
+
+    let reg = await MarathonRegistration.findOne(idFilter);
+    if (!reg && cleaned.match(/^[0-9a-fA-F]{24}$/)) {
+      reg = await MarathonRegistration.findById(cleaned);
+    }
+    if (!reg) {
+      reg = await Registration.findOne(idFilter);
+    }
     if (!reg && cleaned.match(/^[0-9a-fA-F]{24}$/)) {
       reg = await Registration.findById(cleaned);
     }
@@ -739,7 +822,7 @@ export const registrationService = {
       contactNumber: reg.contactNumber ? `+91 ${reg.contactNumber.replace(/^\+?91/, '').slice(-4).padStart(10, '•')}` : '—',
       groupId: reg.groupId || null,
       groupRole: reg.groupRole || null,
-      event: 'ANTI-DRUG MOVEMENT MINI-MARATHON RUN 2026',
+      event: 'ANTI-DRUG MOVEMENT MINI-MARATHON RUN 2027',
       date: 'Sunday, 24 January 2027',
       venue: 'Chinmaya Mission, Adoni, Andhra Pradesh',
       message: isConfirmed ? 'Entry pass verified and active.' : `Entry pass is ${reg.status}.`,
@@ -757,6 +840,21 @@ export const registrationService = {
 
     // Only allow updating editable fields
     if (updateData.fullName !== undefined) reg.fullName = String(updateData.fullName).trim();
+    if (updateData.email !== undefined) {
+      const trimmed = String(updateData.email || '').trim();
+      if (!trimmed) {
+        reg.email = '';
+      } else {
+        const normEmail = normalizeEmail(trimmed);
+        if (!isValidEmail(normEmail)) {
+          throw new Error('Please provide a valid Email Address.');
+        }
+        reg.email = normEmail;
+      }
+    }
+    if (updateData.profession !== undefined) {
+      reg.profession = updateData.profession ? String(updateData.profession).trim() : null;
+    }
     if (updateData.age !== undefined) {
       const parsed = parseInt(updateData.age, 10);
       reg.age = isNaN(parsed) ? null : parsed;
@@ -801,7 +899,10 @@ export const registrationService = {
       ? { $or: [{ registrationId: cleaned.toUpperCase() }, { _id: cleaned }] }
       : { registrationId: cleaned.toUpperCase() };
 
-    const deleted = await Registration.findOneAndDelete(query);
+    let deleted = await MarathonRegistration.findOneAndDelete(query);
+    if (!deleted) {
+      deleted = await Registration.findOneAndDelete(query);
+    }
     if (!deleted) {
       throw new Error(`Registration not found with ID: ${id}`);
     }
@@ -809,14 +910,7 @@ export const registrationService = {
   },
 
   /**
-   * Dynamic Database Summary Calculation
-   * Returns:
-   * - totalRegistrations
-   * - individualRegistrations
-   * - schoolCollegeRegistrations
-   * - classWise (dynamic counts per class)
-   * - tshirtSizes (S, M, L, XL, ...)
-   * - totalTshirts
+   * Dynamic Database Summary Calculation across marathon_signups & historical registrations
    */
   async getSummary(year) {
     const baseMatch = { status: 'CONFIRMED' };
@@ -824,33 +918,57 @@ export const registrationService = {
       baseMatch.registrationYear = parseInt(year, 10);
     }
 
-    const totalRegistrations = await Registration.countDocuments(baseMatch);
-
-    const individualRegistrations = await Registration.countDocuments({
+    const individualFilter = {
       ...baseMatch,
       $or: [
         { registrationType: { $in: ['individual', 'FORM'] } },
         { registrationId: { $regex: /^CMA\d{4}IN/i } },
       ],
-    });
+    };
 
-    const schoolCollegeRegistrations = await Registration.countDocuments({
+    const scFilter = {
       ...baseMatch,
       $or: [
         { registrationType: { $in: ['school_college', 'SCHOOL_COLLEGE'] } },
         { registrationId: { $regex: /^CMA\d{4}SC/i } },
       ],
-    });
+    };
 
-    const sizeCounts = await Registration.aggregate([
-      { $match: baseMatch },
-      {
-        $group: {
-          _id: '$tShirtSize',
-          count: { $sum: 1 },
-        },
-      },
+    const [
+      mTotal,
+      lTotal,
+      mInd,
+      lInd,
+      mSc,
+      lSc,
+      mSizes,
+      lSizes,
+      mClasses,
+      lClasses,
+    ] = await Promise.all([
+      MarathonRegistration.countDocuments(baseMatch),
+      Registration.countDocuments(baseMatch),
+      MarathonRegistration.countDocuments(individualFilter),
+      Registration.countDocuments(individualFilter),
+      MarathonRegistration.countDocuments(scFilter),
+      Registration.countDocuments(scFilter),
+      MarathonRegistration.aggregate([{ $match: baseMatch }, { $group: { _id: '$tShirtSize', count: { $sum: 1 } } }]),
+      Registration.aggregate([{ $match: baseMatch }, { $group: { _id: '$tShirtSize', count: { $sum: 1 } } }]),
+      MarathonRegistration.aggregate([
+        { $match: { ...baseMatch, standard: { $nin: [null, '', 'N/A', 'NA'] } } },
+        { $group: { _id: '$standard', count: { $sum: 1 } } },
+        { $sort: { _id: 1 } },
+      ]),
+      Registration.aggregate([
+        { $match: { ...baseMatch, standard: { $nin: [null, '', 'N/A', 'NA'] } } },
+        { $group: { _id: '$standard', count: { $sum: 1 } } },
+        { $sort: { _id: 1 } },
+      ]),
     ]);
+
+    const totalRegistrations = mTotal + lTotal;
+    const individualRegistrations = mInd + lInd;
+    const schoolCollegeRegistrations = mSc + lSc;
 
     const tshirtSizes = {
       XS: 0,
@@ -863,39 +981,19 @@ export const registrationService = {
     };
 
     let totalTshirts = 0;
-    sizeCounts.forEach((item) => {
+    [...mSizes, ...lSizes].forEach((item) => {
       if (item._id) {
         const sizeKey = String(item._id).trim().toUpperCase();
-        if (Object.prototype.hasOwnProperty.call(tshirtSizes, sizeKey)) {
-          tshirtSizes[sizeKey] = item.count;
-        } else {
-          tshirtSizes[sizeKey] = item.count;
-        }
+        tshirtSizes[sizeKey] = (tshirtSizes[sizeKey] || 0) + item.count;
         totalTshirts += item.count;
       }
     });
 
-    const classAggregation = await Registration.aggregate([
-      {
-        $match: {
-          ...baseMatch,
-          standard: { $nin: [null, '', 'N/A', 'NA'] },
-        },
-      },
-      {
-        $group: {
-          _id: '$standard',
-          count: { $sum: 1 },
-        },
-      },
-      { $sort: { _id: 1 } },
-    ]);
-
     const classWise = {};
-    classAggregation.forEach((item) => {
+    [...mClasses, ...lClasses].forEach((item) => {
       if (item._id) {
         const cls = String(item._id).trim();
-        classWise[cls] = item.count;
+        classWise[cls] = (classWise[cls] || 0) + item.count;
       }
     });
 
@@ -918,28 +1016,38 @@ export const registrationService = {
   },
 
   /**
-   * Fast counts summary
+   * Fast counts summary across marathon_signups & historical registrations
    */
   async getCounts() {
-    const [total, individual, schoolCollege] = await Promise.all([
+    const indFilter = {
+      status: 'CONFIRMED',
+      $or: [
+        { registrationType: { $in: ['individual', 'FORM'] } },
+        { registrationId: { $regex: /^CMA\d{4}IN/i } },
+      ],
+    };
+    const scFilter = {
+      status: 'CONFIRMED',
+      $or: [
+        { registrationType: { $in: ['school_college', 'SCHOOL_COLLEGE'] } },
+        { registrationId: { $regex: /^CMA\d{4}SC/i } },
+      ],
+    };
+
+    const [mTotal, lTotal, mInd, lInd, mSc, lSc] = await Promise.all([
+      MarathonRegistration.countDocuments({ status: 'CONFIRMED' }),
       Registration.countDocuments({ status: 'CONFIRMED' }),
-      Registration.countDocuments({
-        status: 'CONFIRMED',
-        $or: [
-          { registrationType: { $in: ['individual', 'FORM'] } },
-          { registrationId: { $regex: /^CMA\d{4}IN/i } },
-        ],
-      }),
-      Registration.countDocuments({
-        status: 'CONFIRMED',
-        $or: [
-          { registrationType: { $in: ['school_college', 'SCHOOL_COLLEGE'] } },
-          { registrationId: { $regex: /^CMA\d{4}SC/i } },
-        ],
-      }),
+      MarathonRegistration.countDocuments(indFilter),
+      Registration.countDocuments(indFilter),
+      MarathonRegistration.countDocuments(scFilter),
+      Registration.countDocuments(scFilter),
     ]);
 
-    return { total, individual, schoolCollege };
+    return {
+      total: mTotal + lTotal,
+      individual: mInd + lInd,
+      schoolCollege: mSc + lSc,
+    };
   },
 };
 

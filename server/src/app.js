@@ -5,24 +5,11 @@ import express from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
 import { isDBConnected } from './config/db.js';
-
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
-
-// Locate client dist directory across multiple potential runtime environments
-const candidateDistPaths = [
-  path.resolve(__dirname, '../../client/dist'),
-  path.resolve(process.cwd(), 'client/dist'),
-  path.resolve(process.cwd(), '../client/dist'),
-  path.resolve(__dirname, '../public'),
-  path.resolve(__dirname, '../dist'),
-  path.resolve(process.cwd(), 'dist'),
-];
-
-const clientDistPath = candidateDistPaths.find(
-  (p) => fs.existsSync(p) && fs.existsSync(path.join(p, 'index.html'))
-);
 import authRoutes from './routes/authRoutes.js';
+import marathonAuthRoutes from './routes/marathonAuthRoutes.js';
+import marathonUserRoutes from './routes/marathonUserRoutes.js';
+import marathonRegistrationRoutes from './routes/marathonRegistrationRoutes.js';
+import marathonContactRoutes from './routes/marathonContactRoutes.js';
 import registrationRoutes from './routes/registrationRoutes.js';
 import eventRoutes from './routes/eventRoutes.js';
 import bannerRoutes from './routes/bannerRoutes.js';
@@ -46,6 +33,22 @@ import videoRoutes from './routes/videoRoutes.js';
 import galleryRoutes from './routes/galleryRoutes.js';
 import generalEnquiryRoutes from './routes/generalEnquiryRoutes.js';
 import legalRoutes from './routes/legalRoutes.js';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+
+const candidateDistPaths = [
+  path.resolve(__dirname, '../../client/dist'),
+  path.resolve(process.cwd(), 'client/dist'),
+  path.resolve(process.cwd(), '../client/dist'),
+  path.resolve(__dirname, '../public'),
+  path.resolve(__dirname, '../dist'),
+  path.resolve(process.cwd(), 'dist'),
+];
+
+const clientDistPath = candidateDistPaths.find(
+  (p) => fs.existsSync(p) && fs.existsSync(path.join(p, 'index.html'))
+);
 
 const app = express();
 
@@ -131,7 +134,7 @@ const healthHandler = (req, res) => {
   res.status(statusCode).json({
     status: dbStatus ? 'ok' : 'degraded',
     dbConnected: dbStatus,
-    event: 'ANTI-DRUG MOVEMENT MARATHON RUN 2026',
+    event: 'ANTI-DRUG MOVEMENT MINI-MARATHON RUN 2027',
     organizers: 'Chinmaya Mission, Adoni & Chinmaya Yuva Kendra, Adoni',
     uptimeSeconds: Math.floor(process.uptime()),
     memoryUsageMB: Math.round(process.memoryUsage().rss / 1024 / 1024),
@@ -149,6 +152,11 @@ if (!clientDistPath) {
 // Mount API Routes (under /api/* and fallback for root when standalone)
 const routes = [
   { path: 'auth', router: authRoutes },
+  { path: 'marathon/auth', router: marathonAuthRoutes },
+  { path: 'marathon/users', router: marathonUserRoutes },
+  { path: 'marathon/registrations', router: marathonRegistrationRoutes },
+  { path: 'marathon/thoughts', router: thoughtRoutes },
+  { path: 'marathon/contact', router: marathonContactRoutes },
   { path: 'users', router: userRoutes },
   { path: 'community-services', router: communityServiceRoutes },
   { path: 'registrations', router: registrationRoutes },

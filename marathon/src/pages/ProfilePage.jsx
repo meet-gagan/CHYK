@@ -2,8 +2,10 @@ import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { calculateAgeFromDob, getMaxDobDate } from '../utils/dateUtils';
+import { normalizeEmail, isValidEmail } from '../utils/emailUtils';
 import {
   User,
+  Mail,
   Phone,
   Calendar,
   Briefcase,
@@ -27,6 +29,7 @@ export const ProfilePage = () => {
   const [isEditing, setIsEditing] = useState(false);
   const [formData, setFormData] = useState({
     fullName: user?.fullName || '',
+    email: user?.email || '',
     dob: user?.dob || (user?.dateOfBirth ? new Date(user.dateOfBirth).toISOString().split('T')[0] : '') || '',
     age: user?.age || '',
     profession: user?.profession || '',
@@ -52,6 +55,7 @@ export const ProfilePage = () => {
       const userAge = userDob ? calculateAgeFromDob(userDob) : (user.age || '');
       setFormData({
         fullName: user.fullName || '',
+        email: user.email || '',
         dob: userDob,
         age: userAge ? String(userAge) : '',
         profession: user.profession || '',
@@ -69,6 +73,12 @@ export const ProfilePage = () => {
       return;
     }
 
+    const cleanEmail = normalizeEmail(formData.email);
+    if (!isValidEmail(cleanEmail)) {
+      setProfileError('Please provide a valid Email Address');
+      return;
+    }
+
     const calcAge = formData.dob
       ? calculateAgeFromDob(formData.dob)
       : (formData.age ? parseInt(formData.age, 10) : undefined);
@@ -82,6 +92,7 @@ export const ProfilePage = () => {
     try {
       const res = await updateProfile({
         fullName: formData.fullName.trim(),
+        email: cleanEmail,
         dob: formData.dob || undefined,
         dateOfBirth: formData.dob || undefined,
         age: calcAge || undefined,
@@ -265,6 +276,14 @@ export const ProfilePage = () => {
 
               <div className="p-4 rounded-2xl bg-[var(--bg-tertiary)] border border-[var(--border-color)] space-y-1">
                 <span className="text-[11px] font-bold text-[var(--text-muted)] uppercase tracking-wider flex items-center gap-1.5">
+                  <Mail className="w-3.5 h-3.5 text-[var(--orange)]" />
+                  Email Address
+                </span>
+                <p className="text-sm font-black text-[var(--text-primary)] truncate">{user?.email || '—'}</p>
+              </div>
+
+              <div className="p-4 rounded-2xl bg-[var(--bg-tertiary)] border border-[var(--border-color)] space-y-1">
+                <span className="text-[11px] font-bold text-[var(--text-muted)] uppercase tracking-wider flex items-center gap-1.5">
                   <Calendar className="w-3.5 h-3.5 text-[var(--orange)]" />
                   Date of Birth (DOB)
                 </span>
@@ -321,6 +340,19 @@ export const ProfilePage = () => {
                     type="text"
                     value={formData.fullName}
                     onChange={(e) => setFormData({ ...formData, fullName: e.target.value })}
+                    required
+                    className="w-full px-4 py-3 rounded-2xl bg-[var(--bg-tertiary)] border border-[var(--border-color)] text-[var(--text-primary)] font-semibold text-sm focus:outline-none focus:border-[var(--orange)] transition-all shadow-inner"
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <label className="block text-xs font-bold text-[var(--text-primary)] uppercase tracking-wider">
+                    Email Address
+                  </label>
+                  <input
+                    type="email"
+                    value={formData.email}
+                    onChange={(e) => setFormData({ ...formData, email: e.target.value })}
                     required
                     className="w-full px-4 py-3 rounded-2xl bg-[var(--bg-tertiary)] border border-[var(--border-color)] text-[var(--text-primary)] font-semibold text-sm focus:outline-none focus:border-[var(--orange)] transition-all shadow-inner"
                   />

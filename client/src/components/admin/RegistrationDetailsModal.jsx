@@ -66,6 +66,11 @@ export const RegistrationDetailsModal = ({ registration, onClose, onEdit }) => {
             <span className="text-sm font-black text-[var(--text-primary)] mt-0.5 block font-mono">{registration.contactNumber}</span>
           </div>
 
+          <div className="p-3.5 rounded-2xl bg-[var(--bg-primary)] border border-[var(--border-color)] sm:col-span-2">
+            <span className="text-[10px] font-bold text-[var(--text-muted)] uppercase block">Email Address</span>
+            <span className="text-sm font-black text-[var(--text-primary)] mt-0.5 block">{registration.email || 'N/A'}</span>
+          </div>
+
           <div className="p-3.5 rounded-2xl bg-[var(--bg-primary)] border border-[var(--border-color)]">
             <span className="text-[10px] font-bold text-[var(--text-muted)] uppercase block">Age</span>
             <span className="text-sm font-black text-[var(--text-primary)] mt-0.5 block">{registration.age ? `${registration.age} years` : 'N/A'}</span>

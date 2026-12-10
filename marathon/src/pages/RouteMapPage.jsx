@@ -19,7 +19,7 @@ export const RouteMapPage = () => {
   const navigate = useNavigate();
 
   useEffect(() => {
-    document.title = 'Official Mini-Marathon Route Map | Anti-Drug Run Adoni 2026';
+    document.title = 'Official Mini-Marathon Route Map | Anti-Drug Run Adoni 2027';
     window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
   }, []);
 

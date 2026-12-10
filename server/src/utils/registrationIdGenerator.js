@@ -1,4 +1,6 @@
 import RegistrationCounter from '../models/RegistrationCounter.js';
+import Registration from '../models/Registration.js';
+import MarathonRegistration from '../models/MarathonRegistration.js';
 
 /**
  * Registration ID Generator Utility
@@ -47,18 +49,34 @@ export const generateRegistrationId = async (type, year) => {
   const { code: typeCode, counterType } = mapping;
 
   // Atomically increment the counter — upsert creates it if it doesn't exist
-  const counter = await RegistrationCounter.findOneAndUpdate(
+  let counter = await RegistrationCounter.findOneAndUpdate(
     { year: registrationYear, type: counterType },
     { $inc: { lastIndex: 1 } },
     { new: true, upsert: true, setDefaultsOnInsert: true }
   );
 
-  const index = counter.lastIndex;
+  let index = counter.lastIndex;
+  let paddedIndex = String(index).padStart(2, '0');
+  let registrationId = `CMA${registrationYear}${typeCode}${paddedIndex}`;
 
-  // Zero-pad to at least 2 digits (01, 02, ..., 09, 10, 11, ..., 99, 100, 101)
-  const paddedIndex = String(index).padStart(2, '0');
-
-  const registrationId = `CMA${registrationYear}${typeCode}${paddedIndex}`;
+  // Guard against ID collisions across historical `registrations` and `marathon_signups.marathon_registrations`
+  for (let attempt = 0; attempt < 15; attempt++) {
+    const [existsInLegacy, existsInMarathon] = await Promise.all([
+      Registration.exists({ registrationId }),
+      MarathonRegistration.exists({ registrationId }),
+    ]);
+    if (!existsInLegacy && !existsInMarathon) {
+      break;
+    }
+    counter = await RegistrationCounter.findOneAndUpdate(
+      { year: registrationYear, type: counterType },
+      { $inc: { lastIndex: 1 } },
+      { new: true, upsert: true, setDefaultsOnInsert: true }
+    );
+    index = counter.lastIndex;
+    paddedIndex = String(index).padStart(2, '0');
+    registrationId = `CMA${registrationYear}${typeCode}${paddedIndex}`;
+  }
 
   return {
     registrationId,

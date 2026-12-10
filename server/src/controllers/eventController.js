@@ -5,7 +5,7 @@ export const getEventConfig = async (req, res) => {
     let config = await EventConfig.findOne();
     if (!config) {
       config = await EventConfig.create({
-        programName: 'ANTI-DRUG MOVEMENT MINI-MARATHON RUN 2026',
+        programName: 'ANTI-DRUG MOVEMENT MINI-MARATHON RUN 2027',
         slogan: 'WE RISE. WE RUN. WE RESIST.',
         subSlogan: 'Anti Drug Mini-Marathon',
         location: 'Adoni, Andhra Pradesh, India',
@@ -26,8 +26,11 @@ export const getEventConfig = async (req, res) => {
         config.registrationEndDate = new Date('2026-11-30T23:59:59.000+05:30');
         needsSave = true;
       }
-      if (config.programName === 'ANTI-DRUG MOVEMENT MARATHON RUN 2026') {
-        config.programName = 'ANTI-DRUG MOVEMENT MINI-MARATHON RUN 2026';
+      if (
+        config.programName === 'ANTI-DRUG MOVEMENT MARATHON RUN 2026' ||
+        config.programName === 'ANTI-DRUG MOVEMENT MINI-MARATHON RUN 2026'
+      ) {
+        config.programName = 'ANTI-DRUG MOVEMENT MINI-MARATHON RUN 2027';
         needsSave = true;
       }
       if (config.slogan === 'YOUR LIFE. YOUR CHOICE.' || !config.slogan || config.subSlogan === 'RUN FOR LIFE. STAND AGAINST DRUGS') {

@@ -1,8 +1,10 @@
 import registrationService from '../services/registrationService.js';
 import Registration from '../models/Registration.js';
+import MarathonRegistration from '../models/MarathonRegistration.js';
 import Institution from '../models/Institution.js';
 import EventConfig from '../models/EventConfig.js';
 import { adoniInstitutionsList } from '../utils/seedData.js';
+import { normalizeEmail, normalizePhone } from '../utils/validationUtils.js';
 import Papa from 'papaparse';
 import * as XLSX from 'xlsx';
 
@@ -41,9 +43,16 @@ export const submitIndividualRegistration = async (req, res) => {
       });
     }
 
+    const actor = req.marathonUser || req.user;
+    const actorId = actor ? actor._id : null;
+
     const registration = await registrationService.createIndividualRegistration(
       req.body,
-      req.user ? req.user._id : null
+      actorId,
+      {
+        isMarathonUser: Boolean(req.marathonUser),
+        actorEmail: actor?.email || '',
+      }
     );
 
     if (registration.isGroup) {
@@ -58,6 +67,7 @@ export const submitIndividualRegistration = async (req, res) => {
             entryPassId: r.entryPassId,
             groupRole: r.groupRole,
             fullName: r.fullName,
+            email: r.email || '',
             age: r.age,
             standard: r.standard,
             profession: r.profession,
@@ -80,6 +90,7 @@ export const submitIndividualRegistration = async (req, res) => {
         registrationYear: registration.registrationYear,
         registrationType: registration.registrationType,
         fullName: registration.fullName,
+        email: registration.email || '',
         age: registration.age,
         standard: registration.standard,
         profession: registration.profession,
@@ -150,6 +161,10 @@ export const submitSchoolCollegeRegistration = async (req, res) => {
       }
     }
 
+    const actor = req.marathonUser || req.user;
+    const actorId = actor ? actor._id : null;
+    const isMarathonUser = Boolean(req.marathonUser);
+
     // BULK REGISTRATION FLOW
     if (parsedStudents && parsedStudents.length > 0) {
       const result = await registrationService.createBulkSchoolCollegeRegistrations({
@@ -159,7 +174,8 @@ export const submitSchoolCollegeRegistration = async (req, res) => {
         institutionName: institutionName || req.body.schoolName || 'School/College',
         students: parsedStudents,
         file: req.file,
-        userId: req.user ? req.user._id : null,
+        userId: actorId,
+        isMarathonUser,
       });
 
       return res.status(201).json({
@@ -178,7 +194,8 @@ export const submitSchoolCollegeRegistration = async (req, res) => {
     // SINGLE STUDENT SCHOOL / COLLEGE REGISTRATION FLOW
     const registration = await registrationService.createSchoolCollegeRegistration(
       req.body,
-      req.user ? req.user._id : null
+      actorId,
+      { isMarathonUser, actorEmail: actor?.email || '' }
     );
 
     res.status(201).json({
@@ -189,6 +206,7 @@ export const submitSchoolCollegeRegistration = async (req, res) => {
         registrationYear: registration.registrationYear,
         registrationType: registration.registrationType,
         fullName: registration.fullName,
+        email: registration.email || '',
         age: registration.age,
         standard: registration.standard,
         institutionName: registration.institutionName,
@@ -245,6 +263,27 @@ export const getRegistrationById = async (req, res) => {
     }
 
     // Strict Authorization: Only the owner, booking registrant, or an administrator can view the full record
+    if (req.marathonUser) {
+      const mId = req.marathonUser._id.toString();
+      const mEmail = normalizeEmail(req.marathonUser.email);
+      const mPhone = normalizePhone(req.marathonUser.phone);
+      const isMarathonOwner =
+        (registration.marathonUserId && registration.marathonUserId.toString() === mId) ||
+        (registration.userId && registration.userId.toString() === mId) ||
+        (registration.registeredBy && registration.registeredBy.toString() === mId) ||
+        (mEmail && registration.email && registration.email === mEmail) ||
+        (mPhone && registration.contactNumber && registration.contactNumber === mPhone);
+
+      if (!isMarathonOwner) {
+        return res.status(403).json({
+          success: false,
+          message: 'Access denied: You are not authorized to view this registration record.',
+          errorCode: 'FORBIDDEN',
+        });
+      }
+      return res.json({ success: true, data: registration });
+    }
+
     const userRole = (req.user?.role || '').toLowerCase();
     const isAdmin = userRole === 'admin';
     const isOwner = req.user && (
@@ -443,6 +482,40 @@ export const getInstitutions = async (req, res) => {
  */
 export const getUserRegistrations = async (req, res) => {
   try {
+    if (req.marathonUser) {
+      const mUser = req.marathonUser;
+      const cleanEmail = normalizeEmail(mUser.email);
+      const cleanPhone = normalizePhone(mUser.phone);
+      const mFilters = [{ marathonUserId: mUser._id }, { userId: mUser._id }, { registeredBy: mUser._id }];
+      const legacyFilters = [];
+      if (cleanEmail) {
+        mFilters.push({ email: cleanEmail });
+        legacyFilters.push({ email: cleanEmail });
+      }
+      if (cleanPhone) {
+        mFilters.push({ contactNumber: cleanPhone });
+        legacyFilters.push({ contactNumber: cleanPhone });
+      }
+
+      const [newRegs, legacyRegs] = await Promise.all([
+        MarathonRegistration.find({ $or: mFilters }).sort({ createdAt: -1 }).lean(),
+        legacyFilters.length > 0
+          ? Registration.find({ $or: legacyFilters }).sort({ createdAt: -1 }).lean()
+          : Promise.resolve([]),
+      ]);
+
+      const seenIds = new Set();
+      const combined = [];
+      for (const reg of [...newRegs, ...legacyRegs]) {
+        if (reg?.registrationId && !seenIds.has(reg.registrationId)) {
+          seenIds.add(reg.registrationId);
+          combined.push(reg);
+        }
+      }
+      combined.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+      return res.json({ success: true, data: combined });
+    }
+
     const userPhone = req.user.phone;
     const registrations = await Registration.find({
       $or: [

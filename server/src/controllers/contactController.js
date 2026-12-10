@@ -2,6 +2,7 @@ import ContactMessage from '../models/ContactMessage.js';
 
 export const submitContactMessage = async (req, res) => {
   try {
+    const actor = req.marathonUser || req.user || null;
     const { fullName, name, email, phone, category, message, question, doubt } = req.body;
     const finalName = (fullName || name || '').trim();
     const finalMessage = (message || question || doubt || '').trim();
@@ -13,12 +14,12 @@ export const submitContactMessage = async (req, res) => {
       });
     }
 
-    const finalEmail = (email || '').trim() || (req.user ? req.user.email : '') || 'faq@chinmayamissionadoni.org';
-    const finalPhone = (phone || '').trim() || (req.user ? req.user.phone : '') || 'Not Provided';
+    const finalEmail = (email || '').trim() || (actor ? actor.email : '') || 'faq@chinmayamissionadoni.org';
+    const finalPhone = (phone || '').trim() || (actor ? actor.phone : '') || 'Not Provided';
     const finalCategory = (category || 'Marathon FAQ Question').trim();
 
     const contact = new ContactMessage({
-      userId: req.user ? req.user._id : null,
+      userId: actor ? actor._id : null,
       fullName: finalName,
       email: finalEmail,
       phone: finalPhone,
@@ -49,8 +50,13 @@ export const getContactMessagesAdmin = async (req, res) => {
 
 export const getUserContactMessages = async (req, res) => {
   try {
+    const actor = req.marathonUser || req.user;
+    const orFilters = [{ userId: actor._id }];
+    if (actor.phone) orFilters.push({ phone: actor.phone });
+    if (actor.email) orFilters.push({ email: actor.email });
+
     const messages = await ContactMessage.find({
-      $or: [{ userId: req.user._id }, { phone: req.user.phone }],
+      $or: orFilters,
     }).sort({ createdAt: -1 });
     res.json({ success: true, data: messages });
   } catch (err) {

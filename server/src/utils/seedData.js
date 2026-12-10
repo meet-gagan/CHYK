@@ -86,7 +86,7 @@ export const seedInitialData = async () => {
     const configExists = await EventConfig.findOne();
     if (!configExists) {
       await EventConfig.create({
-        programName: 'ANTI-DRUG MOVEMENT MINI-MARATHON RUN 2026',
+        programName: 'ANTI-DRUG MOVEMENT MINI-MARATHON RUN 2027',
         slogan: 'WE RISE. WE RUN. WE RESIST.',
         subSlogan: 'Anti Drug Mini-Marathon',
         location: 'Adoni, Andhra Pradesh, India',
@@ -102,8 +102,8 @@ export const seedInitialData = async () => {
         configExists.eventDate = new Date('2027-01-24T06:00:00.000+05:30');
         await configExists.save();
       }
-      if (configExists.programName === 'ANTI-DRUG MOVEMENT MARATHON RUN 2026') {
-        configExists.programName = 'ANTI-DRUG MOVEMENT MINI-MARATHON RUN 2026';
+      if (configExists.programName === 'ANTI-DRUG MOVEMENT MARATHON RUN 2026' || configExists.programName === 'ANTI-DRUG MOVEMENT MINI-MARATHON RUN 2026') {
+        configExists.programName = 'ANTI-DRUG MOVEMENT MINI-MARATHON RUN 2027';
         await configExists.save();
       }
       if (configExists.slogan === 'YOUR LIFE. YOUR CHOICE.' || !configExists.slogan || configExists.subSlogan === 'RUN FOR LIFE. STAND AGAINST DRUGS') {
@@ -175,7 +175,7 @@ export const seedInitialData = async () => {
 
     const defaultFaqsList = [
       {
-        question: 'When and where is the Anti-Drug Mini-Marathon Run 2026?',
+        question: 'When and where is the Anti-Drug Mini-Marathon Run 2027?',
         answer: 'The event will take place on Sunday, 24 January 2027, starting at 6:00 AM from Chinmaya Mission, Adoni, Andhra Pradesh.',
         order: 1,
       },
@@ -369,7 +369,7 @@ export const seedInitialData = async () => {
           {
             sectionId: 'hero-1',
             type: 'hero',
-            title: 'ANTI-DRUG MOVEMENT MINI-MARATHON RUN 2026',
+            title: 'ANTI-DRUG MOVEMENT MINI-MARATHON RUN 2027',
             subtitle: 'WE RISE. WE RUN. WE RESIST.',
             description: 'Anti Drug Mini-Marathon',
             badgeText: 'CHINMAYA MISSION, ADONI & CHINMAYA YUVA KENDRA, ADONI',
@@ -430,8 +430,8 @@ export const seedInitialData = async () => {
       console.log('[Seed] Default HomePage CMS configuration created.');
     } else {
       const heroSection = homePageExists.sections?.find((s) => s.type === 'hero' || s.sectionId === 'hero-1');
-      if (heroSection && (/YOUR LIFE/i.test(heroSection.subtitle) || /Run for a Drug-Free/i.test(heroSection.description) || /RUN FOR LIFE/i.test(heroSection.description) || heroSection.title === 'ANTI-DRUG MOVEMENT MARATHON RUN 2026')) {
-        heroSection.title = 'ANTI-DRUG MOVEMENT MINI-MARATHON RUN 2026';
+      if (heroSection && (/YOUR LIFE/i.test(heroSection.subtitle) || /Run for a Drug-Free/i.test(heroSection.description) || /RUN FOR LIFE/i.test(heroSection.description) || heroSection.title === 'ANTI-DRUG MOVEMENT MARATHON RUN 2026' || heroSection.title === 'ANTI-DRUG MOVEMENT MINI-MARATHON RUN 2026')) {
+        heroSection.title = 'ANTI-DRUG MOVEMENT MINI-MARATHON RUN 2027';
         heroSection.subtitle = 'WE RISE. WE RUN. WE RESIST.';
         heroSection.description = 'Anti Drug Mini-Marathon';
         await homePageExists.save();

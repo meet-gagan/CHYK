@@ -5,6 +5,7 @@ import { adminService } from '../../services/api';
 export const RegistrationEditModal = ({ registration, onClose, onUpdated }) => {
   const [form, setForm] = useState({
     fullName: registration?.fullName || '',
+    email: registration?.email || '',
     age: registration?.age ?? '',
     standard: registration?.standard || '',
     profession: registration?.profession || '',
@@ -31,6 +32,7 @@ export const RegistrationEditModal = ({ registration, onClose, onUpdated }) => {
     try {
       const payload = {
         fullName: form.fullName.trim(),
+        email: form.email.trim(),
         age: form.age !== '' ? parseInt(form.age, 10) : null,
         standard: form.standard ? form.standard.trim() : null,
         profession: form.profession ? form.profession.trim() : null,
@@ -95,6 +97,19 @@ export const RegistrationEditModal = ({ registration, onClose, onUpdated }) => {
               required
               value={form.fullName}
               onChange={(e) => setForm({ ...form, fullName: e.target.value })}
+              className="w-full py-2.5 px-3 rounded-xl bg-[var(--bg-primary)] border border-[var(--border-color)] font-semibold text-[var(--text-primary)] focus:outline-none focus:border-[var(--orange)]"
+            />
+          </div>
+
+          <div>
+            <label className="block font-bold text-[var(--text-primary)] uppercase mb-1">
+              Email Address
+            </label>
+            <input
+              type="email"
+              value={form.email}
+              onChange={(e) => setForm({ ...form, email: e.target.value })}
+              placeholder="participant@example.com"
               className="w-full py-2.5 px-3 rounded-xl bg-[var(--bg-primary)] border border-[var(--border-color)] font-semibold text-[var(--text-primary)] focus:outline-none focus:border-[var(--orange)]"
             />
           </div>

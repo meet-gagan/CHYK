@@ -2,8 +2,20 @@ import axios from 'axios';
 
 const normalizeApiBaseUrl = (rawUrl) => {
   let url = (rawUrl || '').trim();
-  // If hosted on vercel.app or netlify, automatically target the active Render production API
-  if (typeof window !== 'undefined' && (window.location.hostname.includes('vercel.app') || window.location.hostname.includes('netlify.app'))) {
+
+  if (
+    (import.meta.env.DEV ||
+      (typeof window !== 'undefined' &&
+        (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1'))) &&
+    (!url || url === '/api' || url.includes('localhost') || url.includes('127.0.0.1'))
+  ) {
+    return 'http://localhost:5000/api';
+  }
+
+  if (
+    typeof window !== 'undefined' &&
+    (window.location.hostname.includes('vercel.app') || window.location.hostname.includes('netlify.app'))
+  ) {
     if (!url || url === '/api' || url.includes('localhost') || url.includes('127.0.0.1') || url.includes('chinmaya-mission-adoni')) {
       return 'https://chyk.onrender.com/api';
     }
@@ -24,20 +36,21 @@ const API_BASE_URL = normalizeApiBaseUrl(
 
 const api = axios.create({
   baseURL: API_BASE_URL,
-  timeout: 10000,
+  timeout: 25000,
+  withCredentials: true,
   headers: {
     'Content-Type': 'application/json',
   },
 });
 
-// Session Key Constants
+// Session Key Constants (Strictly isolated from Chinmaya Mission portal session keys)
 export const AUTH_KEYS = {
   ADMIN_TOKEN: 'marathon_admin_token',
   ADMIN_USER: 'marathon_admin_user',
-  USER_TOKEN: 'marathon_user_token',
-  USER_USER: 'marathon_user_user',
-  LEGACY_TOKEN: 'marathon_token',
-  LEGACY_USER: 'marathon_user',
+  USER_TOKEN: 'chyk_marathon_portal_token',
+  USER_USER: 'chyk_marathon_portal_user',
+  LEGACY_TOKEN: 'chyk_marathon_portal_token',
+  LEGACY_USER: 'chyk_marathon_portal_user',
 };
 
 // Helper to determine if a URL or context is for Admin
@@ -51,11 +64,7 @@ export const getAdminToken = () => {
 
 export const getUserToken = () => {
   try {
-    return (
-      localStorage.getItem(AUTH_KEYS.USER_TOKEN) ||
-      localStorage.getItem(AUTH_KEYS.LEGACY_TOKEN) ||
-      ''
-    );
+    return localStorage.getItem(AUTH_KEYS.USER_TOKEN) || '';
   } catch {
     return '';
   }
@@ -63,7 +72,7 @@ export const getUserToken = () => {
 
 const isAdminTarget = (config) => {
   if (config.headers?.['X-Auth-Scope'] === 'admin') return true;
-  if (config.headers?.['X-Auth-Scope'] === 'user') return false;
+  if (config.headers?.['X-Auth-Scope'] === 'user' || config.headers?.['X-Auth-Scope'] === 'marathon') return false;
   
   const url = (config.url || '').toLowerCase();
   if (
@@ -90,9 +99,12 @@ const isAdminTarget = (config) => {
 
 api.interceptors.request.use(
   (config) => {
-    // Strictly isolate admin token and user token without cross-fallback
     const isAdmin = isAdminTarget(config);
     const token = isAdmin ? getAdminToken() : getUserToken();
+
+    if (!isAdmin && !config.headers['X-Auth-Scope']) {
+      config.headers['X-Auth-Scope'] = 'marathon';
+    }
 
     if (token && !config.headers.Authorization) {
       config.headers.Authorization = `Bearer ${token}`;
@@ -136,15 +148,23 @@ api.interceptors.response.use(
             window.location.href = `/admin/login?redirect=${returnUrl}`;
           }
         } else {
-          // Clear only user session
-          localStorage.removeItem(AUTH_KEYS.USER_TOKEN);
-          localStorage.removeItem(AUTH_KEYS.USER_USER);
-          localStorage.removeItem(AUTH_KEYS.LEGACY_TOKEN);
-          localStorage.removeItem(AUTH_KEYS.LEGACY_USER);
+          const urlLower = (config.url || '').toLowerCase();
+          const isAuthAttempt =
+            urlLower.includes('/marathon/auth/signin') ||
+            urlLower.includes('/marathon/auth/signup') ||
+            urlLower.includes('/marathon/auth/login');
+          if (!isAuthAttempt) {
+            // Clear only Marathon user session
+            localStorage.removeItem(AUTH_KEYS.USER_TOKEN);
+            localStorage.removeItem(AUTH_KEYS.USER_USER);
+            try {
+              window.dispatchEvent(new Event('marathon_auth_session_cleared'));
+            } catch {}
 
-          const isUserAuthRoute = path.startsWith('/profile') || path.startsWith('/my-activity') || path.startsWith('/my-registrations');
-          if (isUserAuthRoute) {
-            window.location.href = `/login?redirect=${returnUrl}`;
+            const isUserAuthRoute = path.startsWith('/profile') || path.startsWith('/my-activity') || path.startsWith('/my-registrations');
+            if (isUserAuthRoute) {
+              window.location.href = `/login?redirect=${returnUrl}`;
+            }
           }
         }
       }
@@ -154,24 +174,36 @@ api.interceptors.response.use(
 );
 
 export const authService = {
-  signup: (data) => api.post('/auth/signup', data, { headers: { 'X-Auth-Scope': 'user' } }),
-  login: (data) => api.post('/auth/login', data, { headers: { 'X-Auth-Scope': 'user' } }),
-  loginAdmin: (data) => api.post('/auth/admin/login', data, { headers: { 'X-Auth-Scope': 'admin' } }),
-  verifySession: (scope = 'auto') =>
-    api.get('/auth/verify', {
-      headers: { 'X-Auth-Scope': scope },
-    }),
-  getMe: () => api.get('/auth/me'),
-  getProfile: () => api.get('/auth/profile', { headers: { 'X-Auth-Scope': 'user' } }),
-  updateProfile: (data) => api.put('/auth/profile', data, { headers: { 'X-Auth-Scope': 'user' } }),
-  changePassword: (data) => api.put('/auth/change-password', data),
+  signup: (data) =>
+    api.post('/marathon/auth/signup', data, { headers: { 'X-Auth-Scope': 'marathon' } }),
+  login: (data) =>
+    api.post('/marathon/auth/signin', data, { headers: { 'X-Auth-Scope': 'marathon' } }),
+  logout: () =>
+    api.post('/marathon/auth/logout', {}, { headers: { 'X-Auth-Scope': 'marathon' } }),
+  loginAdmin: (data) =>
+    api.post('/auth/admin/login', data, { headers: { 'X-Auth-Scope': 'admin' } }),
+  verifySession: (scope = 'user') => {
+    if (scope === 'admin') {
+      return api.get('/auth/verify', { headers: { 'X-Auth-Scope': 'admin' } });
+    }
+    return api.get('/marathon/auth/me', { headers: { 'X-Auth-Scope': 'marathon' } });
+  },
+  getMe: () => api.get('/marathon/auth/me', { headers: { 'X-Auth-Scope': 'marathon' } }),
+  getProfile: () => api.get('/marathon/auth/me', { headers: { 'X-Auth-Scope': 'marathon' } }),
+  updateProfile: (data) =>
+    api.put('/marathon/auth/profile', data, { headers: { 'X-Auth-Scope': 'marathon' } }),
+  changePassword: (data) =>
+    api.put('/marathon/auth/change-password', data, { headers: { 'X-Auth-Scope': 'marathon' } }),
 };
 
 export const userService = {
-  getActivities: () => api.get('/users/activities'),
-  getRegistrations: () => api.get('/users/registrations'),
-  getServices: () => api.get('/users/services'),
-  getConnections: () => api.get('/users/connections'),
+  getActivities: () =>
+    api.get('/marathon/users/activities', { headers: { 'X-Auth-Scope': 'marathon' } }),
+  getRegistrations: () =>
+    api.get('/marathon/users/registrations', { headers: { 'X-Auth-Scope': 'marathon' } }),
+  getServices: () => Promise.resolve({ data: { success: true, data: [] } }),
+  getConnections: () =>
+    api.get('/marathon/users/connections', { headers: { 'X-Auth-Scope': 'marathon' } }),
 };
 
 export const communityService = {
@@ -199,24 +231,32 @@ export const bannerService = {
 };
 
 export const registrationService = {
-  getInstitutions: () => api.get('/registrations/institutions'),
-  submitForm: (data) => api.post('/registrations/individual', data),
-  submitIndividual: (data) => api.post('/registrations/individual', data),
-  submitGroup: (data) => api.post('/registrations/group', data),
-  submitSchoolCollege: (data) => api.post('/registrations/school-college', data),
+  getInstitutions: () => api.get('/marathon/registrations/institutions'),
+  submitForm: (data) =>
+    api.post('/marathon/registrations/individual', data, { headers: { 'X-Auth-Scope': 'marathon' } }),
+  submitIndividual: (data) =>
+    api.post('/marathon/registrations/individual', data, { headers: { 'X-Auth-Scope': 'marathon' } }),
+  submitGroup: (data) =>
+    api.post('/marathon/registrations/group', data, { headers: { 'X-Auth-Scope': 'marathon' } }),
+  submitSchoolCollege: (data) =>
+    api.post('/marathon/registrations/school-college', data, { headers: { 'X-Auth-Scope': 'marathon' } }),
   submitBulk: (data) =>
     api.post(
-      '/registrations/school-college',
+      '/marathon/registrations/school-college',
       data,
-      data instanceof FormData ? { headers: { 'Content-Type': 'multipart/form-data' } } : {}
+      data instanceof FormData
+        ? { headers: { 'Content-Type': 'multipart/form-data', 'X-Auth-Scope': 'marathon' } }
+        : { headers: { 'X-Auth-Scope': 'marathon' } }
     ),
   parseFile: (fileFormData) =>
-    api.post('/registrations/parse-file', fileFormData, {
-      headers: { 'Content-Type': 'multipart/form-data' },
+    api.post('/marathon/registrations/parse-file', fileFormData, {
+      headers: { 'Content-Type': 'multipart/form-data', 'X-Auth-Scope': 'marathon' },
     }),
-  getUserRegistrations: () => api.get('/registrations/my-registrations'),
-  getDetails: (id) => api.get(`/registrations/${id}`),
-  verifyPass: (passId) => api.get(`/registrations/verify-pass/${passId}`),
+  getUserRegistrations: () =>
+    api.get('/marathon/registrations/my-registrations', { headers: { 'X-Auth-Scope': 'marathon' } }),
+  getDetails: (id) =>
+    api.get(`/marathon/registrations/${id}`, { headers: { 'X-Auth-Scope': 'marathon' } }),
+  verifyPass: (passId) => api.get(`/marathon/registrations/verify-pass/${passId}`),
   getSummary: (year) => api.get('/registrations/summary', { params: { year } }),
   getCounts: () => api.get('/registrations/counts'),
   getAll: (params) => api.get('/registrations', { params }),
@@ -267,8 +307,10 @@ export const adminService = {
 };
 
 export const contactService = {
-  submitMessage: (data) => api.post('/contact', data),
-  getMyMessages: () => api.get('/contact/my-messages'),
+  submitMessage: (data) =>
+    api.post('/marathon/contact', data, { headers: { 'X-Auth-Scope': 'marathon' } }),
+  getMyMessages: () =>
+    api.get('/marathon/contact/my-messages', { headers: { 'X-Auth-Scope': 'marathon' } }),
   getMessagesAdmin: () => api.get('/contact/admin/all'),
   updateStatus: (id, status) => api.patch(`/contact/admin/${id}/status`, { status }),
   deleteMessage: (id) => api.delete(`/contact/admin/${id}`),
@@ -323,9 +365,10 @@ export const mediaService = {
 };
 
 export const thoughtService = {
-  createThought: (data) => api.post('/thoughts', data),
-  getApprovedThoughts: (params) => api.get('/thoughts', { params }),
-  getApprovedThoughtById: (id) => api.get(`/thoughts/${id}`),
+  createThought: (data) =>
+    api.post('/marathon/thoughts', data, { headers: { 'X-Auth-Scope': 'marathon' } }),
+  getApprovedThoughts: (params) => api.get('/thoughts', { params, timeout: 25000 }),
+  getApprovedThoughtById: (id) => api.get(`/thoughts/${id}`, { timeout: 25000 }),
 };
 
 export const webContentService = {

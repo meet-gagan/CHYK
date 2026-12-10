@@ -1,4 +1,6 @@
 import Registration from '../models/Registration.js';
+import MarathonRegistration from '../models/MarathonRegistration.js';
+import MarathonUser from '../models/MarathonUser.js';
 import BulkBatch from '../models/BulkBatch.js';
 import Institution from '../models/Institution.js';
 import User from '../models/User.js';
@@ -8,39 +10,81 @@ import * as XLSX from 'xlsx';
 
 export const getDashboardStats = async (req, res) => {
   try {
-    const totalRegistrations = await Registration.countDocuments({ status: 'CONFIRMED' });
-    const formRegistrations = await Registration.countDocuments({
+    const formFilter = {
       status: 'CONFIRMED',
       $or: [
         { registrationType: { $in: ['individual', 'FORM'] } },
         { registrationId: { $regex: /^CMA\d{4}IN/i } },
       ],
-    });
-    const schoolCollegeRegistrations = await Registration.countDocuments({
+    };
+    const scFilter = {
       status: 'CONFIRMED',
       $or: [
         { registrationType: { $in: ['school_college', 'SCHOOL_COLLEGE'] } },
         { registrationId: { $regex: /^CMA\d{4}SC/i } },
       ],
-    });
+    };
 
     const startOfToday = new Date();
     startOfToday.setHours(0, 0, 0, 0);
 
-    const todayRegistrations = await Registration.countDocuments({
-      createdAt: { $gte: startOfToday },
-      status: 'CONFIRMED',
-    });
+    const [
+      legacyTotal,
+      marathonTotal,
+      legacyForm,
+      marathonForm,
+      legacySc,
+      marathonSc,
+      legacyToday,
+      marathonToday,
+      totalSchools,
+      totalColleges,
+      totalBatches,
+      totalMainUsers,
+      totalMarathonUsers,
+      legacyRecent,
+      marathonRecent,
+    ] = await Promise.all([
+      Registration.countDocuments({ status: 'CONFIRMED' }),
+      MarathonRegistration.countDocuments({ status: 'CONFIRMED' }),
+      Registration.countDocuments(formFilter),
+      MarathonRegistration.countDocuments(formFilter),
+      Registration.countDocuments(scFilter),
+      MarathonRegistration.countDocuments(scFilter),
+      Registration.countDocuments({ createdAt: { $gte: startOfToday }, status: 'CONFIRMED' }),
+      MarathonRegistration.countDocuments({ createdAt: { $gte: startOfToday }, status: 'CONFIRMED' }),
+      Institution.countDocuments({ type: 'SCHOOL' }),
+      Institution.countDocuments({ type: 'COLLEGE' }),
+      BulkBatch.countDocuments(),
+      User.countDocuments({ role: { $in: ['user', 'USER'] } }),
+      MarathonUser.countDocuments(),
+      Registration.find()
+        .sort({ createdAt: -1 })
+        .limit(8)
+        .select('registrationId fullName age standard institutionName contactNumber email tShirtSize registrationType createdAt status')
+        .lean(),
+      MarathonRegistration.find()
+        .sort({ createdAt: -1 })
+        .limit(8)
+        .select('registrationId fullName age standard institutionName contactNumber email tShirtSize registrationType createdAt status')
+        .lean(),
+    ]);
 
-    const totalSchools = await Institution.countDocuments({ type: 'SCHOOL' });
-    const totalColleges = await Institution.countDocuments({ type: 'COLLEGE' });
-    const totalBatches = await BulkBatch.countDocuments();
-    const totalUsers = await User.countDocuments({ role: { $in: ['user', 'USER'] } });
+    const totalRegistrations = legacyTotal + marathonTotal;
+    const formRegistrations = legacyForm + marathonForm;
+    const schoolCollegeRegistrations = legacySc + marathonSc;
+    const todayRegistrations = legacyToday + marathonToday;
+    const totalUsers = totalMainUsers;
 
-    const recentRegistrations = await Registration.find()
-      .sort({ createdAt: -1 })
-      .limit(8)
-      .select('registrationId fullName age standard institutionName contactNumber tShirtSize registrationType createdAt status');
+    const recentMap = new Map();
+    for (const r of [...marathonRecent, ...legacyRecent]) {
+      if (r?.registrationId && !recentMap.has(r.registrationId)) {
+        recentMap.set(r.registrationId, r);
+      }
+    }
+    const recentRegistrations = Array.from(recentMap.values())
+      .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))
+      .slice(0, 8);
 
     res.json({
       success: true,
@@ -54,6 +98,7 @@ export const getDashboardStats = async (req, res) => {
         totalColleges,
         totalBatches,
         totalUsers,
+        totalMarathonUsers,
         recentRegistrations,
       },
     });
@@ -155,7 +200,18 @@ export const getBulkBatches = async (req, res) => {
 export const getBatchStudents = async (req, res) => {
   try {
     const { batchId } = req.params;
-    const students = await Registration.find({ batchId }).sort({ registrationIndex: 1, createdAt: 1, fullName: 1 });
+    const [marathonStudents, legacyStudents] = await Promise.all([
+      MarathonRegistration.find({ batchId }).sort({ registrationIndex: 1, createdAt: 1, fullName: 1 }).lean(),
+      Registration.find({ batchId }).sort({ registrationIndex: 1, createdAt: 1, fullName: 1 }).lean(),
+    ]);
+    const seen = new Set();
+    const students = [];
+    for (const s of [...marathonStudents, ...legacyStudents]) {
+      if (s?.registrationId && !seen.has(s.registrationId)) {
+        seen.add(s.registrationId);
+        students.push(s);
+      }
+    }
     res.json({ success: true, data: students });
   } catch (err) {
     res.status(500).json({ success: false, message: err.message });
@@ -181,11 +237,23 @@ export const downloadBatchSpreadsheet = async (req, res) => {
     }
 
     // Fallback: Generate spreadsheet from stored student records for this batch
-    const students = await Registration.find({ batchId }).sort({ registrationIndex: 1, createdAt: 1 });
+    const [marathonStudents, legacyStudents] = await Promise.all([
+      MarathonRegistration.find({ batchId }).sort({ registrationIndex: 1, createdAt: 1 }).lean(),
+      Registration.find({ batchId }).sort({ registrationIndex: 1, createdAt: 1 }).lean(),
+    ]);
+    const seen = new Set();
+    const students = [];
+    for (const s of [...marathonStudents, ...legacyStudents]) {
+      if (s?.registrationId && !seen.has(s.registrationId)) {
+        seen.add(s.registrationId);
+        students.push(s);
+      }
+    }
     const rows = students.map((s, idx) => ({
       'S.No': idx + 1,
       'Registration ID': s.registrationId,
       'Student Name': s.fullName,
+      'Email Address': s.email || 'N/A',
       'Age': s.age || 'N/A',
       'Standard / Class': s.standard || 'N/A',
       'Parent Phone': s.contactNumber,
@@ -216,7 +284,10 @@ export const deleteBulkBatch = async (req, res) => {
   try {
     const { batchId } = req.params;
     await BulkBatch.findOneAndDelete({ batchId });
-    await Registration.deleteMany({ batchId });
+    await Promise.all([
+      MarathonRegistration.deleteMany({ batchId }),
+      Registration.deleteMany({ batchId }),
+    ]);
     res.json({ success: true, message: 'Batch and associated student records deleted successfully' });
   } catch (err) {
     res.status(500).json({ success: false, message: err.message });
@@ -225,7 +296,10 @@ export const deleteBulkBatch = async (req, res) => {
 
 export const retrySheetsSync = async (req, res) => {
   try {
-    const registration = await Registration.findById(req.params.id);
+    let registration = await MarathonRegistration.findById(req.params.id);
+    if (!registration) {
+      registration = await Registration.findById(req.params.id);
+    }
     if (!registration) {
       return res.status(404).json({ success: false, message: 'Registration not found' });
     }

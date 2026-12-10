@@ -1,4 +1,6 @@
 import Thought from '../models/Thought.js';
+import User from '../models/User.js';
+import MarathonUser from '../models/MarathonUser.js';
 
 // Available pastel sticky note colors for the editorial Story Board
 const VALID_COLORS = ['sky', 'yellow', 'coral', 'mint', 'lavender', 'peach', 'cream'];
@@ -10,10 +12,11 @@ const VALID_COLORS = ['sky', 'yellow', 'coral', 'mint', 'lavender', 'peach', 'cr
  */
 export const createThought = async (req, res) => {
   try {
-    if (!req.user || !req.user._id) {
+    const actor = req.marathonUser || req.user;
+    if (!actor || !actor._id) {
       return res.status(401).json({
         success: false,
-        message: 'Authentication required. Please log in to share your thoughts.',
+        message: 'Authentication required. Please sign in to your Mini-Marathon account to share your thoughts.',
         errorCode: 'AUTH_REQUIRED',
       });
     }
@@ -60,7 +63,8 @@ export const createThought = async (req, res) => {
       : VALID_COLORS[Math.floor(Math.random() * VALID_COLORS.length)];
 
     const thought = await Thought.create({
-      user: req.user._id,
+      user: actor._id,
+      userSource: req.marathonUser ? 'marathon' : 'main',
       content: trimmedContent,
       color: selectedColor,
       status: 'PENDING',
@@ -192,12 +196,62 @@ export const getAdminThoughts = async (req, res) => {
     const total = await Thought.countDocuments(filter);
 
     const thoughts = await Thought.find(filter)
-      .populate('user', 'fullName email phone profession role')
       .populate('reviewedBy', 'fullName email')
       .sort({ createdAt: -1 })
       .skip(skip)
       .limit(limit)
       .lean();
+
+    const rawAuthorIds = thoughts
+      .map((t) => (typeof t.user === 'object' && t.user?._id ? t.user._id.toString() : t.user?.toString()))
+      .filter(Boolean);
+
+    if (rawAuthorIds.length > 0) {
+      const [mUsers, mainUsers] = await Promise.all([
+        MarathonUser.find({ _id: { $in: rawAuthorIds } })
+          .select('full_name email phone profession')
+          .lean(),
+        User.find({ _id: { $in: rawAuthorIds } })
+          .select('fullName email phone profession role')
+          .lean(),
+      ]);
+
+      const mMap = new Map(mUsers.map((u) => [u._id.toString(), u]));
+      const mainMap = new Map(mainUsers.map((u) => [u._id.toString(), u]));
+
+      for (const t of thoughts) {
+        const rawId = typeof t.user === 'object' && t.user?._id ? t.user._id.toString() : t.user?.toString();
+        if (!rawId) continue;
+
+        if (t.userSource === 'marathon' && mMap.has(rawId)) {
+          const mu = mMap.get(rawId);
+          t.user = {
+            _id: mu._id,
+            fullName: mu.full_name,
+            full_name: mu.full_name,
+            email: mu.email,
+            phone: mu.phone,
+            profession: mu.profession || '',
+            role: 'marathon_user',
+          };
+        } else if (mainMap.has(rawId)) {
+          t.user = mainMap.get(rawId);
+        } else if (mMap.has(rawId)) {
+          const mu = mMap.get(rawId);
+          t.user = {
+            _id: mu._id,
+            fullName: mu.full_name,
+            full_name: mu.full_name,
+            email: mu.email,
+            phone: mu.phone,
+            profession: mu.profession || '',
+            role: 'marathon_user',
+          };
+        } else {
+          t.user = null;
+        }
+      }
+    }
 
     return res.status(200).json({
       success: true,
@@ -274,6 +328,27 @@ export const approveThought = async (req, res) => {
     thought.reviewedAt = new Date();
 
     await thought.save();
+
+    if (thought.userSource === 'marathon') {
+      const mu = await MarathonUser.findById(thought.user).select('full_name email phone profession').lean();
+      const plain = thought.toObject();
+      if (mu) {
+        plain.user = {
+          _id: mu._id,
+          fullName: mu.full_name,
+          full_name: mu.full_name,
+          email: mu.email,
+          phone: mu.phone,
+          profession: mu.profession || '',
+          role: 'marathon_user',
+        };
+      }
+      return res.status(200).json({
+        success: true,
+        message: 'Thought approved and published successfully.',
+        data: plain,
+      });
+    }
 
     await thought.populate('user', 'fullName email phone');
 

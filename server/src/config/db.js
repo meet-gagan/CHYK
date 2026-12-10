@@ -1,4 +1,5 @@
 import mongoose from 'mongoose';
+import { ensureMarathonIndexes } from './marathonDb.js';
 
 export const connectDB = async () => {
   try {
@@ -74,6 +75,9 @@ export const connectDB = async () => {
     } catch (sErr) {
       // Ignore if collection error
     }
+
+    // Ensure indexes exist inside the dedicated marathon_signups database
+    await ensureMarathonIndexes();
 
     return true;
   } catch (error) {

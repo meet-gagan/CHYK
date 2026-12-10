@@ -65,7 +65,7 @@ const FALLBACK_FOOTER = {
   isEnabled: true,
   disabledMessage: '',
   brand: {
-    title: 'ANTI-DRUG 2026',
+    title: 'ANTI-DRUG 2027',
     description:
       '"WE RISE. WE RUN. WE RESIST." — A youth-focused anti-drug movement inspiring health, strength, purpose, and clean living across Adoni.',
   },
