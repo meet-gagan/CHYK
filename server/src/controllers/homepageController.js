@@ -134,7 +134,6 @@ export const getPublicHomepage = async (req, res) => {
       });
     }
 
-    // Filter only enabled sections and sort by order
     const enabledSections = (homePage.sections || [])
       .filter((s) => s.isEnabled)
       .sort((a, b) => a.order - b.order);
@@ -163,7 +162,6 @@ export const getAdminHomepage = async (req, res) => {
   try {
     const homePage = await getOrCreateHomePage();
 
-    // Sort sections by order
     homePage.sections.sort((a, b) => a.order - b.order);
 
     res.json({
@@ -241,7 +239,12 @@ export const addSection = async (req, res) => {
       secondaryButtonText: sectionData.secondaryButtonText || '',
       secondaryButtonLink: sectionData.secondaryButtonLink || '',
       isEnabled: typeof sectionData.isEnabled === 'boolean' ? sectionData.isEnabled : true,
-      order: sectionData.order || nextOrder,
+      order:
+        sectionData.order !== undefined &&
+        sectionData.order !== '' &&
+        Number.isFinite(Number(sectionData.order))
+          ? Number(sectionData.order)
+          : nextOrder,
       settings: sectionData.settings || {},
     };
 
@@ -275,8 +278,9 @@ export const updateSection = async (req, res) => {
       return res.status(404).json({ success: false, message: 'Section not found' });
     }
 
+    const currentSection = homePage.sections[sectionIndex];
     homePage.sections[sectionIndex] = {
-      ...homePage.sections[sectionIndex].toObject(),
+      ...(currentSection?.toObject ? currentSection.toObject() : currentSection),
       ...updateData,
     };
     homePage.markModified('sections');
@@ -387,7 +391,7 @@ export const updateTheme = async (req, res) => {
     }
 
     homePage.theme = {
-      ...homePage.theme.toObject(),
+      ...(homePage.theme?.toObject ? homePage.theme.toObject() : homePage.theme),
       ...themeData,
     };
     homePage.markModified('theme');

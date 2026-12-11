@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { NavLink, useNavigate, useLocation } from 'react-router-dom';
+import { NavLink, useNavigate } from 'react-router-dom';
 import { useAdminAuth } from '../context/AdminAuthContext';
 import {
   Shield,
@@ -18,7 +18,6 @@ import {
   Menu,
   X,
   ChevronRight,
-  ExternalLink,
   Sparkles,
   Globe,
   Folder,
@@ -30,7 +29,6 @@ export const AdminLayout = ({ children }) => {
   const { adminUser, logout } = useAdminAuth();
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
   const navigate = useNavigate();
-  const location = useLocation();
 
   const handleLogout = () => {
     logout();

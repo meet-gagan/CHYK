@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { adminContentService } from '../services/adminApi';
-import { Save, RefreshCw, CheckCircle, AlertTriangle, Settings, FileText } from 'lucide-react';
+import { Save, RefreshCw, CheckCircle, AlertTriangle } from 'lucide-react';
 
 export const AboutPageCmsPage = () => {
   const [form, setForm] = useState({
@@ -19,7 +19,7 @@ export const AboutPageCmsPage = () => {
       if (res.data?.success && res.data?.data) {
         setForm(res.data.data);
       }
-    } catch (err) {
+    } catch {
       console.warn('Using default about structure');
     } finally {
       setLoading(false);
@@ -42,8 +42,13 @@ export const AboutPageCmsPage = () => {
           type: 'success',
           message: 'About Page CMS updated and published live!',
         });
+      } else {
+        setFeedback({
+          type: 'error',
+          message: res.data?.message || 'Failed to update About Page content.',
+        });
       }
-    } catch (err) {
+    } catch {
       setFeedback({
         type: 'error',
         message: 'Failed to update About Page content.',

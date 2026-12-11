@@ -223,7 +223,6 @@ export const GalleryPage = () => {
     window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
   }, []);
 
-  // Fetch Public Folders
   useEffect(() => {
     let isMounted = true;
     const loadFolders = async () => {
@@ -245,7 +244,6 @@ export const GalleryPage = () => {
     };
   }, []);
 
-  // Filtered Folders based on Search
   const filteredFolders = useMemo(() => {
     return folders.filter((folder) => {
       const q = search.trim().toLowerCase();
@@ -287,6 +285,7 @@ export const GalleryPage = () => {
               />
               {search && (
                 <button
+                  type="button"
                   className="gallery-clear-search"
                   onClick={() => setSearch('')}
                   title="Clear search"
@@ -316,6 +315,7 @@ export const GalleryPage = () => {
             <h3 className="gallery-empty-title">No Collections Found</h3>
             <p>No sacred collection matched your query "{search}". Try searching for "Temple" or "Images".</p>
             <button
+              type="button"
               onClick={() => setSearch('')}
               className="gallery-subnav-back"
               style={{ marginTop: 20 }}

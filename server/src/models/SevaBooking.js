@@ -121,7 +121,6 @@ const sevaBookingSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
-// High-performance compound indexes for search and filtering
 sevaBookingSchema.index({ status: 1, createdAt: -1 });
 sevaBookingSchema.index({ bookingType: 1, status: 1, createdAt: -1 });
 sevaBookingSchema.index({ phone: 1, createdAt: -1 });

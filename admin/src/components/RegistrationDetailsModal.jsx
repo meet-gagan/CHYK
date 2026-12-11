@@ -1,5 +1,5 @@
 import React from 'react';
-import { X, User, Phone, Building, Calendar, Shirt, Award, Hash, CheckCircle, Pencil } from 'lucide-react';
+import { X, Pencil } from 'lucide-react';
 
 export const RegistrationDetailsModal = ({ registration, onClose, onEdit }) => {
   if (!registration) return null;
@@ -114,10 +114,12 @@ export const RegistrationDetailsModal = ({ registration, onClose, onEdit }) => {
           <div className="p-3.5 rounded-2xl bg-[#0B132B] border border-white/10 sm:col-span-2">
             <span className="text-[10px] font-bold text-[#64748B] uppercase block">Registered On</span>
             <span className="text-sm font-bold text-white mt-0.5 block">
-              {new Date(registration.createdAt).toLocaleString('en-IN', {
-                dateStyle: 'medium',
-                timeStyle: 'short',
-              })}
+              {registration.createdAt && !Number.isNaN(Date.parse(registration.createdAt))
+                ? new Date(registration.createdAt).toLocaleString('en-IN', {
+                    dateStyle: 'medium',
+                    timeStyle: 'short',
+                  })
+                : 'N/A'}
             </span>
           </div>
         </div>

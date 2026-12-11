@@ -13,25 +13,17 @@ import { requireAdmin } from '../middleware/adminMiddleware.js';
 
 const router = express.Router();
 
-// Publicly browse all approved thoughts (ZERO author identity exposed)
+// Publicly browse approved thoughts (no author identity exposed)
 router.get('/', getApprovedThoughts);
-
-// Publicly view single approved thought
 router.get('/:id', getApprovedThoughtById);
 
-// Submit a new thought (saved as PENDING) — Marathon portal users only
+// Submit a new thought (saved as PENDING; Marathon portal users only)
 router.post('/', protectMarathon, createThought);
 
-// Moderation list (all submissions with submitter details)
+// Admin moderation
 router.get('/admin/list', protect, requireAdmin, getAdminThoughts);
-
-// Moderation statistics (total, pending, approved)
 router.get('/admin/stats', protect, requireAdmin, getAdminThoughtStats);
-
-// Approve a submission
 router.patch('/admin/:id/approve', protect, requireAdmin, approveThought);
-
-// Reject and permanently delete a submission
 router.delete('/admin/:id', protect, requireAdmin, rejectThought);
 
 export default router;

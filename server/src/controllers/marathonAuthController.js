@@ -107,7 +107,7 @@ export const signupMarathonUser = async (req, res) => {
       });
     }
 
-    // Strictly check ONLY Marathon users collection (`marathon_signups.users`)
+    // Check only the Marathon users collection; primary Mission accounts are separate
     const existingByEmail = await MarathonUser.findOne({ email: normalizedEmail }).lean();
     if (existingByEmail) {
       return res.status(409).json({
@@ -214,7 +214,7 @@ export const signinMarathonUser = async (req, res) => {
       });
     }
 
-    // Search ONLY `marathon_signups.users` (never primary Chinmaya Mission DB)
+    // Authenticate only against marathon_signups.users, not the primary Chinmaya Mission DB
     const user = await MarathonUser.findOne({ phone: cleanPhone }).select('+password_hash');
 
     if (!user) {
@@ -371,8 +371,9 @@ export const updateMarathonProfile = async (req, res) => {
     }
 
     if (dob !== undefined || dateOfBirth !== undefined) {
-      const dobInfo = parseOptionalDobAndAge(dob || dateOfBirth, user.age);
-      if (dob === '' || dob === null) {
+      const rawDobInput = dob !== undefined ? dob : dateOfBirth;
+      const dobInfo = parseOptionalDobAndAge(rawDobInput, user.age);
+      if (rawDobInput === '' || rawDobInput === null) {
         user.dob = null;
         user.dateOfBirth = null;
       } else if (dobInfo.dob) {
@@ -395,9 +396,12 @@ export const updateMarathonProfile = async (req, res) => {
     });
   } catch (err) {
     if (err?.code === 11000) {
+      const isPhoneDup = Boolean(err?.keyPattern?.phone);
       return res.status(409).json({
         success: false,
-        message: 'This email address is already registered to another Mini-Marathon account.',
+        message: isPhoneDup
+          ? 'This mobile number is already registered to another Mini-Marathon account.'
+          : 'This email address is already registered to another Mini-Marathon account.',
       });
     }
     console.error('[Marathon Update Profile Error]:', err.message);

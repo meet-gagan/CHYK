@@ -5,6 +5,18 @@ import MarathonUser from '../models/MarathonUser.js';
 // Available pastel sticky note colors for the editorial Story Board
 const VALID_COLORS = ['sky', 'yellow', 'coral', 'mint', 'lavender', 'peach', 'cream'];
 
+const escapeRegex = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+const formatMarathonAuthor = (mu) => ({
+  _id: mu._id,
+  fullName: mu.full_name,
+  full_name: mu.full_name,
+  email: mu.email,
+  phone: mu.phone,
+  profession: mu.profession || '',
+  role: 'marathon_user',
+});
+
 /**
  * @desc   Create a new thought submission (User)
  * @route  POST /api/thoughts
@@ -57,7 +69,7 @@ export const createThought = async (req, res) => {
       });
     }
 
-    // Assign color: use requested color if valid, otherwise pick deterministically
+    // Use requested color if valid, otherwise assign a random palette color
     const selectedColor = VALID_COLORS.includes(color)
       ? color
       : VALID_COLORS[Math.floor(Math.random() * VALID_COLORS.length)];
@@ -190,7 +202,7 @@ export const getAdminThoughts = async (req, res) => {
     }
 
     if (search && search.trim()) {
-      filter.content = { $regex: search.trim(), $options: 'i' };
+      filter.content = { $regex: escapeRegex(search.trim()), $options: 'i' };
     }
 
     const total = await Thought.countDocuments(filter);
@@ -224,29 +236,11 @@ export const getAdminThoughts = async (req, res) => {
         if (!rawId) continue;
 
         if (t.userSource === 'marathon' && mMap.has(rawId)) {
-          const mu = mMap.get(rawId);
-          t.user = {
-            _id: mu._id,
-            fullName: mu.full_name,
-            full_name: mu.full_name,
-            email: mu.email,
-            phone: mu.phone,
-            profession: mu.profession || '',
-            role: 'marathon_user',
-          };
+          t.user = formatMarathonAuthor(mMap.get(rawId));
         } else if (mainMap.has(rawId)) {
           t.user = mainMap.get(rawId);
         } else if (mMap.has(rawId)) {
-          const mu = mMap.get(rawId);
-          t.user = {
-            _id: mu._id,
-            fullName: mu.full_name,
-            full_name: mu.full_name,
-            email: mu.email,
-            phone: mu.phone,
-            profession: mu.profession || '',
-            role: 'marathon_user',
-          };
+          t.user = formatMarathonAuthor(mMap.get(rawId));
         } else {
           t.user = null;
         }
@@ -333,15 +327,7 @@ export const approveThought = async (req, res) => {
       const mu = await MarathonUser.findById(thought.user).select('full_name email phone profession').lean();
       const plain = thought.toObject();
       if (mu) {
-        plain.user = {
-          _id: mu._id,
-          fullName: mu.full_name,
-          full_name: mu.full_name,
-          email: mu.email,
-          phone: mu.phone,
-          profession: mu.profession || '',
-          role: 'marathon_user',
-        };
+        plain.user = formatMarathonAuthor(mu);
       }
       return res.status(200).json({
         success: true,

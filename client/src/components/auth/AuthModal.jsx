@@ -25,17 +25,15 @@ export const AuthModal = ({
 }) => {
   const { login, signup } = useAuth();
 
-  const [activeTab, setActiveTab] = useState('LOGIN'); // 'LOGIN' | 'SIGNUP'
+  const [activeTab, setActiveTab] = useState('LOGIN');
   const [submitting, setSubmitting] = useState(false);
   const [serverError, setServerError] = useState('');
   const [errors, setErrors] = useState({});
 
-  // Login Form State
   const [loginPhone, setLoginPhone] = useState('');
   const [loginPassword, setLoginPassword] = useState('');
   const [showLoginPassword, setShowLoginPassword] = useState(false);
 
-  // Signup Form State
   const [signupData, setSignupData] = useState({
     fullName: '',
     email: '',
@@ -45,7 +43,6 @@ export const AuthModal = ({
   });
   const [showSignupPassword, setShowSignupPassword] = useState(false);
 
-  // Escape key & body scroll lock
   useEffect(() => {
     if (!isOpen) return;
     const handleKeyDown = (e) => {
@@ -89,7 +86,7 @@ export const AuthModal = ({
       } else {
         setServerError(res.message || 'Invalid credentials. Please try again.');
       }
-    } catch (err) {
+    } catch {
       setServerError('An unexpected error occurred. Please try again.');
     } finally {
       setSubmitting(false);
@@ -145,7 +142,7 @@ export const AuthModal = ({
       } else {
         setServerError(res.message || 'Failed to create account. Please try again.');
       }
-    } catch (err) {
+    } catch {
       setServerError('An unexpected error occurred. Please try again.');
     } finally {
       setSubmitting(false);
@@ -301,6 +298,7 @@ export const AuthModal = ({
                 <button
                   type="button"
                   onClick={() => setShowLoginPassword(!showLoginPassword)}
+                  aria-label={showLoginPassword ? 'Hide password' : 'Show password'}
                   className="absolute right-3.5 p-1 text-slate-400 hover:text-slate-700 focus:outline-none cursor-pointer"
                 >
                   {showLoginPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
@@ -386,14 +384,24 @@ export const AuthModal = ({
                 <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-800">
                   Password <span className="text-red-500">*</span>
                 </label>
-                <input
-                  type={showSignupPassword ? 'text' : 'password'}
-                  value={signupData.password}
-                  onChange={(e) => setSignupData({ ...signupData, password: e.target.value })}
-                  placeholder="Min 6 chars"
-                  required
-                  className="w-full px-3 py-2.5 rounded-xl bg-[#FFFDF9] border border-[#EBD6A2] focus:border-[#F0441D] focus:bg-white text-slate-900 text-xs font-semibold focus:outline-none shadow-inner placeholder:text-slate-400"
-                />
+                <div className="relative flex items-center">
+                  <input
+                    type={showSignupPassword ? 'text' : 'password'}
+                    value={signupData.password}
+                    onChange={(e) => setSignupData({ ...signupData, password: e.target.value })}
+                    placeholder="Min 6 chars"
+                    required
+                    className="w-full pl-3 pr-8 py-2.5 rounded-xl bg-[#FFFDF9] border border-[#EBD6A2] focus:border-[#F0441D] focus:bg-white text-slate-900 text-xs font-semibold focus:outline-none shadow-inner placeholder:text-slate-400"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowSignupPassword((prev) => !prev)}
+                    aria-label={showSignupPassword ? 'Hide password' : 'Show password'}
+                    className="absolute right-2.5 p-0.5 text-slate-400 hover:text-slate-700 focus:outline-none cursor-pointer"
+                  >
+                    {showSignupPassword ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                  </button>
+                </div>
               </div>
               <div className="space-y-1">
                 <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-800">

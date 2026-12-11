@@ -13,14 +13,20 @@ export const AdminLoginPage = () => {
   const navigate = useNavigate();
 
   const redirectUrl = searchParams.get('redirect') || '/dashboard';
+  const safeRedirect =
+    redirectUrl.startsWith('/') &&
+    !redirectUrl.startsWith('//') &&
+    !redirectUrl.startsWith('/login')
+      ? redirectUrl
+      : '/dashboard';
   const hasAccessDenied = searchParams.get('error') === 'access_denied';
   const hasExpired = searchParams.get('error') === 'session_expired';
 
   useEffect(() => {
     if (isAuthenticated) {
-      navigate('/dashboard', { replace: true });
+      navigate(safeRedirect, { replace: true });
     }
-  }, [isAuthenticated, navigate]);
+  }, [isAuthenticated, navigate, safeRedirect]);
 
   useEffect(() => {
     if (hasAccessDenied) {
@@ -35,9 +41,6 @@ export const AdminLoginPage = () => {
     setError(null);
     const res = await login(identifier, password);
     if (res.success) {
-      const safeRedirect = redirectUrl.startsWith('/') && !redirectUrl.startsWith('/login')
-        ? redirectUrl
-        : '/dashboard';
       navigate(safeRedirect, { replace: true });
     } else {
       setError(res.message || 'Access denied: Invalid administrator credentials.');

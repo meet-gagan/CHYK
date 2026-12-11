@@ -398,7 +398,6 @@
 }
 
 /* Sections Common */
-/* Sections Common */
 .section-wrap {
   width: 100%;
   max-width: 100%;
@@ -628,8 +627,6 @@
 .chyk-image:hover img {
   transform: scale(1.04);
 }
-
-
 
 .chyk-copy h2 span {
   font-family: 'DM Sans', sans-serif;

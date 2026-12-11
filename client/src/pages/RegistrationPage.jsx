@@ -22,41 +22,66 @@ import {
   Calendar,
   Briefcase,
   GraduationCap,
-  Shirt,
   Sparkles,
-  ShieldCheck,
-  LogIn,
 } from 'lucide-react';
 
+const getUserDob = (user) => {
+  if (!user) return '';
+  if (user.dob) return user.dob;
+  if (!user.dateOfBirth) return '';
+  const parsed = new Date(user.dateOfBirth);
+  return Number.isNaN(parsed.getTime()) ? '' : parsed.toISOString().split('T')[0];
+};
+
+const formatDeadlineLabel = (dateValue) => {
+  if (!dateValue) return '30 January 2027 (30/01/2027)';
+  const d = new Date(dateValue);
+  if (Number.isNaN(d.getTime())) return '30 January 2027 (30/01/2027)';
+  const longDate = d.toLocaleDateString('en-IN', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+    timeZone: 'Asia/Kolkata',
+  });
+  const shortDate = d.toLocaleDateString('en-GB', {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+    timeZone: 'Asia/Kolkata',
+  });
+  return `${longDate} (${shortDate})`;
+};
+
 export const RegistrationPage = () => {
-  const { user, isAuthenticated } = useAuth();
+  const { user } = useAuth();
   const location = useLocation();
   const [tab, setTab] = useState('INDIVIDUAL'); // 'INDIVIDUAL' | 'BULK'
 
   const [institutions, setInstitutions] = useState(adoniInstitutionsList);
   const [eventConfig, setEventConfig] = useState(null);
+  const [isPastDeadline, setIsPastDeadline] = useState(false);
 
-  // Individual Form State
+  const deadlineLabel = formatDeadlineLabel(eventConfig?.registrationEndDate);
+
   const [indForm, setIndForm] = useState({
-    fullName: '',
-    dob: '',
-    age: '',
+    fullName: null,
+    dob: null,
+    age: null,
     standard: '',
     profession: '',
     isStudent: false,
     institutionName: '',
     otherInstitution: '',
-    contactNumber: '',
+    contactNumber: null,
     tShirtSize: 'M',
     agreeTerms: false,
   });
   const [indErrors, setIndErrors] = useState({});
   const [indSubmitting, setIndSubmitting] = useState(false);
 
-  // Bulk Form State
   const [bulkForm, setBulkForm] = useState({
-    contactPersonName: '',
-    phone: '',
+    contactPersonName: null,
+    phone: null,
     institutionType: 'SCHOOL',
     institutionName: '',
     otherInstitution: '',
@@ -67,21 +92,20 @@ export const RegistrationPage = () => {
   const [bulkSubmitting, setBulkSubmitting] = useState(false);
   const [bulkStatus, setBulkStatus] = useState({ success: false, message: null, error: null });
 
-  // Receipt Modal State
   const [receiptData, setReceiptData] = useState(null);
 
-  // Dynamic CMS Content for Registration Guidelines
   const [regContent, setRegContent] = useState(() => {
     try {
       const cached = localStorage.getItem('cached_cms_marathon_registration');
       if (cached) return JSON.parse(cached)?.fieldsMap?.reg_guidelines || null;
-    } catch (_) {}
+    } catch {}
     return null;
   });
 
   useEffect(() => {
+    let scrollTimer;
     if (location.hash === '#marathon-map') {
-      setTimeout(() => {
+      scrollTimer = setTimeout(() => {
         const el = document.getElementById('marathon-map');
         if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
       }, 250);
@@ -89,9 +113,17 @@ export const RegistrationPage = () => {
       window.scrollTo(0, 0);
     }
 
-    // Fetch Event Config & Institutions list
     eventService.getConfig().then((res) => {
-      if (res.data?.success) setEventConfig(res.data.data);
+      if (res.data?.success) {
+        const cfg = res.data.data;
+        setEventConfig(cfg);
+        if (cfg?.registrationEndDate) {
+          const endMs = new Date(cfg.registrationEndDate).getTime();
+          setIsPastDeadline(!Number.isNaN(endMs) && Date.now() > endMs);
+        } else {
+          setIsPastDeadline(false);
+        }
+      }
     }).catch(() => {});
 
     registrationService.getInstitutions().then((res) => {
@@ -100,71 +132,66 @@ export const RegistrationPage = () => {
       }
     }).catch(() => {});
 
-    // Fetch Dynamic Content for Registration
     webContentService.getPublicPage('marathon', 'registration').then((res) => {
       if (res.data?.success && res.data?.data) {
-        try { localStorage.setItem('cached_cms_marathon_registration', JSON.stringify(res.data.data)); } catch (_) {}
+        try { localStorage.setItem('cached_cms_marathon_registration', JSON.stringify(res.data.data)); } catch {}
         setRegContent(res.data.data.fieldsMap?.reg_guidelines || null);
       }
     }).catch(() => {});
+
+    return () => {
+      if (scrollTimer) clearTimeout(scrollTimer);
+    };
   }, [location.hash]);
 
-  // Pre-fill fields from authenticated user session
-  useEffect(() => {
-    if (user) {
-      const userDob = user.dob || (user.dateOfBirth ? new Date(user.dateOfBirth).toISOString().split('T')[0] : '');
-      const userAge = userDob ? calculateAgeFromDob(userDob) : (user.age ? String(user.age) : '');
-      setIndForm((prev) => ({
-        ...prev,
-        fullName: prev.fullName || user.fullName || '',
-        dob: prev.dob || userDob || '',
-        age: prev.age || (userAge ? String(userAge) : ''),
-        contactNumber: prev.contactNumber || (user.phone ? formatPhoneInput(user.phone) : ''),
-      }));
-      setBulkForm((prev) => ({
-        ...prev,
-        contactPersonName: prev.contactPersonName || user.fullName || '',
-        phone: prev.phone || (user.phone ? formatPhoneInput(user.phone) : ''),
-      }));
-    }
-  }, [user]);
+  const userDob = getUserDob(user);
+  const userAge = userDob ? calculateAgeFromDob(userDob) : (user?.age ? String(user.age) : '');
 
-  const isPastDeadline = eventConfig?.registrationEndDate
-    ? new Date() > new Date(eventConfig.registrationEndDate)
-    : false;
+  const indValues = {
+    ...indForm,
+    fullName: indForm.fullName ?? (user?.fullName || ''),
+    dob: indForm.dob ?? userDob,
+    age: indForm.age ?? (userAge ? String(userAge) : ''),
+    contactNumber: indForm.contactNumber ?? (user?.phone ? formatPhoneInput(user.phone) : ''),
+  };
+
+  const bulkValues = {
+    ...bulkForm,
+    contactPersonName: bulkForm.contactPersonName ?? (user?.fullName || ''),
+    phone: bulkForm.phone ?? (user?.phone ? formatPhoneInput(user.phone) : ''),
+  };
+
   const isRegistrationOpen = eventConfig
     ? eventConfig.registrationOpen && !isPastDeadline
     : true;
 
-  // Individual Validation
   const validateIndividual = () => {
     const errs = {};
-    if (!indForm.fullName.trim()) errs.fullName = 'Full Name is required';
+    if (!indValues.fullName.trim()) errs.fullName = 'Full Name is required';
 
-    const cleanPhone = getCleanPhoneNumber(indForm.contactNumber);
+    const cleanPhone = getCleanPhoneNumber(indValues.contactNumber);
     if (cleanPhone.length !== 10 || !/^[6-9]/.test(cleanPhone)) {
       errs.contactNumber = 'Valid 10-digit Indian mobile number required (starts with 6-9)';
     }
 
-    if (indForm.isStudent) {
-      if (!indForm.institutionName) {
+    if (indValues.isStudent) {
+      if (!indValues.institutionName) {
         errs.institutionName = 'Please select your School/College';
-      } else if (indForm.institutionName === 'OTHER' && !indForm.otherInstitution.trim()) {
+      } else if (indValues.institutionName === 'OTHER' && !indValues.otherInstitution.trim()) {
         errs.otherInstitution = 'Please enter your institution name';
       }
     }
 
-    if (!indForm.agreeTerms) errs.agreeTerms = 'Please click on the Terms And Conditions to accept before submitting.';
+    if (!indValues.agreeTerms) errs.agreeTerms = 'Please click on the Terms And Conditions to accept before submitting.';
 
     setIndErrors(errs);
     return Object.keys(errs).length === 0;
   };
 
-  // Submit Individual Registration
   const handleIndividualSubmit = async (e) => {
     e.preventDefault();
     if (!validateIndividual()) {
-      if (!indForm.agreeTerms) {
+      if (!indValues.agreeTerms) {
         document.getElementById('terms-checkbox-section')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
       }
       return;
@@ -173,32 +200,31 @@ export const RegistrationPage = () => {
     setIndSubmitting(true);
     try {
       const finalInstitution =
-        indForm.isStudent
-          ? indForm.institutionName === 'OTHER'
-            ? indForm.otherInstitution
-            : indForm.institutionName
+        indValues.isStudent
+          ? indValues.institutionName === 'OTHER'
+            ? indValues.otherInstitution
+            : indValues.institutionName
           : 'N/A';
 
-      const primaryAge = indForm.dob
-        ? calculateAgeFromDob(indForm.dob)
-        : (indForm.age ? parseInt(indForm.age, 10) : undefined);
+      const primaryAge = indValues.dob
+        ? calculateAgeFromDob(indValues.dob)
+        : (indValues.age ? parseInt(indValues.age, 10) : undefined);
 
       const payload = {
-        fullName: indForm.fullName,
-        dob: indForm.dob || undefined,
-        dateOfBirth: indForm.dob || undefined,
+        fullName: indValues.fullName,
+        dob: indValues.dob || undefined,
+        dateOfBirth: indValues.dob || undefined,
         age: primaryAge,
-        standard: indForm.standard || undefined,
-        profession: indForm.profession ? indForm.profession.trim() : undefined,
-        isStudent: indForm.isStudent,
+        standard: indValues.standard || undefined,
+        profession: indValues.profession ? indValues.profession.trim() : undefined,
+        isStudent: indValues.isStudent,
         institutionName: finalInstitution,
-        contactNumber: indForm.contactNumber,
-        tShirtSize: indForm.tShirtSize,
+        contactNumber: indValues.contactNumber,
+        tShirtSize: indValues.tShirtSize,
       };
 
       const res = await registrationService.submitForm(payload);
       if (res.data?.success) {
-        // Trigger celebratory confetti burst!
         confetti({
           particleCount: 100,
           spread: 70,
@@ -207,9 +233,9 @@ export const RegistrationPage = () => {
 
         setReceiptData(res.data.data);
 
-        // Reset Form
         setIndForm({
           fullName: '',
+          dob: '',
           age: '',
           standard: '',
           profession: '',
@@ -229,7 +255,6 @@ export const RegistrationPage = () => {
     }
   };
 
-  // Bulk File Upload & Client Parse
   const handleFileUpload = async (e) => {
     const file = e.target.files[0];
     if (!file) return;
@@ -257,7 +282,6 @@ export const RegistrationPage = () => {
     }
   };
 
-  // Download Sample Excel/CSV Template
   const downloadSampleTemplate = () => {
     const csvContent =
       'Student Name,Age,Standard / Class,Parent\'s Phone Number,School / College\n' +
@@ -275,9 +299,9 @@ export const RegistrationPage = () => {
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
 
-  // Submit Bulk Batch
   const handleBulkSubmit = async (e) => {
     e.preventDefault();
 
@@ -285,23 +309,23 @@ export const RegistrationPage = () => {
       alert('Marathon registration is currently closed by the organizers.');
       return;
     }
-    if (!bulkForm.contactPersonName.trim()) {
+    if (!bulkValues.contactPersonName.trim()) {
       alert('Please enter Contact Person Name');
       return;
     }
-    const cleanPhone = getCleanPhoneNumber(bulkForm.phone);
+    const cleanPhone = getCleanPhoneNumber(bulkValues.phone);
     if (cleanPhone.length !== 10 || !/^[6-9]/.test(cleanPhone)) {
       alert('Please enter a valid 10-digit Indian phone number starting with 6-9');
       return;
     }
     const finalBulkInstitution =
-      bulkForm.institutionName === 'OTHER'
-        ? (bulkForm.otherInstitution || '').trim()
-        : (bulkForm.institutionName || '').trim();
+      bulkValues.institutionName === 'OTHER'
+        ? (bulkValues.otherInstitution || '').trim()
+        : (bulkValues.institutionName || '').trim();
 
     if (!finalBulkInstitution) {
       alert(
-        bulkForm.institutionName === 'OTHER'
+        bulkValues.institutionName === 'OTHER'
           ? 'Please specify your School or College Name'
           : 'Please select or enter School or College Name'
       );
@@ -321,9 +345,9 @@ export const RegistrationPage = () => {
 
     try {
       const formData = new FormData();
-      formData.append('contactPersonName', bulkForm.contactPersonName.trim());
+      formData.append('contactPersonName', bulkValues.contactPersonName.trim());
       formData.append('phone', cleanPhone);
-      formData.append('institutionType', bulkForm.institutionType);
+      formData.append('institutionType', bulkValues.institutionType);
       formData.append('institutionName', finalBulkInstitution);
       formData.append('file', bulkFile);
       if (parsedData?.preview) {
@@ -386,7 +410,7 @@ export const RegistrationPage = () => {
         </h1>
         <p className="text-sm sm:text-base text-[var(--text-muted)] font-medium">
           {regContent?.guidelines || (
-            <>Last date of registration is <strong className="text-[var(--text-primary)] font-bold">30 November 2026 (30/11/2026)</strong>. Details will be used to generate your official marathon pass and certificate.</>
+            <>Last date of registration is <strong className="text-[var(--text-primary)] font-bold">{deadlineLabel}</strong>. Details will be used to generate your official marathon pass and certificate.</>
           )}
         </p>
 
@@ -443,7 +467,7 @@ export const RegistrationPage = () => {
               <AlertCircle className="w-5 h-5 flex-shrink-0" />
               <span>
                 {isPastDeadline
-                  ? 'Marathon registration is now closed. The last date to register was 30 November 2026 (30/11/2026).'
+                  ? `Marathon registration is now closed. The last date to register was ${deadlineLabel}.`
                   : 'Marathon registration is currently closed by the organizers. Please check back later.'}
               </span>
             </div>
@@ -461,8 +485,8 @@ export const RegistrationPage = () => {
                   type="text"
                   required
                   disabled={!isRegistrationOpen}
-                  value={indForm.fullName}
-                  onChange={(e) => setIndForm({ ...indForm, fullName: e.target.value })}
+                  value={indValues.fullName}
+                  onChange={(e) => setIndForm((prev) => ({ ...prev, fullName: e.target.value }))}
                   placeholder="Enter your full name as it should appear on certificate"
                   className={`w-full pl-11 pr-4 py-3.5 rounded-2xl bg-[var(--bg-primary)] border text-sm text-[var(--text-primary)] focus:outline-none ${
                     indErrors.fullName ? 'border-red-500' : 'border-[var(--border-color)] focus:border-[var(--orange)]'
@@ -478,9 +502,9 @@ export const RegistrationPage = () => {
                   <label className="block text-xs font-bold text-[var(--text-primary)] uppercase tracking-wider">
                     Date of Birth (DOB)
                   </label>
-                  {indForm.dob && calculateAgeFromDob(indForm.dob) !== null && (
+                  {indValues.dob && calculateAgeFromDob(indValues.dob) !== null && (
                     <span className="text-[11px] font-bold text-[var(--orange)] bg-[var(--orange)]/10 px-2 py-0.5 rounded-full">
-                      Age: {calculateAgeFromDob(indForm.dob)} yrs
+                      Age: {calculateAgeFromDob(indValues.dob)} yrs
                     </span>
                   )}
                 </div>
@@ -490,15 +514,15 @@ export const RegistrationPage = () => {
                     type="date"
                     disabled={!isRegistrationOpen}
                     max={getMaxDobDate()}
-                    value={indForm.dob || ''}
+                    value={indValues.dob || ''}
                     onChange={(e) => {
                       const val = e.target.value;
                       const calcAge = calculateAgeFromDob(val);
-                      setIndForm({
-                        ...indForm,
+                      setIndForm((prev) => ({
+                        ...prev,
                         dob: val,
-                        age: calcAge !== null ? String(calcAge) : indForm.age,
-                      });
+                        age: calcAge !== null ? String(calcAge) : (prev.age ?? indValues.age),
+                      }));
                     }}
                     className="w-full pl-11 pr-4 py-3.5 rounded-2xl bg-[var(--bg-primary)] border border-[var(--border-color)] text-sm text-[var(--text-primary)] focus:outline-none focus:border-[var(--orange)]"
                   />
@@ -514,8 +538,8 @@ export const RegistrationPage = () => {
                   <input
                     type="text"
                     disabled={!isRegistrationOpen}
-                    value={indForm.profession}
-                    onChange={(e) => setIndForm({ ...indForm, profession: e.target.value })}
+                    value={indValues.profession}
+                    onChange={(e) => setIndForm((prev) => ({ ...prev, profession: e.target.value }))}
                     placeholder="e.g. Student, Teacher, Engineer, Business..."
                     className="w-full pl-11 pr-4 py-3.5 rounded-2xl bg-[var(--bg-primary)] border border-[var(--border-color)] text-sm text-[var(--text-primary)] focus:outline-none focus:border-[var(--orange)]"
                   />
@@ -531,9 +555,9 @@ export const RegistrationPage = () => {
                 <button
                   type="button"
                   disabled={!isRegistrationOpen}
-                  onClick={() => setIndForm({ ...indForm, isStudent: true })}
+                  onClick={() => setIndForm((prev) => ({ ...prev, isStudent: true }))}
                   className={`py-3 px-4 rounded-2xl text-xs font-extrabold border transition-all ${
-                    indForm.isStudent
+                    indValues.isStudent
                       ? 'bg-[var(--orange)]/15 border-[var(--orange)] text-[var(--orange)]'
                       : 'bg-[var(--bg-primary)] border-[var(--border-color)] text-[var(--text-primary)]'
                   }`}
@@ -544,9 +568,9 @@ export const RegistrationPage = () => {
                 <button
                   type="button"
                   disabled={!isRegistrationOpen}
-                  onClick={() => setIndForm({ ...indForm, isStudent: false, standard: '', institutionName: '', otherInstitution: '' })}
+                  onClick={() => setIndForm((prev) => ({ ...prev, isStudent: false, standard: '', institutionName: '', otherInstitution: '' }))}
                   className={`py-3 px-4 rounded-2xl text-xs font-extrabold border transition-all ${
-                    !indForm.isStudent
+                    !indValues.isStudent
                       ? 'bg-[var(--cyan)]/15 border-[var(--cyan)] text-[var(--cyan)]'
                       : 'bg-[var(--bg-primary)] border-[var(--border-color)] text-[var(--text-primary)]'
                   }`}
@@ -556,7 +580,7 @@ export const RegistrationPage = () => {
               </div>
             </div>
 
-            {indForm.isStudent && (
+            {indValues.isStudent && (
               <div className="space-y-4 animate-in fade-in">
                 <div>
                   <label className="block text-xs font-bold text-[var(--text-primary)] mb-1 uppercase tracking-wider">
@@ -567,8 +591,8 @@ export const RegistrationPage = () => {
                     <input
                       type="text"
                       disabled={!isRegistrationOpen}
-                      value={indForm.standard}
-                      onChange={(e) => setIndForm({ ...indForm, standard: e.target.value })}
+                      value={indValues.standard}
+                      onChange={(e) => setIndForm((prev) => ({ ...prev, standard: e.target.value }))}
                       placeholder="e.g. 8th, 9th, 10th, Inter, Degree..."
                       className="w-full pl-11 pr-4 py-3.5 rounded-2xl bg-[var(--bg-primary)] border border-[var(--border-color)] text-sm text-[var(--text-primary)] focus:outline-none focus:border-[var(--orange)]"
                     />
@@ -581,21 +605,21 @@ export const RegistrationPage = () => {
                   </label>
                   <SearchableSelect
                     options={[...institutions, 'OTHER']}
-                    value={indForm.institutionName}
-                    onChange={(val) => setIndForm({ ...indForm, institutionName: val })}
+                    value={indValues.institutionName}
+                    onChange={(val) => setIndForm((prev) => ({ ...prev, institutionName: val }))}
                     error={indErrors.institutionName}
                   />
                 </div>
 
-                {indForm.institutionName === 'OTHER' && (
+                {indValues.institutionName === 'OTHER' && (
                   <div>
                     <label className="block text-xs font-bold text-[var(--text-primary)] mb-1 uppercase tracking-wider">
                       Specify School / College Name *
                     </label>
                     <input
                       type="text"
-                      value={indForm.otherInstitution}
-                      onChange={(e) => setIndForm({ ...indForm, otherInstitution: e.target.value })}
+                      value={indValues.otherInstitution}
+                      onChange={(e) => setIndForm((prev) => ({ ...prev, otherInstitution: e.target.value }))}
                       placeholder="Type your institution name..."
                       className="w-full py-3.5 px-4 rounded-2xl bg-[var(--bg-primary)] border border-[var(--border-color)] text-sm text-[var(--text-primary)] focus:outline-none focus:border-[var(--orange)]"
                     />
@@ -620,8 +644,8 @@ export const RegistrationPage = () => {
                   type="tel"
                   required
                   disabled={!isRegistrationOpen}
-                  value={indForm.contactNumber}
-                  onChange={(e) => setIndForm({ ...indForm, contactNumber: formatPhoneInput(e.target.value) })}
+                  value={indValues.contactNumber}
+                  onChange={(e) => setIndForm((prev) => ({ ...prev, contactNumber: formatPhoneInput(e.target.value) }))}
                   placeholder="10-digit mobile number"
                   maxLength={12}
                   className={`w-full pl-20 pr-4 py-3.5 rounded-2xl bg-[var(--bg-primary)] border text-sm text-[var(--text-primary)] focus:outline-none ${
@@ -644,9 +668,9 @@ export const RegistrationPage = () => {
                 <input
                   type="checkbox"
                   disabled={!isRegistrationOpen}
-                  checked={indForm.agreeTerms}
+                  checked={indValues.agreeTerms}
                   onChange={(e) => {
-                    setIndForm({ ...indForm, agreeTerms: e.target.checked });
+                    setIndForm((prev) => ({ ...prev, agreeTerms: e.target.checked }));
                     if (e.target.checked && indErrors.agreeTerms) {
                       setIndErrors((prev) => {
                         const updated = { ...prev };
@@ -658,7 +682,7 @@ export const RegistrationPage = () => {
                   className="w-5 h-5 mt-0.5 text-[var(--orange)] rounded accent-[var(--orange)] cursor-pointer"
                 />
                 <span className="text-xs text-[var(--text-muted)] font-semibold leading-relaxed">
-                  I hereby declare that I am physically fit to participate in the Anti-Drug Movement Marathon Run 2026. I agree to the event rules,{' '}
+                  I hereby declare that I am physically fit to participate in the Anti-Drug Movement Marathon Run 2027. I agree to the event rules,{' '}
                   <Link
                     to="/terms"
                     className="text-[var(--orange)] underline font-bold hover:text-[var(--orange)]/80"
@@ -735,8 +759,8 @@ export const RegistrationPage = () => {
                 <input
                   type="text"
                   required
-                  value={bulkForm.contactPersonName}
-                  onChange={(e) => setBulkForm({ ...bulkForm, contactPersonName: e.target.value })}
+                  value={bulkValues.contactPersonName}
+                  onChange={(e) => setBulkForm((prev) => ({ ...prev, contactPersonName: e.target.value }))}
                   placeholder="e.g. Principal / Sports Director"
                   className="w-full py-3.5 px-4 rounded-2xl bg-[var(--bg-primary)] border border-[var(--border-color)] text-sm text-[var(--text-primary)] focus:outline-none focus:border-[var(--cyan)]"
                 />
@@ -754,8 +778,8 @@ export const RegistrationPage = () => {
                   <input
                     type="tel"
                     required
-                    value={bulkForm.phone}
-                    onChange={(e) => setBulkForm({ ...bulkForm, phone: formatPhoneInput(e.target.value) })}
+                    value={bulkValues.phone}
+                    onChange={(e) => setBulkForm((prev) => ({ ...prev, phone: formatPhoneInput(e.target.value) }))}
                     placeholder="10-digit mobile number"
                     maxLength={12}
                     className="w-full pl-20 pr-4 py-3.5 rounded-2xl bg-[var(--bg-primary)] border border-[var(--border-color)] text-sm text-[var(--text-primary)] focus:outline-none focus:border-[var(--cyan)]"
@@ -770,8 +794,8 @@ export const RegistrationPage = () => {
                   Institution Type *
                 </label>
                 <select
-                  value={bulkForm.institutionType}
-                  onChange={(e) => setBulkForm({ ...bulkForm, institutionType: e.target.value })}
+                  value={bulkValues.institutionType}
+                  onChange={(e) => setBulkForm((prev) => ({ ...prev, institutionType: e.target.value }))}
                   className="w-full py-3.5 px-4 rounded-2xl bg-[var(--bg-primary)] border border-[var(--border-color)] text-sm font-semibold text-[var(--text-primary)] focus:outline-none focus:border-[var(--cyan)]"
                 >
                   <option value="SCHOOL">SCHOOL</option>
@@ -785,15 +809,15 @@ export const RegistrationPage = () => {
                 </label>
                 <SearchableSelect
                   options={[...institutions, 'OTHER']}
-                  value={bulkForm.institutionName}
-                  onChange={(val) => setBulkForm({ ...bulkForm, institutionName: val })}
+                  value={bulkValues.institutionName}
+                  onChange={(val) => setBulkForm((prev) => ({ ...prev, institutionName: val }))}
                   placeholder="Search and select School / College..."
                   accentColor="cyan"
                 />
               </div>
             </div>
 
-            {bulkForm.institutionName === 'OTHER' && (
+            {bulkValues.institutionName === 'OTHER' && (
               <div>
                 <label className="block text-xs font-bold text-[var(--text-primary)] mb-1 uppercase tracking-wider">
                   Specify School / College Name *
@@ -801,8 +825,8 @@ export const RegistrationPage = () => {
                 <input
                   type="text"
                   required
-                  value={bulkForm.otherInstitution || ''}
-                  onChange={(e) => setBulkForm({ ...bulkForm, otherInstitution: e.target.value })}
+                  value={bulkValues.otherInstitution || ''}
+                  onChange={(e) => setBulkForm((prev) => ({ ...prev, otherInstitution: e.target.value }))}
                   placeholder="Type your school or college name here..."
                   className="w-full py-3.5 px-4 rounded-2xl bg-[var(--bg-primary)] border border-[var(--border-color)] text-sm text-[var(--text-primary)] focus:outline-none focus:border-[var(--cyan)]"
                 />

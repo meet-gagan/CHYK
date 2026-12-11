@@ -67,7 +67,6 @@ export const AdminAuthProvider = ({ children }) => {
     checkServerAuth();
   }, []);
 
-  // Admin Login
   const login = async (email, password) => {
     setLoading(true);
     try {
@@ -104,14 +103,12 @@ export const AdminAuthProvider = ({ children }) => {
     }
   };
 
-  // Admin Logout
   const logout = useCallback(() => {
     clearStoredAdminSession();
     setAdminUser(null);
     setAdminToken('');
   }, []);
 
-  // Update Profile
   const updateProfile = async (profileData) => {
     setLoading(true);
     try {
@@ -119,7 +116,10 @@ export const AdminAuthProvider = ({ children }) => {
       if (res.data?.success && res.data?.data) {
         const updated = res.data.data;
         setAdminUser(updated);
-        setStoredAdminSession(adminToken, updated);
+        const token = adminToken || getStoredAdminToken();
+        if (token) {
+          setStoredAdminSession(token, updated);
+        }
         return { success: true, user: updated, message: res.data.message };
       }
       return { success: false, message: res.data?.message || 'Profile update failed' };
@@ -133,11 +133,16 @@ export const AdminAuthProvider = ({ children }) => {
     }
   };
 
-  // Change Password
   const changePassword = async (passwordData) => {
     setLoading(true);
     try {
       const res = await adminAuthService.changePassword(passwordData);
+      if (res.data?.success === false) {
+        return {
+          success: false,
+          message: res.data?.message || 'Failed to change password',
+        };
+      }
       return {
         success: true,
         message: res.data?.message || 'Password changed successfully',
@@ -152,21 +157,27 @@ export const AdminAuthProvider = ({ children }) => {
     }
   };
 
-  // Refresh user data from server
-  const refreshAdminUser = async () => {
+  const refreshAdminUser = useCallback(async () => {
     try {
       const res = await adminAuthService.getProfile();
       if (res.data?.success && res.data?.data) {
         const user = res.data.data;
-        setAdminUser(user);
-        setStoredAdminSession(adminToken, user);
+        if ((user.role || '').toLowerCase() === 'admin') {
+          setAdminUser(user);
+          const token = adminToken || getStoredAdminToken();
+          if (token) {
+            setStoredAdminSession(token, user);
+          }
+        } else {
+          logout();
+        }
       }
     } catch (err) {
       if (err.response?.status === 401 || err.response?.status === 403) {
         logout();
       }
     }
-  };
+  }, [adminToken, logout]);
 
   const isAdminAuthenticated = Boolean(
     adminUser &&

@@ -1,12 +1,10 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useCallback, useState, useEffect, useMemo } from 'react';
 import {
   MessageSquareQuote,
   CheckCircle,
-  XCircle,
   Clock,
   Trash2,
   Search,
-  Filter,
   RefreshCw,
   User,
   Phone,
@@ -14,7 +12,6 @@ import {
   Calendar,
   AlertCircle,
   Lock,
-  Sparkles,
   CheckCheck,
 } from 'lucide-react';
 import { adminThoughtService } from '../services/adminApi';
@@ -30,7 +27,7 @@ const COLOR_STYLES = {
 };
 
 export const StoryBoardPage = () => {
-  const [activeTab, setActiveTab] = useState('PENDING'); // 'PENDING' | 'APPROVED'
+  const [activeTab, setActiveTab] = useState('PENDING');
   const [thoughts, setThoughts] = useState([]);
   const [stats, setStats] = useState({ total: 0, pending: 0, approved: 0 });
   const [loading, setLoading] = useState(true);
@@ -52,7 +49,7 @@ export const StoryBoardPage = () => {
     setNotification({ type, message });
   };
 
-  const fetchData = async (isManual = false) => {
+  const fetchData = useCallback(async (isManual = false) => {
     if (isManual) setRefreshing(true);
     else setLoading(true);
 
@@ -76,11 +73,11 @@ export const StoryBoardPage = () => {
       setLoading(false);
       setRefreshing(false);
     }
-  };
+  }, [activeTab]);
 
   useEffect(() => {
     fetchData();
-  }, [activeTab]);
+  }, [fetchData]);
 
   const handleApprove = async (thought) => {
     setActionLoadingId(thought._id);
@@ -150,7 +147,7 @@ export const StoryBoardPage = () => {
       const q = searchTerm.trim().toLowerCase();
       const matchesSearch =
         !q ||
-        t.content.toLowerCase().includes(q) ||
+        (t.content || '').toLowerCase().includes(q) ||
         (t.user?.fullName && t.user.fullName.toLowerCase().includes(q)) ||
         (t.user?.phone && t.user.phone.includes(q)) ||
         (t.user?.email && t.user.email.toLowerCase().includes(q));
@@ -329,7 +326,24 @@ export const StoryBoardPage = () => {
         </div>
       </div>
 
-      {!loading && filteredThoughts.length > 0 && (
+      {loading ? (
+        <div className="p-12 text-center rounded-3xl bg-[#1C2541] border border-white/10 space-y-3">
+          <div className="w-8 h-8 border-2 border-[#00B4D8] border-t-transparent rounded-full animate-spin mx-auto" />
+          <p className="text-xs font-bold text-slate-400">Loading story submissions...</p>
+        </div>
+      ) : filteredThoughts.length === 0 ? (
+        <div className="p-12 text-center rounded-3xl bg-[#1C2541] border border-white/10 space-y-2">
+          <MessageSquareQuote className="w-10 h-10 text-slate-500 mx-auto" />
+          <h4 className="text-sm font-bold text-white">
+            {activeTab === 'PENDING' ? 'No Pending Thoughts' : 'No Published Stories Found'}
+          </h4>
+          <p className="text-xs text-slate-400">
+            {searchTerm.trim() || selectedColorFilter !== 'ALL'
+              ? 'Try clearing your search or color filter.'
+              : 'New participant submissions will appear here.'}
+          </p>
+        </div>
+      ) : (
         <div className="space-y-4">
           {filteredThoughts.map((thought) => {
             const colorStyle = COLOR_STYLES[thought.color] || COLOR_STYLES.yellow;
@@ -500,7 +514,8 @@ export const StoryBoardPage = () => {
               <button
                 type="button"
                 onClick={() => setRejectDialogItem(null)}
-                className="px-4 py-2.5 rounded-xl bg-white/10 text-white text-xs font-bold"
+                disabled={actionLoadingId === rejectDialogItem._id}
+                className="px-4 py-2.5 rounded-xl bg-white/10 text-white text-xs font-bold disabled:opacity-50"
               >
                 Cancel
               </button>
@@ -508,10 +523,11 @@ export const StoryBoardPage = () => {
               <button
                 type="button"
                 onClick={handleConfirmReject}
-                className="px-5 py-2.5 rounded-xl bg-red-600 hover:bg-red-500 text-white text-xs font-black flex items-center gap-2 shadow-lg transition-colors cursor-pointer"
+                disabled={actionLoadingId === rejectDialogItem._id}
+                className="px-5 py-2.5 rounded-xl bg-red-600 hover:bg-red-500 text-white text-xs font-black flex items-center gap-2 shadow-lg transition-colors cursor-pointer disabled:opacity-50"
               >
                 <Trash2 className="w-4 h-4" />
-                <span>Reject & Delete</span>
+                <span>{actionLoadingId === rejectDialogItem._id ? 'Deleting...' : 'Reject & Delete'}</span>
               </button>
             </div>
           </div>

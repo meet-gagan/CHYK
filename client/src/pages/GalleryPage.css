@@ -1,7 +1,4 @@
-/* ==========================================================================
-   SACRED IMAGE GALLERY — CHINMAYA MISSION & SRI SANTHA MALLESHWARA TEMPLE
-   Visual Heritage & Sacred Archive Styles (White Background Theme)
-   ========================================================================== */
+/* Sacred image gallery styles (white background theme) */
 
 .gallery-page-container {
   --bg-0: #FFFFFF;
@@ -697,9 +694,7 @@
   box-shadow: 0 4px 16px var(--gold-glow);
 }
 
-/* ==========================================================================
-   COLLECTIONS / FOLDERS GRID STYLES
-   ========================================================================== */
+/* Collections and folders grid */
 
 .gallery-collections-grid {
   display: grid;
@@ -885,9 +880,7 @@
   color: var(--gold-soft);
 }
 
-/* ==========================================================================
-   BREADCRUMBS & FOLDER DETAILS HEADER
-   ========================================================================== */
+/* Breadcrumbs and folder details header */
 
 .gallery-breadcrumbs {
   display: flex;

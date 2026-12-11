@@ -52,7 +52,7 @@ const galleryFolderSchema = new mongoose.Schema(
     timestamps: true,
     toJSON: {
       virtuals: true,
-      transform: (doc, ret) => {
+      transform: (_doc, ret) => {
         ret.cover_image = ret.coverImage;
         ret.display_order = ret.displayOrder;
         ret.created_at = ret.createdAt;
@@ -64,7 +64,6 @@ const galleryFolderSchema = new mongoose.Schema(
   }
 );
 
-// High performance indexes
 galleryFolderSchema.index({ status: 1, displayOrder: 1, createdAt: -1 });
 
 export default mongoose.model('GalleryFolder', galleryFolderSchema);

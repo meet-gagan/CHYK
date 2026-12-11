@@ -11,8 +11,6 @@ export function SiteAccessGate({ children }) {
   const location = useLocation();
   const pathname = location.pathname.toLowerCase().replace(/\/+$/, '') || '/';
 
-  const hostname = typeof window !== 'undefined' ? window.location.hostname.toLowerCase() : '';
-
   // Controlled dynamically by DB sitesettings (true = Live website, false = Coming Soon)
   const effectiveIsLive = Boolean(isLive);
 
@@ -36,7 +34,7 @@ export function SiteAccessGate({ children }) {
 
   const isComingSoonRoute = COMING_SOON_PATHS.includes(pathname);
 
-  //    Block all public routes and display the Coming Soon page
+  // Block all public routes when site is in coming-soon mode
   if (!effectiveIsLive) {
     if (isComingSoonRoute) {
       return (
@@ -46,16 +44,14 @@ export function SiteAccessGate({ children }) {
         </>
       );
     }
-    // Blocked: Any attempt to access public routes redirects to /coming-soon
     return <Navigate to="/coming-soon" replace />;
   }
 
-  //    Display everything EXCEPT the coming soon page (which redirects to /)
+  // Redirect /coming-soon back to home when site is live
   if (effectiveIsLive && isComingSoonRoute) {
     return <Navigate to="/" replace />;
   }
 
-  // Normal live website rendering
   return (
     <>
       {children}
@@ -80,7 +76,7 @@ function AdminStatusToggle({ isLive, onToggle }) {
     try {
       await onToggle();
     } catch (err) {
-      alert('Failed to toggle status: ' + err.message);
+      alert('Failed to toggle status: ' + (err?.message || 'Unknown error'));
     } finally {
       setIsUpdating(false);
     }
@@ -99,6 +95,7 @@ function AdminStatusToggle({ isLive, onToggle }) {
         </span>
       </span>
       <button
+        type="button"
         onClick={handleToggle}
         disabled={isUpdating}
         className="ml-2 px-2.5 py-1 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold rounded-full transition-colors cursor-pointer text-[11px]"

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import { ContinuousVerticalBannerSlider } from '../components/ContinuousVerticalBannerSlider';
 import { TransformationSection } from '../components/TransformationSection';
@@ -9,12 +9,8 @@ import { MythsVsFactsSection } from '../components/homepage/MythsVsFactsSection'
 import { bannerService, eventService, faqService, activityService, homepageService, webContentService } from '../services/api';
 import { applyDynamicTheme } from '../utils/themeHelper';
 import {
-  Flame,
   Wrench,
   Mail,
-  ShieldAlert,
-  ArrowRight,
-  Sparkles,
 } from 'lucide-react';
 
 const DEFAULT_HOMEPAGE_SECTIONS = [
@@ -99,7 +95,7 @@ const DEFAULT_FAQS = [
   {
     _id: 'faq-3',
     question: 'What is the last date to register for the mini-marathon?',
-    answer: 'The last day of registration is 30 November 2026 (30/11/2026). Make sure to register online before the deadline.',
+    answer: 'The last day of registration is 30 January 2027 (30/01/2027). Make sure to register online before the deadline.',
   },
   {
     _id: 'faq-4',
@@ -122,7 +118,7 @@ const getCached = (key, fallback) => {
   try {
     const item = localStorage.getItem(key);
     if (item) return JSON.parse(item);
-  } catch (_) {}
+  } catch {}
   return fallback;
 };
 
@@ -140,13 +136,13 @@ export const HomePage = () => {
     return DEFAULT_ACTIVITIES;
   });
 
-  const loadAllData = () => {
+  const loadAllData = useCallback(() => {
     homepageService
       .getPublicHomepage()
       .then((res) => {
         if (res.data?.success && res.data?.data) {
           setHomepageData(res.data.data);
-          try { localStorage.setItem('cms_homepage_config', JSON.stringify(res.data.data)); } catch (_) {}
+          try { localStorage.setItem('cms_homepage_config', JSON.stringify(res.data.data)); } catch {}
           if (res.data.data.theme) {
             applyDynamicTheme(res.data.data.theme);
           }
@@ -159,7 +155,7 @@ export const HomePage = () => {
       .then((res) => {
         if (res.data?.success && res.data?.data) {
           setWebContentData(res.data.data);
-          try { localStorage.setItem('cached_cms_marathon_home', JSON.stringify(res.data.data)); } catch (_) {}
+          try { localStorage.setItem('cached_cms_marathon_home', JSON.stringify(res.data.data)); } catch {}
         }
       })
       .catch(() => {});
@@ -167,21 +163,21 @@ export const HomePage = () => {
     eventService.getConfig().then((res) => {
       if (res.data?.success) {
         setEventConfig(res.data.data);
-        try { localStorage.setItem('cms_event_config', JSON.stringify(res.data.data)); } catch (_) {}
+        try { localStorage.setItem('cms_event_config', JSON.stringify(res.data.data)); } catch {}
       }
     }).catch(() => {});
 
     bannerService.getBanners().then((res) => {
       if (res.data?.success) {
         setBanners(res.data.data);
-        try { localStorage.setItem('cms_banners', JSON.stringify(res.data.data)); } catch (_) {}
+        try { localStorage.setItem('cms_banners', JSON.stringify(res.data.data)); } catch {}
       }
     }).catch(() => {});
 
     faqService.getFAQs().then((res) => {
       if (res.data?.success && Array.isArray(res.data.data) && res.data.data.length > 0) {
         setFaqs(res.data.data);
-        try { localStorage.setItem('cms_faqs', JSON.stringify(res.data.data)); } catch (_) {}
+        try { localStorage.setItem('cms_faqs', JSON.stringify(res.data.data)); } catch {}
       } else {
         setFaqs(DEFAULT_FAQS);
       }
@@ -195,14 +191,14 @@ export const HomePage = () => {
           .filter((a) => a.active !== false && !/School Anti-Drug Oath/i.test(a.title || ''))
           .slice(0, 3);
         setActivities(cleanActs);
-        try { localStorage.setItem('cms_activities', JSON.stringify(cleanActs)); } catch (_) {}
+        try { localStorage.setItem('cms_activities', JSON.stringify(cleanActs)); } catch {}
       } else {
         setActivities(DEFAULT_ACTIVITIES);
       }
     }).catch(() => {
       setActivities(DEFAULT_ACTIVITIES);
     });
-  };
+  }, []);
 
   useEffect(() => {
     loadAllData();
@@ -219,9 +215,8 @@ export const HomePage = () => {
       window.removeEventListener('cms_updated', handleCmsUpdate);
       window.removeEventListener('storage', handleCmsUpdate);
     };
-  }, []);
+  }, [loadAllData]);
 
-  // GLOBAL HOMEPAGE OFF / DISABLED MAINTENANCE STATE
   if (homepageData && homepageData.isEnabled === false) {
     return (
       <div className="min-h-[85vh] flex items-center justify-center p-4 bg-[var(--bg-primary)]">
@@ -272,7 +267,6 @@ export const HomePage = () => {
     );
   }
 
-  // HOMEPAGE IS ON: RENDER SECTIONS (Excluding activities section)
   const baseSections = (homepageData?.sections && homepageData.sections.length > 0)
     ? homepageData.sections
     : DEFAULT_HOMEPAGE_SECTIONS;
@@ -329,7 +323,7 @@ export const HomePage = () => {
       s.sectionId !== 'faq-1'
   );
 
-  // Guarantee strict section ordering: Hero -> Marathon -> CTA ("Be Part of the Movement")
+  // Enforce section order: hero -> marathon -> cta
   const SECTION_ORDER = {
     hero: 1,
     marathon: 2,

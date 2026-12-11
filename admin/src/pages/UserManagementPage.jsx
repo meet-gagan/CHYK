@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import {
   Users,
   Search,
@@ -12,10 +12,6 @@ import {
   AlertTriangle,
   X,
   Award,
-  Phone,
-  Mail,
-  Briefcase,
-  Calendar,
   ChevronLeft,
   ChevronRight,
   CheckCircle,
@@ -36,12 +32,11 @@ export const UserManagementPage = () => {
     hasPrevPage: false,
   });
 
-  // Filters
   const [searchTerm, setSearchTerm] = useState('');
+  const [appliedSearch, setAppliedSearch] = useState('');
   const [roleFilter, setRoleFilter] = useState('all');
   const [page, setPage] = useState(1);
 
-  // Modals & Actions
   const [selectedUser, setSelectedUser] = useState(null);
   const [loadingDetails, setLoadingDetails] = useState(false);
   const [userToDelete, setUserToDelete] = useState(null);
@@ -49,7 +44,6 @@ export const UserManagementPage = () => {
   const [updatingRole, setUpdatingRole] = useState(null);
   const [actionFeedback, setActionFeedback] = useState({ type: null, message: '' });
 
-  // Bulk Selection & Deletion State
   const [selectedUserIds, setSelectedUserIds] = useState([]);
   const [showBulkDeleteModal, setShowBulkDeleteModal] = useState(false);
   const [bulkDeleting, setBulkDeleting] = useState(false);
@@ -57,6 +51,41 @@ export const UserManagementPage = () => {
   useEffect(() => {
     setSelectedUserIds([]);
   }, [page, roleFilter, searchTerm]);
+
+  const fetchUsers = useCallback(async (clearFeedback = true) => {
+    setLoading(true);
+    if (clearFeedback) {
+      setActionFeedback({ type: null, message: '' });
+    }
+    try {
+      const res = await adminUserService.getUsers({
+        page,
+        limit: 10,
+        search: appliedSearch,
+        role: roleFilter,
+      });
+
+      if (res.data?.success) {
+        setUsers(res.data.data.users);
+        setPagination(res.data.data.pagination);
+        if (res.data.data.stats) {
+          setStats(res.data.data.stats);
+        }
+      }
+    } catch (err) {
+      console.error('Failed to fetch users:', err);
+      setActionFeedback({
+        type: 'error',
+        message: err.response?.data?.message || 'Failed to load user accounts from database.',
+      });
+    } finally {
+      setLoading(false);
+    }
+  }, [page, roleFilter, appliedSearch]);
+
+  useEffect(() => {
+    fetchUsers();
+  }, [fetchUsers]);
 
   const selectableUsers = users.filter((u) => adminUser?._id !== u._id);
   const isAllSelected =
@@ -91,7 +120,7 @@ export const UserManagementPage = () => {
         });
         setSelectedUserIds([]);
         setShowBulkDeleteModal(false);
-        fetchUsers();
+        fetchUsers(false);
       }
     } catch (err) {
       setActionFeedback({
@@ -103,43 +132,14 @@ export const UserManagementPage = () => {
     }
   };
 
-  const fetchUsers = async () => {
-    setLoading(true);
-    setActionFeedback({ type: null, message: '' });
-    try {
-      const res = await adminUserService.getUsers({
-        page,
-        limit: 10,
-        search: searchTerm,
-        role: roleFilter,
-      });
-
-      if (res.data?.success) {
-        setUsers(res.data.data.users);
-        setPagination(res.data.data.pagination);
-        if (res.data.data.stats) {
-          setStats(res.data.data.stats);
-        }
-      }
-    } catch (err) {
-      console.error('Failed to fetch users:', err);
-      setActionFeedback({
-        type: 'error',
-        message: err.response?.data?.message || 'Failed to load user accounts from database.',
-      });
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    fetchUsers();
-  }, [page, roleFilter]);
-
   const handleSearchSubmit = (e) => {
     e.preventDefault();
-    setPage(1);
-    fetchUsers();
+    if (page === 1 && appliedSearch === searchTerm) {
+      fetchUsers();
+    } else {
+      setPage(1);
+      setAppliedSearch(searchTerm);
+    }
   };
 
   const handleViewDetails = async (userId) => {
@@ -174,7 +174,7 @@ export const UserManagementPage = () => {
           type: 'success',
           message: `Role for ${user.fullName} changed to ${newRole.toUpperCase()} successfully.`,
         });
-        fetchUsers();
+        fetchUsers(false);
       }
     } catch (err) {
       setActionFeedback({
@@ -197,7 +197,7 @@ export const UserManagementPage = () => {
           message: res.data.message || `User ${userToDelete.fullName} permanently deleted from database.`,
         });
         setUserToDelete(null);
-        fetchUsers();
+        fetchUsers(false);
       }
     } catch (err) {
       setActionFeedback({
@@ -225,7 +225,7 @@ export const UserManagementPage = () => {
         </div>
 
         <button
-          onClick={fetchUsers}
+          onClick={() => fetchUsers()}
           disabled={loading}
           className="btn-secondary text-xs py-2.5 px-4 self-start sm:self-auto"
         >
@@ -529,7 +529,7 @@ export const UserManagementPage = () => {
                 })
               ) : (
                 <tr>
-                  <td colSpan="6" className="p-8 text-center text-[#94A3B8]">
+                  <td colSpan="7" className="p-8 text-center text-[#94A3B8]">
                     No users matching criteria.
                   </td>
                 </tr>
@@ -565,6 +565,15 @@ export const UserManagementPage = () => {
           </div>
         )}
       </div>
+
+      {loadingDetails && !selectedUser && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
+          <div className="bg-[#1C2541] border border-white/10 rounded-2xl px-6 py-5 flex items-center gap-3 shadow-2xl">
+            <RefreshCw className="w-5 h-5 text-[#00B4D8] animate-spin" />
+            <span className="text-xs font-bold text-white">Loading user profile...</span>
+          </div>
+        </div>
+      )}
 
       {selectedUser && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-in fade-in">

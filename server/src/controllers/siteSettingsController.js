@@ -1,8 +1,6 @@
 import SiteSettings from '../models/SiteSettings.js';
 
-/**
- * Helper to ensure a global site settings document exists.
- */
+// Ensure the global site settings document exists, creating defaults if missing
 const getOrCreateSettings = async () => {
   let settings = await SiteSettings.findOne({ key: 'global' });
   if (!settings) {
@@ -42,7 +40,7 @@ export const getSiteSettings = async (req, res) => {
  */
 export const updateSiteSettings = async (req, res) => {
   try {
-    const { isLive } = req.body;
+    const { isLive } = req.body || {};
 
     let settings = await getOrCreateSettings();
 

@@ -1,6 +1,17 @@
 import Video from '../models/Video.js';
 import { extractYouTubeId, getYouTubeThumbnailUrl } from '../utils/youtube.js';
 
+const formatVideo = (video) => ({
+  _id: video._id,
+  title: video.title,
+  description: video.description,
+  youtubeId: video.youtubeId,
+  youtubeUrl: video.youtubeUrl,
+  thumbnailUrl: video.thumbnailUrl || getYouTubeThumbnailUrl(video.youtubeId),
+  createdAt: video.createdAt,
+  updatedAt: video.updatedAt,
+});
+
 // @desc    Get all public videos (or all videos for admin)
 // @route   GET /api/videos
 // @access  Public
@@ -10,18 +21,7 @@ export const getVideos = async (req, res) => {
       .sort({ createdAt: -1 })
       .lean();
 
-    // Map to public shape
-    const data = videos.map((v) => ({
-      _id: v._id,
-      title: v.title,
-      description: v.description,
-      youtubeId: v.youtubeId,
-      thumbnailUrl: v.thumbnailUrl || getYouTubeThumbnailUrl(v.youtubeId),
-      // Only include youtubeUrl if requested or in admin context, but safe to include for admin edit
-      youtubeUrl: v.youtubeUrl,
-      createdAt: v.createdAt,
-      updatedAt: v.updatedAt,
-    }));
+    const data = videos.map(formatVideo);
 
     res.status(200).json({
       success: true,
@@ -43,7 +43,7 @@ export const getVideos = async (req, res) => {
 // @access  Private/Admin
 export const createVideo = async (req, res) => {
   try {
-    const { youtubeUrl, title, description } = req.body;
+    const { youtubeUrl, title, description } = req.body || {};
 
     if (!youtubeUrl || !youtubeUrl.trim()) {
       return res.status(400).json({
@@ -91,16 +91,7 @@ export const createVideo = async (req, res) => {
     res.status(201).json({
       success: true,
       message: 'Video added successfully',
-      data: {
-        _id: video._id,
-        title: video.title,
-        description: video.description,
-        youtubeId: video.youtubeId,
-        youtubeUrl: video.youtubeUrl,
-        thumbnailUrl: video.thumbnailUrl,
-        createdAt: video.createdAt,
-        updatedAt: video.updatedAt,
-      },
+      data: formatVideo(video),
     });
   } catch (error) {
     console.error('[Video Controller] Error creating video:', error.message);
@@ -118,7 +109,7 @@ export const createVideo = async (req, res) => {
 export const updateVideo = async (req, res) => {
   try {
     const { id } = req.params;
-    const { youtubeUrl, title, description } = req.body;
+    const { youtubeUrl, title, description } = req.body || {};
 
     const video = await Video.findById(id);
     if (!video) {
@@ -145,7 +136,6 @@ export const updateVideo = async (req, res) => {
       });
     }
 
-    // If youtubeUrl is provided and changed, validate and extract new ID
     if (youtubeUrl && youtubeUrl.trim() !== video.youtubeUrl) {
       const youtubeId = extractYouTubeId(youtubeUrl);
       if (!youtubeId) {
@@ -168,16 +158,7 @@ export const updateVideo = async (req, res) => {
     res.status(200).json({
       success: true,
       message: 'Video updated successfully',
-      data: {
-        _id: video._id,
-        title: video.title,
-        description: video.description,
-        youtubeId: video.youtubeId,
-        youtubeUrl: video.youtubeUrl,
-        thumbnailUrl: video.thumbnailUrl,
-        createdAt: video.createdAt,
-        updatedAt: video.updatedAt,
-      },
+      data: formatVideo(video),
     });
   } catch (error) {
     console.error('[Video Controller] Error updating video:', error.message);

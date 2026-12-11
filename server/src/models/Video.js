@@ -35,7 +35,6 @@ const videoSchema = new mongoose.Schema(
   }
 );
 
-// Helper method to safely return public fields
 videoSchema.methods.toPublicJSON = function () {
   return {
     _id: this._id,

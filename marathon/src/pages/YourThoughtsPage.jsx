@@ -1,12 +1,10 @@
-import React, { useState, useEffect, useMemo, useRef } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
+import { useNavigate } from 'react-router-dom';
 import {
   PenLine,
   Compass,
   Search,
-  Filter,
   RefreshCw,
-  Heart,
   MessageSquare,
   Lock,
   CheckCircle2,
@@ -101,17 +99,27 @@ const ROTATION_STYLES = [
   '-rotate-1.5 hover:rotate-0',
 ];
 
-// Quick Emoji Palette for easy insertion
 const QUICK_EMOJIS = [
   '🏃‍♂️', '🏃‍♀️', '🔥', '💪', '✨', '🌟', '🏅', '❤️',
   '🎉', '🕊️', '🌿', '🎯', '🙌', '🏆', '😊', '🙏',
 ];
 
+const ITEMS_PER_PAGE = 8;
+
+const hasCachedApprovedThoughts = () => {
+  try {
+    const cached = localStorage.getItem('cached_marathon_approved_thoughts');
+    const parsed = cached ? JSON.parse(cached) : null;
+    return Array.isArray(parsed) && parsed.length > 0;
+  } catch {
+    return false;
+  }
+};
+
 export const YourThoughtsPage = () => {
   const { isUserAuthenticated } = useAuth();
   const navigate = useNavigate();
 
-  // Story Board state
   const [thoughts, setThoughts] = useState(() => {
     try {
       const cached = localStorage.getItem('cached_marathon_approved_thoughts');
@@ -121,20 +129,11 @@ export const YourThoughtsPage = () => {
       return [];
     }
   });
-  const [loading, setLoading] = useState(() => {
-    try {
-      const cached = localStorage.getItem('cached_marathon_approved_thoughts');
-      const parsed = cached ? JSON.parse(cached) : null;
-      return !(Array.isArray(parsed) && parsed.length > 0);
-    } catch {
-      return true;
-    }
-  });
+  const [loading, setLoading] = useState(() => !hasCachedApprovedThoughts());
   const [error, setError] = useState(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedColorFilter, setSelectedColorFilter] = useState('ALL');
 
-  // Composer Modal state
   const [isComposerOpen, setIsComposerOpen] = useState(false);
   const [composerContent, setComposerContent] = useState(() => {
     try {
@@ -148,7 +147,6 @@ export const YourThoughtsPage = () => {
   const [composerError, setComposerError] = useState(null);
   const [submitSuccess, setSubmitSuccess] = useState(false);
 
-  // Expanded note view modal for longer notes
   const [expandedThought, setExpandedThought] = useState(null);
 
   const [pageData, setPageData] = useState(() => {
@@ -163,11 +161,8 @@ export const YourThoughtsPage = () => {
   const boardSectionRef = useRef(null);
   const textareaRef = useRef(null);
 
-  // Pagination state for the story board
-  const ITEMS_PER_PAGE = 8;
   const [currentPage, setCurrentPage] = useState(1);
 
-  // Set document title & fetch multi-website CMS data
   useEffect(() => {
     document.title = 'Your Thoughts & Story Board | Mini-Marathon 2027';
     window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
@@ -177,7 +172,7 @@ export const YourThoughtsPage = () => {
       .then((res) => {
         if (res.data?.success && res.data?.data) {
           setPageData(res.data.data);
-          try { localStorage.setItem('cached_cms_marathon_thoughts', JSON.stringify(res.data.data)); } catch (_) {}
+          try { localStorage.setItem('cached_cms_marathon_thoughts', JSON.stringify(res.data.data)); } catch {}
         }
       })
       .catch(() => {});
@@ -185,32 +180,17 @@ export const YourThoughtsPage = () => {
 
   const f = pageData?.fieldsMap || {};
 
-  // Fetch approved thoughts with automatic retry and resilient local cache fallback
-  const fetchThoughts = async () => {
-    setError(null);
-    let hasCachedThoughts = false;
-    try {
-      const cached = localStorage.getItem('cached_marathon_approved_thoughts');
-      const parsed = cached ? JSON.parse(cached) : null;
-      hasCachedThoughts = Array.isArray(parsed) && parsed.length > 0;
-    } catch {}
-
-    if (!hasCachedThoughts) {
-      setLoading(true);
-    }
-
+  // Retry once on transient failures while keeping cached stories visible
+  const loadThoughtsRequest = useCallback(async () => {
     let lastErr = null;
     for (let attempt = 0; attempt < 2; attempt++) {
       try {
         const res = await thoughtService.getApprovedThoughts({ limit: 100 });
         if (res.data?.success && Array.isArray(res.data.data)) {
-          setThoughts(res.data.data);
           try {
             localStorage.setItem('cached_marathon_approved_thoughts', JSON.stringify(res.data.data));
           } catch {}
-          setError(null);
-          setLoading(false);
-          return;
+          return { data: res.data.data, error: null };
         }
         lastErr = new Error('Unable to load thoughts right now.');
       } catch (err) {
@@ -220,19 +200,51 @@ export const YourThoughtsPage = () => {
         }
       }
     }
-
-    console.error('Error fetching approved thoughts:', lastErr);
-    if (!hasCachedThoughts) {
-      setError('Could not connect to the story board. Please try again later.');
-    }
-    setLoading(false);
-  };
-
-  useEffect(() => {
-    fetchThoughts();
+    return { data: null, error: lastErr };
   }, []);
 
-  // Persist draft in sessionStorage so user doesn't lose text if they navigate to login
+  const fetchThoughts = useCallback(async () => {
+    setError(null);
+    const hasCachedThoughts = hasCachedApprovedThoughts();
+    if (!hasCachedThoughts) {
+      setLoading(true);
+    }
+
+    const result = await loadThoughtsRequest();
+    if (result.data) {
+      setThoughts(result.data);
+      setCurrentPage(1);
+    } else {
+      console.error('Error fetching approved thoughts:', result.error);
+      if (!hasCachedThoughts) {
+        setError('Could not connect to the story board. Please try again later.');
+      }
+    }
+    setLoading(false);
+  }, [loadThoughtsRequest]);
+
+  useEffect(() => {
+    let cancelled = false;
+    const hasCachedThoughts = hasCachedApprovedThoughts();
+    loadThoughtsRequest().then((result) => {
+      if (cancelled) return;
+      if (result.data) {
+        setThoughts(result.data);
+        setError(null);
+      } else {
+        console.error('Error fetching approved thoughts:', result.error);
+        if (!hasCachedThoughts) {
+          setError('Could not connect to the story board. Please try again later.');
+        }
+      }
+      setLoading(false);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [loadThoughtsRequest]);
+
+  // Persist draft so users don't lose text when redirected to sign in
   useEffect(() => {
     try {
       if (composerContent) {
@@ -243,7 +255,6 @@ export const YourThoughtsPage = () => {
     } catch {}
   }, [composerContent]);
 
-  // Insert emoji helper
   const handleInsertEmoji = (emoji) => {
     const textarea = textareaRef.current;
     if (!textarea) {
@@ -255,14 +266,14 @@ export const YourThoughtsPage = () => {
     const updated = composerContent.substring(0, start) + emoji + composerContent.substring(end);
     setComposerContent(updated);
 
-    // Reposition cursor right after inserted emoji
     setTimeout(() => {
-      textarea.focus();
-      textarea.setSelectionRange(start + emoji.length, start + emoji.length);
+      if (textareaRef.current) {
+        textareaRef.current.focus();
+        textareaRef.current.setSelectionRange(start + emoji.length, start + emoji.length);
+      }
     }, 0);
   };
 
-  // Submit thought
   const handleSubmitThought = async (e) => {
     e.preventDefault();
     if (submitting) return;
@@ -313,14 +324,12 @@ export const YourThoughtsPage = () => {
     }
   };
 
-  // Scroll to explore board
   const handleExploreBoard = () => {
     if (boardSectionRef.current) {
       boardSectionRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
   };
 
-  // Filtered thoughts
   const filteredThoughts = useMemo(() => {
     return thoughts.filter((t) => {
       const matchesSearch = !searchQuery.trim() || t.content.toLowerCase().includes(searchQuery.toLowerCase().trim());
@@ -329,33 +338,27 @@ export const YourThoughtsPage = () => {
     });
   }, [thoughts, searchQuery, selectedColorFilter]);
 
-  // Reset pagination to page 1 whenever filters or data changes
-  useEffect(() => {
-    setCurrentPage(1);
-  }, [searchQuery, selectedColorFilter, thoughts]);
-
-  // Paginated thoughts for current page
   const totalPages = Math.max(1, Math.ceil(filteredThoughts.length / ITEMS_PER_PAGE));
+  const safeCurrentPage = Math.min(currentPage, totalPages);
   const paginatedThoughts = useMemo(() => {
-    const startIndex = (currentPage - 1) * ITEMS_PER_PAGE;
+    const startIndex = (safeCurrentPage - 1) * ITEMS_PER_PAGE;
     return filteredThoughts.slice(startIndex, startIndex + ITEMS_PER_PAGE);
-  }, [filteredThoughts, currentPage]);
+  }, [filteredThoughts, safeCurrentPage]);
 
-  // Page navigation helpers
   const goToPage = (page) => {
     const safePage = Math.max(1, Math.min(page, totalPages));
     setCurrentPage(safePage);
-    // Scroll back to the top of the board section
     if (boardSectionRef.current) {
       boardSectionRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
   };
 
-  // Format non-identifying publication date
+  // Omit identifying details when formatting publication date
   const formatPublishedDate = (isoString) => {
     if (!isoString) return 'Mini-Marathon Community';
     try {
       const d = new Date(isoString);
+      if (Number.isNaN(d.getTime())) return 'Mini-Marathon Community';
       return d.toLocaleDateString('en-US', {
         month: 'short',
         day: 'numeric',
@@ -441,13 +444,19 @@ export const YourThoughtsPage = () => {
             <input
               type="text"
               value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
+              onChange={(e) => {
+                setSearchQuery(e.target.value);
+                setCurrentPage(1);
+              }}
               placeholder="Search thoughts & stories..."
               className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-[#FFF5E5]/60 border border-[#EBD6A2] text-xs sm:text-sm text-[#07162D] focus:outline-none focus:border-[#F0441D] placeholder:text-[#59616D]"
             />
             {searchQuery && (
               <button
-                onClick={() => setSearchQuery('')}
+                onClick={() => {
+                  setSearchQuery('');
+                  setCurrentPage(1);
+                }}
                 className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-[#59616D] hover:text-[#07162D]"
               >
                 Clear
@@ -457,7 +466,10 @@ export const YourThoughtsPage = () => {
 
           <div className="flex items-center gap-1.5 flex-wrap justify-center w-full md:w-auto">
             <button
-              onClick={() => setSelectedColorFilter('ALL')}
+              onClick={() => {
+                setSelectedColorFilter('ALL');
+                setCurrentPage(1);
+              }}
               className={`px-3 py-1.5 rounded-full text-xs font-bold transition-all ${
                 selectedColorFilter === 'ALL'
                   ? 'bg-[#07162D] text-white shadow-xs'
@@ -474,7 +486,10 @@ export const YourThoughtsPage = () => {
               return (
                 <button
                   key={colorKey}
-                  onClick={() => setSelectedColorFilter(colorKey)}
+                  onClick={() => {
+                    setSelectedColorFilter(colorKey);
+                    setCurrentPage(1);
+                  }}
                   className={`px-3 py-1.5 rounded-full text-xs font-bold border transition-all flex items-center gap-1.5 ${
                     selectedColorFilter === colorKey
                       ? 'ring-2 ring-[#F0441D] ' + theme.pill
@@ -544,6 +559,7 @@ export const YourThoughtsPage = () => {
                 onClick={() => {
                   setSearchQuery('');
                   setSelectedColorFilter('ALL');
+                  setCurrentPage(1);
                 }}
                 className="px-5 py-2.5 rounded-xl bg-[#07162D] text-white text-xs font-bold"
               >
@@ -569,8 +585,8 @@ export const YourThoughtsPage = () => {
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 sm:gap-7 pt-4">
               {paginatedThoughts.map((thought, idx) => {
                 const theme = COLOR_THEMES[thought.color] || COLOR_THEMES.yellow;
-                // Use global index for rotation consistency
-                const globalIdx = (currentPage - 1) * ITEMS_PER_PAGE + idx;
+                // Use global index so sticky-note tilt stays consistent across pages
+                const globalIdx = (safeCurrentPage - 1) * ITEMS_PER_PAGE + idx;
                 const rotationClass = ROTATION_STYLES[globalIdx % ROTATION_STYLES.length];
                 const isLong = (thought.content || '').length > 220;
 
@@ -630,8 +646,8 @@ export const YourThoughtsPage = () => {
             {totalPages > 1 && (
               <div className="flex items-center justify-center gap-2 sm:gap-3 pt-6 pb-2">
                 <button
-                  onClick={() => goToPage(currentPage - 1)}
-                  disabled={currentPage === 1}
+                  onClick={() => goToPage(safeCurrentPage - 1)}
+                  disabled={safeCurrentPage === 1}
                   aria-label="Previous page"
                   className="w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-white border border-[#EBD6A2] text-[#07162D] flex items-center justify-center shadow-xs hover:bg-[#FFF5E5] hover:border-[#F0441D] hover:text-[#F0441D] transition-all disabled:opacity-30 disabled:cursor-not-allowed disabled:hover:bg-white disabled:hover:border-[#EBD6A2] disabled:hover:text-[#07162D] cursor-pointer"
                 >
@@ -640,16 +656,15 @@ export const YourThoughtsPage = () => {
 
                 <div className="flex items-center gap-1.5">
                   {Array.from({ length: totalPages }, (_, i) => i + 1).map((page) => {
-                    // Show limited page numbers for clean UI
                     const showPage =
                       page === 1 ||
                       page === totalPages ||
-                      Math.abs(page - currentPage) <= 1;
+                      Math.abs(page - safeCurrentPage) <= 1;
 
                     const showEllipsisBefore =
-                      page === currentPage - 2 && currentPage > 3;
+                      page === safeCurrentPage - 2 && safeCurrentPage > 3;
                     const showEllipsisAfter =
-                      page === currentPage + 2 && currentPage < totalPages - 2;
+                      page === safeCurrentPage + 2 && safeCurrentPage < totalPages - 2;
 
                     if (!showPage && !showEllipsisBefore && !showEllipsisAfter) return null;
 
@@ -669,9 +684,9 @@ export const YourThoughtsPage = () => {
                         key={page}
                         onClick={() => goToPage(page)}
                         aria-label={`Page ${page}`}
-                        aria-current={currentPage === page ? 'page' : undefined}
+                        aria-current={safeCurrentPage === page ? 'page' : undefined}
                         className={`w-10 h-10 sm:w-11 sm:h-11 rounded-xl text-xs sm:text-sm font-extrabold transition-all cursor-pointer ${
-                          currentPage === page
+                          safeCurrentPage === page
                             ? 'bg-[#F0441D] text-white shadow-md shadow-[#F0441D]/25 scale-105'
                             : 'bg-white border border-[#EBD6A2] text-[#07162D] hover:bg-[#FFF5E5] hover:border-[#F0441D] hover:text-[#F0441D] shadow-xs'
                         }`}
@@ -683,8 +698,8 @@ export const YourThoughtsPage = () => {
                 </div>
 
                 <button
-                  onClick={() => goToPage(currentPage + 1)}
-                  disabled={currentPage === totalPages}
+                  onClick={() => goToPage(safeCurrentPage + 1)}
+                  disabled={safeCurrentPage === totalPages}
                   aria-label="Next page"
                   className="w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-white border border-[#EBD6A2] text-[#07162D] flex items-center justify-center shadow-xs hover:bg-[#FFF5E5] hover:border-[#F0441D] hover:text-[#F0441D] transition-all disabled:opacity-30 disabled:cursor-not-allowed disabled:hover:bg-white disabled:hover:border-[#EBD6A2] disabled:hover:text-[#07162D] cursor-pointer"
                 >
@@ -695,7 +710,7 @@ export const YourThoughtsPage = () => {
 
             {totalPages > 1 && (
               <p className="text-center text-xs font-semibold text-[#59616D]">
-                Showing {(currentPage - 1) * ITEMS_PER_PAGE + 1}–{Math.min(currentPage * ITEMS_PER_PAGE, filteredThoughts.length)} of {filteredThoughts.length} stories
+                Showing {(safeCurrentPage - 1) * ITEMS_PER_PAGE + 1}–{Math.min(safeCurrentPage * ITEMS_PER_PAGE, filteredThoughts.length)} of {filteredThoughts.length} stories
               </p>
             )}
           </>

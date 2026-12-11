@@ -35,7 +35,7 @@ export const SearchableSelect = ({
   }, []);
 
   const handleSelect = (option) => {
-    onChange(option);
+    onChange?.(option);
     setIsOpen(false);
     setSearchTerm('');
   };
@@ -45,6 +45,7 @@ export const SearchableSelect = ({
       
       <button
         type="button"
+        aria-expanded={isOpen}
         onClick={() => setIsOpen(!isOpen)}
         className={`w-full flex items-center justify-between py-3.5 px-4 rounded-2xl bg-[var(--bg-primary)] border text-left transition-all ${
           error

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { formatPhoneInput, getCleanPhoneNumber } from '../../utils/phoneUtils';
@@ -9,25 +9,23 @@ import {
   LogIn,
   UserPlus,
   Mail,
-  Phone,
   Lock,
   User,
-  Calendar,
-  Briefcase,
   Eye,
   EyeOff,
   AlertCircle,
   Sparkles,
   ArrowRight,
   ShieldCheck,
-  CheckCircle,
 } from 'lucide-react';
+
+const DEFAULT_PREFILL = {};
 
 export const RegistrationAuthModal = ({
   isOpen,
   onClose,
   initialMode = 'signup',
-  prefill = {},
+  prefill = DEFAULT_PREFILL,
   onAuthSuccess,
   pendingAction = 'REGISTER_NOW', // 'REGISTER_NOW' | 'INDIVIDUAL' | 'BULK'
   redirectUrl = '/register',
@@ -36,7 +34,6 @@ export const RegistrationAuthModal = ({
   const { login, signup } = useAuth();
   const [mode, setMode] = useState(initialMode); // 'signup' | 'login'
 
-  // Signup form state
   const [signupForm, setSignupForm] = useState({
     fullName: '',
     email: '',
@@ -47,7 +44,6 @@ export const RegistrationAuthModal = ({
     confirmPassword: '',
   });
 
-  // Login form state
   const [loginForm, setLoginForm] = useState({
     phone: '',
     password: '',
@@ -59,29 +55,36 @@ export const RegistrationAuthModal = ({
   const [error, setError] = useState('');
   const [validationErrors, setValidationErrors] = useState({});
 
-  const handleClose = (e) => {
-    if (e) {
-      e.preventDefault();
-      e.stopPropagation();
-    }
-    if (typeof onClose === 'function') {
-      onClose();
-    }
-  };
+  const handleClose = useCallback(
+    (e) => {
+      if (e) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+      if (typeof onClose === 'function') {
+        onClose();
+      }
+    },
+    [onClose]
+  );
 
-  // Close on Escape key press
   useEffect(() => {
     if (!isOpen) return;
     const handleKeyDown = (e) => {
-      if (e.key === 'Escape') {
+      if (e.key === 'Escape' && !submitting) {
         handleClose(e);
       }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen]);
+  }, [isOpen, submitting, handleClose]);
 
-  // Sync mode and prefilled data whenever modal opens
+  const prefillPhone = prefill?.phone || '';
+  const prefillEmail = prefill?.email || '';
+  const prefillFullName = prefill?.fullName || '';
+  const prefillDob = prefill?.dob || '';
+  const prefillProfession = prefill?.profession || '';
+
   useEffect(() => {
     if (isOpen) {
       setMode(initialMode);
@@ -90,14 +93,13 @@ export const RegistrationAuthModal = ({
       setShowPassword(false);
       setShowConfirmPassword(false);
 
-      const formattedPhone = prefill.phone ? formatPhoneInput(prefill.phone) : '';
-      const prefillEmail = prefill.email || '';
+      const formattedPhone = prefillPhone ? formatPhoneInput(prefillPhone) : '';
       setSignupForm({
-        fullName: prefill.fullName || '',
+        fullName: prefillFullName,
         email: prefillEmail,
         phone: formattedPhone,
-        dob: prefill.dob || '',
-        profession: prefill.profession || '',
+        dob: prefillDob,
+        profession: prefillProfession,
         password: '',
         confirmPassword: '',
       });
@@ -106,11 +108,10 @@ export const RegistrationAuthModal = ({
         password: '',
       });
     }
-  }, [isOpen, initialMode, prefill]);
+  }, [isOpen, initialMode, prefillPhone, prefillEmail, prefillFullName, prefillDob, prefillProfession]);
 
   if (!isOpen) return null;
 
-  // Handle Signup field changes
   const handleSignupChange = (e) => {
     const { name, value } = e.target;
     if (name === 'phone') {
@@ -124,7 +125,6 @@ export const RegistrationAuthModal = ({
     if (error) setError('');
   };
 
-  // Handle Login field changes
   const handleLoginChange = (e) => {
     const { name, value } = e.target;
     if (name === 'phone') {
@@ -138,7 +138,6 @@ export const RegistrationAuthModal = ({
     if (error) setError('');
   };
 
-  // Validate Signup
   const validateSignup = () => {
     const errs = {};
     if (!signupForm.fullName.trim()) {
@@ -167,7 +166,6 @@ export const RegistrationAuthModal = ({
     return Object.keys(errs).length === 0;
   };
 
-  // Validate Login
   const validateLogin = () => {
     const errs = {};
     const cleanPhone = getCleanPhoneNumber(loginForm.phone);
@@ -183,7 +181,6 @@ export const RegistrationAuthModal = ({
     return Object.keys(errs).length === 0;
   };
 
-  // Handle Signup Submit
   const handleSignupSubmit = async (e) => {
     e.preventDefault();
     setError('');
@@ -214,7 +211,7 @@ export const RegistrationAuthModal = ({
         } else if (redirectUrl) {
           navigate(redirectUrl);
         }
-        onClose();
+        onClose?.();
       } else {
         setError(res.message || 'Failed to create account. Please try again.');
       }
@@ -225,7 +222,6 @@ export const RegistrationAuthModal = ({
     }
   };
 
-  // Handle Login Submit
   const handleLoginSubmit = async (e) => {
     e.preventDefault();
     setError('');
@@ -246,7 +242,7 @@ export const RegistrationAuthModal = ({
         } else if (redirectUrl) {
           navigate(redirectUrl);
         }
-        onClose();
+        onClose?.();
       } else {
         setError(res.message || 'Invalid mobile number or password.');
       }
@@ -257,7 +253,6 @@ export const RegistrationAuthModal = ({
     }
   };
 
-  // Check if error suggests switching to login
   const isPhoneAlreadyRegistered =
     error &&
     (error.toLowerCase().includes('already exists') ||

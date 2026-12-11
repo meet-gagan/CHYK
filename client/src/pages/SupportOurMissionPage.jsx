@@ -1,5 +1,4 @@
 import React, { useState, useEffect } from 'react';
-import { Link } from 'react-router-dom';
 import {
   Landmark,
   HeartHandshake,
@@ -13,7 +12,6 @@ import { DonationModal } from '../components/DonationModal';
 import { VolunteerModal } from '../components/VolunteerModal';
 import '../styles/support-our-mission.css';
 
-// Spiritual Lotus SVG Component
 const LotusIcon = ({ className = 'w-8 h-8 text-[#C89B59]' }) => (
   <svg
     viewBox="0 0 64 64"
@@ -54,7 +52,6 @@ const LotusIcon = ({ className = 'w-8 h-8 text-[#C89B59]' }) => (
   </svg>
 );
 
-// 5 Categories for Ways to Participate in Seva (Matching Reference Screenshot)
 const sevaCategories = [
   {
     id: 'temple-support',
@@ -101,12 +98,6 @@ export const SupportOurMissionPage = () => {
   const [modalSubtitle, setModalSubtitle] = useState('');
 
   const openContributionModal = () => {
-    setModalTitle('Explore Contribution Options');
-    setModalSubtitle('');
-    setIsDonationModalOpen(true);
-  };
-
-  const openDonationModal = () => {
     setModalTitle('Explore Contribution Options');
     setModalSubtitle('');
     setIsDonationModalOpen(true);

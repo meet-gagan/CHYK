@@ -9,7 +9,6 @@ import {
   Activity,
   Flag,
   Globe2,
-  Building,
 } from 'lucide-react';
 
 export const AboutPage = () => {

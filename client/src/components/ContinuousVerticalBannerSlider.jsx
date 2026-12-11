@@ -1,9 +1,15 @@
 import React, { useState, useEffect } from 'react';
 import { Sparkles, X, ChevronLeft, ChevronRight, ZoomIn } from 'lucide-react';
 
+const formatBannerTag = (item) =>
+  (item?.tag || item?.category || '')
+    .replace(/\bmarathon\b\s*/gi, '')
+    .replace(/\b2026\b/gi, '')
+    .trim();
+
 export const ContinuousVerticalBannerSlider = ({ banners = [] }) => {
   const [activeModalIndex, setActiveModalIndex] = useState(null);
-  // Default 7 poster visuals if backend banners are loading or empty
+  // Fallback posters when CMS banners are empty or loading
   const defaultPosters = [
     {
       id: 'p1',
@@ -50,18 +56,17 @@ export const ContinuousVerticalBannerSlider = ({ banners = [] }) => {
     {
       id: 'p7',
       imageUrl: 'https://images.unsplash.com/photo-1544367567-0f2fcb009e0b?q=80&w=800&auto=format&fit=crop',
-      title: 'MOVE. INSPIRE. CONNECT. 2026',
+      title: 'MOVE. INSPIRE. CONNECT. 2027',
       tag: 'ANTI-DRUG MOVEMENT',
       color: 'from-blue-600 to-cyan-400',
     },
   ];
 
-  // Filter out any default 'Vertical Poster' items
   const cleanBanners = (banners || []).filter(
     (b) => !/^Vertical Poster/i.test(b.title || '')
   );
   const itemsToDisplay = cleanBanners.length > 0 ? cleanBanners : defaultPosters;
-  // Duplicate list to guarantee seamless infinite loop from right to left
+  // Duplicate items for seamless infinite horizontal scroll
   const duplicatedItems = [...itemsToDisplay, ...itemsToDisplay];
 
   // Lock background scroll and listen for keyboard navigation when popup is open
@@ -89,12 +94,7 @@ export const ContinuousVerticalBannerSlider = ({ banners = [] }) => {
   }, [activeModalIndex, itemsToDisplay.length]);
 
   const activeItem = activeModalIndex !== null ? itemsToDisplay[activeModalIndex] : null;
-  const activeCleanTag = activeItem
-    ? (activeItem.tag || activeItem.category || '')
-        .replace(/\bmarathon\b\s*/gi, '')
-        .replace(/\b2026\b/gi, '')
-        .trim()
-    : '';
+  const activeCleanTag = activeItem ? formatBannerTag(activeItem) : '';
 
   return (
     <div className="w-full overflow-hidden py-10 sm:py-14 bg-[var(--bg-dark-section)] relative border-y border-[var(--border-color)]">
@@ -114,10 +114,7 @@ export const ContinuousVerticalBannerSlider = ({ banners = [] }) => {
 
       <div className="animate-scroll gap-5 sm:gap-6 px-4">
         {duplicatedItems.map((item, idx) => {
-          const cleanTag = (item.tag || item.category || '')
-            .replace(/\bmarathon\b\s*/gi, '')
-            .replace(/\b2026\b/gi, '')
-            .trim();
+          const cleanTag = formatBannerTag(item);
 
           const originalIndex = idx % itemsToDisplay.length;
 
@@ -239,7 +236,7 @@ export const ContinuousVerticalBannerSlider = ({ banners = [] }) => {
                   {activeItem.title}
                 </h4>
                 <p className="text-xs text-slate-400 font-bold tracking-wider uppercase">
-                  CHINMAYA YUVA KENDRA, ADONI • Anti-Drug Movement 2026
+                  CHINMAYA YUVA KENDRA, ADONI • Anti-Drug Movement 2027
                 </p>
               </div>
 

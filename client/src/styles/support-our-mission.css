@@ -7,7 +7,7 @@
   overflow-x: hidden;
 }
 
-/* Modern Heading Class matching Reference Image */
+/* Spiritual Heading */
 .font-spiritual-heading {
   font-family: 'Outfit', 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif !important;
   letter-spacing: -0.01em;
@@ -62,7 +62,7 @@
   box-shadow: 0 12px 32px rgba(200, 155, 89, 0.12);
 }
 
-/* Seva Category Tiles matching Reference Screenshot */
+/* Seva Category Tiles */
 .seva-section-bg {
   background-color: #FAF5EA;
 }
@@ -120,7 +120,7 @@
   color: #4A5568;
 }
 
-/* Reference Image Pill Button */
+/* Seva Registration Pill Button */
 .btn-seva-register {
   font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif !important;
   background: linear-gradient(180deg, #D4A958 0%, #C39847 100%);

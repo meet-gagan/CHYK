@@ -60,6 +60,8 @@ const RegistrationEditModalContent = ({ registration, onClose, onUpdated }) => {
       if (res.data?.success) {
         if (onUpdated) onUpdated(res.data.data);
         onClose();
+      } else {
+        setError(res.data?.message || 'Failed to update registration');
       }
     } catch (err) {
       setError(err.response?.data?.message || 'Failed to update registration');

@@ -62,7 +62,7 @@ export const LoginPage = () => {
       } else {
         setError(res.message || 'Invalid mobile number or password.');
       }
-    } catch (err) {
+    } catch {
       setError('An unexpected error occurred during login. Please try again.');
     } finally {
       setSubmitting(false);

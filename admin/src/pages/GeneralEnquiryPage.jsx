@@ -9,12 +9,8 @@ import {
   Clock,
   Mail,
   Phone,
-  User,
-  Check,
   Search,
   Download,
-  Eye,
-  MessageCircle,
   X,
 } from 'lucide-react';
 
@@ -24,7 +20,6 @@ export const GeneralEnquiryPage = () => {
   const [feedback, setFeedback] = useState({ type: null, message: '' });
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState('ALL');
-  const [selectedEnquiry, setSelectedEnquiry] = useState(null);
 
   const fetchEnquiries = async () => {
     setLoading(true);
@@ -55,15 +50,12 @@ export const GeneralEnquiryPage = () => {
         setEnquiries((prev) =>
           prev.map((e) => (e._id === id ? { ...e, status: newStatus } : e))
         );
-        if (selectedEnquiry && selectedEnquiry._id === id) {
-          setSelectedEnquiry((prev) => ({ ...prev, status: newStatus }));
-        }
         setFeedback({
           type: 'success',
           message: `Enquiry status updated to ${newStatus}.`,
         });
       }
-    } catch (err) {
+    } catch {
       setFeedback({
         type: 'error',
         message: 'Failed to update enquiry status.',
@@ -82,34 +74,13 @@ export const GeneralEnquiryPage = () => {
           message: 'General enquiry deleted from database.',
         });
         setEnquiries((prev) => prev.filter((e) => e._id !== id));
-        if (selectedEnquiry && selectedEnquiry._id === id) {
-          setSelectedEnquiry(null);
-        }
       }
-    } catch (err) {
+    } catch {
       setFeedback({
         type: 'error',
         message: 'Failed to delete general enquiry.',
       });
     }
-  };
-
-  const handleExportCSV = () => {
-    if (filteredEnquiries.length === 0) return;
-    let csv = 'ID,Date,Name,Email,Mobile,What would you like to know more about?,Status\n';
-    filteredEnquiries.forEach((item) => {
-      const cleanGoal = (item.learningGoal || '').replace(/"/g, '""').replace(/\n/g, ' ');
-      csv += `"${item._id}","${new Date(item.createdAt).toLocaleString()}","${item.name || ''}","${item.email || ''}","${item.mobileNumber || ''}","${cleanGoal}","${item.status || 'NEW'}"\n`;
-    });
-    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.setAttribute('download', `General_Enquiries_${new Date().toISOString().slice(0, 10)}.csv`);
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    URL.revokeObjectURL(url);
   };
 
   const filteredEnquiries = useMemo(() => {
@@ -126,6 +97,32 @@ export const GeneralEnquiryPage = () => {
       return matchesSearch && matchesStatus;
     });
   }, [enquiries, searchTerm, statusFilter]);
+
+  const handleExportCSV = () => {
+    if (filteredEnquiries.length === 0) return;
+    const escapeCsv = (val) => `"${String(val ?? '').replace(/"/g, '""').replace(/[\r\n]+/g, ' ')}"`;
+    let csv = 'ID,Date,Name,Email,Mobile,What would you like to know more about?,Status\n';
+    filteredEnquiries.forEach((item) => {
+      csv += [
+        escapeCsv(item._id),
+        escapeCsv(new Date(item.createdAt).toLocaleString()),
+        escapeCsv(item.name || ''),
+        escapeCsv(item.email || ''),
+        escapeCsv(item.mobileNumber || ''),
+        escapeCsv(item.learningGoal || ''),
+        escapeCsv(item.status || 'NEW'),
+      ].join(',') + '\n';
+    });
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.setAttribute('download', `General_Enquiries_${new Date().toISOString().slice(0, 10)}.csv`);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+  };
 
   const getWhatsAppLink = (phone, name) => {
     if (!phone) return '#';
@@ -290,14 +287,16 @@ export const GeneralEnquiryPage = () => {
                   <a href={`tel:${item.mobileNumber}`} className="hover:text-white">
                     {item.mobileNumber}
                   </a>
-                  <a
-                    href={getWhatsAppLink(item.mobileNumber, item.name)}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="ml-2 px-2 py-0.5 rounded text-[10px] bg-emerald-500/20 text-emerald-400 font-bold hover:bg-emerald-500/30"
-                  >
-                    WhatsApp
-                  </a>
+                  {item.mobileNumber && (
+                    <a
+                      href={getWhatsAppLink(item.mobileNumber, item.name)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="ml-2 px-2 py-0.5 rounded text-[10px] bg-emerald-500/20 text-emerald-400 font-bold hover:bg-emerald-500/30"
+                    >
+                      WhatsApp
+                    </a>
+                  )}
                 </div>
               </div>
 

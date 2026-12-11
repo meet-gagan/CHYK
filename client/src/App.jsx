@@ -10,14 +10,13 @@ import { Footer } from './components/Footer';
 import { FloatingGeneralEnquiry } from './components/FloatingGeneralEnquiry';
 import { ProtectedRoute } from './components/auth/ProtectedRoute';
 
-// Public Website Pages
+// Public pages
 import { HomePage } from './pages/HomePage';
 import { AboutPage } from './pages/AboutPage';
 import { ChinmayaMissionAdoniPage } from './pages/ChinmayaMissionAdoniPage';
 import { ActivitiesPage } from './pages/ActivitiesPage';
 import { WhoAreWePage } from './pages/WhoAreWePage';
 import { LetsConnectPage } from './pages/LetsConnectPage';
-import { RegistrationPage } from './pages/RegistrationPage';
 import { ChinmayaSanjeevarayaTemplePage } from './pages/ChinmayaSanjeevarayaTemplePage';
 import { SriShanthaMamleshwaraSwamiTemplePage } from './pages/SriShanthaMamleshwaraSwamiTemplePage';
 import { MagaMasamPoojaluPage } from './pages/MagaMasamPoojaluPage';
@@ -28,15 +27,15 @@ import { ComingSoonPage } from './pages/ComingSoonPage';
 import { TermsPage } from './pages/TermsPage';
 import { PrivacyPolicyPage } from './pages/PrivacyPolicyPage';
 
-// Public Authentication Pages
+// Auth pages
 import { LoginPage } from './pages/LoginPage';
 import { SignupPage } from './pages/SignupPage';
 
-// User Account Pages (Protected)
+// Protected user pages
 import { ProfilePage } from './pages/ProfilePage';
 import { MyActivityPage } from './pages/MyActivityPage';
 
-// Admin Pages (Standalone Layout & Isolated Authentication)
+// Admin pages
 import { AdminLoginPage } from './pages/AdminLoginPage';
 import { AdminDashboardPage } from './pages/AdminDashboardPage';
 
@@ -52,7 +51,7 @@ function MarathonPortalRedirect({ path = '' }) {
     <div className="min-h-[50vh] flex flex-col items-center justify-center p-6 text-center">
       <div className="w-10 h-10 border-4 border-[var(--orange)] border-t-transparent rounded-full animate-spin mb-4" />
       <p className="text-sm font-bold text-[var(--text-primary)]">
-        Redirecting to Anti-Drug Marathon Run 2026 Portal...
+        Redirecting to Anti-Drug Marathon Run 2027 Portal...
       </p>
       <a
         href={`${MARATHON_PORTAL_URL}${path}`}
@@ -64,7 +63,6 @@ function MarathonPortalRedirect({ path = '' }) {
   );
 }
 
-// Public Layout containing Public Navbar, Footer and Persistent General Enquiry Floating Widget
 function PublicLayout() {
   return (
     <div className="min-h-screen flex flex-col justify-between selection:bg-[var(--orange)] selection:text-white w-full max-w-full overflow-x-hidden bg-white">
@@ -108,7 +106,6 @@ const ROUTE_TITLES = {
   '/terms': 'Terms & Conditions • Chinmaya Mission, Adoni',
 };
 
-// Scroll to top helper on route change, preserving anchor hash links and syncing document title
 function ScrollToTop() {
   const { pathname, hash } = useLocation();
 
@@ -119,16 +116,15 @@ function ScrollToTop() {
     }
 
     if (hash) {
-      setTimeout(() => {
+      const timer = setTimeout(() => {
         try {
           const el = document.querySelector(hash);
           if (el) {
             el.scrollIntoView({ behavior: 'smooth' });
-            return;
           }
-        } catch (_) {}
+        } catch {}
       }, 50);
-      return;
+      return () => clearTimeout(timer);
     }
     window.scrollTo({
       top: 0,
@@ -140,13 +136,11 @@ function ScrollToTop() {
   return null;
 }
 
-// Helper to redirect legacy temple URLs to /ssmt while preserving hash & query
 const SSMTRedirect = () => {
   const location = useLocation();
   return <Navigate to={`/ssmt${location.search}${location.hash}`} replace />;
 };
 
-// Helper to redirect legacy maga-masam-poojalu URL to /magha-masam-poojalu
 const MaghaMasamRedirect = () => {
   const location = useLocation();
   return <Navigate to={`/magha-masam-poojalu${location.search}${location.hash}`} replace />;

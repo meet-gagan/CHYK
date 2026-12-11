@@ -1,23 +1,20 @@
-import React, { useMemo } from 'react';
+import React from 'react';
 import '../styles/comingSoon.css';
 
-export function ComingSoonPage() {
-  // Generate random stars once
-  const stars = useMemo(() => {
-    return Array.from({ length: 46 }, (_, i) => ({
-      id: i,
-      left: `${(Math.random() * 100).toFixed(2)}%`,
-      top: `${(Math.random() * 48).toFixed(2)}%`,
-      opacity: (0.15 + Math.random() * 0.55).toFixed(2),
-      size: Math.random() > 0.85 ? 3 : 2,
-    }));
-  }, []);
+const STARS = Array.from({ length: 46 }, (_, i) => ({
+  id: i,
+  left: `${(Math.random() * 100).toFixed(2)}%`,
+  top: `${(Math.random() * 48).toFixed(2)}%`,
+  opacity: (0.15 + Math.random() * 0.55).toFixed(2),
+  size: Math.random() > 0.85 ? 3 : 2,
+}));
 
+export function ComingSoonPage() {
   return (
     <div className="coming-soon-root">
       <header className="dawn">
         <div className="stars" aria-hidden="true">
-          {stars.map((s) => (
+          {STARS.map((s) => (
             <span
               key={s.id}
               style={{

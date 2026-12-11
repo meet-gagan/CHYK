@@ -1,7 +1,6 @@
 /**
  * Milestones Data for Chinmaya Mission Journey
  * Chronological record of key events, temples, youth activities and cultural milestones.
- * NOTE: All "KM" references have been completely removed.
  */
 
 export const MILESTONES_DATA = [

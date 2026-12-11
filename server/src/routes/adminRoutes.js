@@ -31,13 +31,13 @@ import { requireAdmin } from '../middleware/adminMiddleware.js';
 
 const router = express.Router();
 
-// Strict RBAC: All admin routes require valid authentication and ADMIN role
+// All admin routes require authentication and ADMIN role
 router.use(protect, requireAdmin);
 
 // Dashboard & Overview
 router.get('/dashboard-stats', getDashboardStats);
 
-// User Management (Full Registered Users Table, Details, Role Update, Permanent Delete)
+// User Management
 router.get('/users', getAdminUsers);
 router.post('/users/bulk-delete', bulkDeleteAdminUsers);
 router.get('/users/:id', getAdminUserById);

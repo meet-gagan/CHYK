@@ -72,7 +72,7 @@ const communityServiceSchema = new mongoose.Schema(
     },
     isPublished: {
       type: Boolean,
-      default: true, // Published immediately per prompt requirement
+      default: true,
       index: true,
     },
   },

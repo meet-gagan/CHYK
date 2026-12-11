@@ -1,7 +1,6 @@
 import LegalDocument from '../models/LegalDocument.js';
 import { DEFAULT_LEGAL_DOCUMENTS } from '../utils/defaultLegalDocs.js';
 
-// Helper to sanitize key
 const getKey = (website, type) => `${website}_${type}`;
 
 /**

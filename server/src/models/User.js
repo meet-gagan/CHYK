@@ -41,21 +41,23 @@ const userSchema = new mongoose.Schema(
       type: String,
       enum: ['user', 'admin', 'USER', 'ADMIN'],
       default: 'user',
-      set: (v) => (v ? v.toLowerCase() : 'user'),
+      set: (v) => (typeof v === 'string' && v ? v.toLowerCase() : 'user'),
     },
   },
   { timestamps: true }
 );
 
-userSchema.pre('save', async function (next) {
-  if (!this.isModified('password')) return next();
+userSchema.pre('save', async function () {
+  if (!this.isModified('password')) return;
   const salt = await bcrypt.genSalt(10);
   this.password = await bcrypt.hash(this.password, salt);
-  next();
 });
 
 userSchema.methods.comparePassword = async function (enteredPassword) {
-  return await bcrypt.compare(enteredPassword, this.password);
+  if (!this.password || typeof enteredPassword !== 'string') {
+    return false;
+  }
+  return bcrypt.compare(enteredPassword, this.password);
 };
 
 export default mongoose.model('User', userSchema);

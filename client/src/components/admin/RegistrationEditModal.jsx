@@ -30,10 +30,14 @@ export const RegistrationEditModal = ({ registration, onClose, onUpdated }) => {
     setError(null);
 
     try {
+      const parsedAge =
+        form.age !== '' && form.age !== null && form.age !== undefined
+          ? parseInt(form.age, 10)
+          : null;
       const payload = {
         fullName: form.fullName.trim(),
         email: form.email.trim(),
-        age: form.age !== '' ? parseInt(form.age, 10) : null,
+        age: Number.isNaN(parsedAge) ? null : parsedAge,
         standard: form.standard ? form.standard.trim() : null,
         profession: form.profession ? form.profession.trim() : null,
         contactNumber: form.contactNumber.trim(),
@@ -46,6 +50,8 @@ export const RegistrationEditModal = ({ registration, onClose, onUpdated }) => {
       if (res.data?.success) {
         if (onUpdated) onUpdated(res.data.data);
         onClose();
+      } else {
+        setError(res.data?.message || 'Failed to update registration');
       }
     } catch (err) {
       setError(err.response?.data?.message || 'Failed to update registration');
@@ -73,6 +79,7 @@ export const RegistrationEditModal = ({ registration, onClose, onUpdated }) => {
             </div>
           </div>
           <button
+            type="button"
             onClick={onClose}
             className="p-2 rounded-full bg-[var(--bg-tertiary)] text-[var(--text-muted)] hover:text-red-500 transition-colors"
           >

@@ -13,17 +13,13 @@ export function MarathonSiteAccessGate({ children }) {
 
   const hostname = typeof window !== 'undefined' ? window.location.hostname.toLowerCase() : '';
 
-  //    - chyk.vercel.app (and vercel preview deployments)
-  //    - localhost / 127.0.0.1
+  // Keep Vercel deployments and local dev always accessible regardless of DB coming-soon toggle
   const isVercelLiveDomain =
     hostname.includes('chyk.vercel.app') ||
     hostname.includes('vercel.app') ||
-    hostname.includes('localhost') ||
-    hostname.includes('127.0.0.1');
+    hostname === 'localhost' ||
+    hostname === '127.0.0.1';
 
-  //    Directly controlled by DB marathonsitesettings:
-  //    true in DB = LIVE website
-  //    false in DB = COMING SOON mode
   const effectiveIsLive = isVercelLiveDomain ? true : Boolean(isLive);
 
   if (pathname.startsWith('/admin') || pathname.startsWith('/verify-pass') || pathname.startsWith('/pass/')) {
@@ -37,7 +33,6 @@ export function MarathonSiteAccessGate({ children }) {
 
   const isComingSoonRoute = COMING_SOON_PATHS.includes(pathname);
 
-  //    Block all public routes and display the Marathon Coming Soon page
   if (!effectiveIsLive) {
     if (isComingSoonRoute) {
       return (
@@ -47,16 +42,13 @@ export function MarathonSiteAccessGate({ children }) {
         </>
       );
     }
-    // Blocked: Any attempt to access public routes redirects to /coming-soon
     return <Navigate to="/coming-soon" replace />;
   }
 
-  //    Display everything EXCEPT the coming soon page (which redirects to /)
   if (effectiveIsLive && isComingSoonRoute) {
     return <Navigate to="/" replace />;
   }
 
-  // Normal live website rendering
   return (
     <>
       {children}
@@ -65,14 +57,10 @@ export function MarathonSiteAccessGate({ children }) {
   );
 }
 
-/**
- * Floating quick-toggle badge visible to administrators for testing and toggling live status.
- */
 function AdminStatusToggle({ isLive, onToggle }) {
   const hasAdmin = Boolean(getAdminToken());
   const [isUpdating, setIsUpdating] = React.useState(false);
 
-  // Only render if an admin session token is found
   if (!hasAdmin) return null;
 
   const handleToggle = async () => {
@@ -81,7 +69,7 @@ function AdminStatusToggle({ isLive, onToggle }) {
     try {
       await onToggle();
     } catch (err) {
-      alert('Failed to toggle mini-marathon status: ' + err.message);
+      alert('Failed to toggle mini-marathon status: ' + (err?.message || 'Unknown error'));
     } finally {
       setIsUpdating(false);
     }

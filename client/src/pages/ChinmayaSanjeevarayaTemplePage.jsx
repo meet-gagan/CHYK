@@ -1,12 +1,10 @@
 import React, { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
 import { webContentService, mediaService } from '../services/api';
 import { UnifiedBookingModal, MyBookingsModal } from '../components/TempleSevaSection';
 import {
   Flame,
   Heart,
   Sparkles,
-  ChevronRight,
   Sun,
   ArrowRight,
 } from 'lucide-react';
@@ -30,6 +28,27 @@ const PUJA_SERVICES = [
     frequency: 'Every Pournami',
     desc: 'A devotional ritual dedicated to Lord Sri Satyanarayana Swamy to seek blessings for peace, prosperity, happiness, and family well-being. It is traditionally observed on Pournami (the full moon day).',
     price: '₹150',
+  },
+];
+
+const DEFAULT_DEVOTIONAL_RITUALS = [
+  {
+    title: 'Daily Hanuman Chalisa',
+    badge: 'Every Day',
+    desc: 'Hanuman Chalisa is recited every day with devotion and prayer.',
+    image: '/assets/images/temple-seva-hanuman-chalisa.png',
+  },
+  {
+    title: 'Saturday Palaki Seva',
+    badge: 'Every Saturday',
+    desc: 'Palaki Seva is performed every Saturday with devotion to Lord Hanuman.',
+    image: '/assets/images/temple-seva-palaki.png',
+  },
+  {
+    title: 'Special Hanuman Chalisa – 11 Times',
+    badge: 'Last Saturday of Every Month',
+    desc: 'On the last Saturday of every month, Hanuman Chalisa is recited 11 times with devotion, seeking the blessings of Lord Hanuman.',
+    image: '/assets/images/temple-seva-11-chalisa.png',
   },
 ];
 
@@ -81,41 +100,20 @@ export const ChinmayaSanjeevarayaTemplePage = () => {
     }
   });
 
-  const defaultDevotionalRituals = [
-    {
-      title: 'Daily Hanuman Chalisa',
-      badge: 'Every Day',
-      desc: 'Hanuman Chalisa is recited every day with devotion and prayer.',
-      image: '/assets/images/temple-seva-hanuman-chalisa.png',
-    },
-    {
-      title: 'Saturday Palaki Seva',
-      badge: 'Every Saturday',
-      desc: 'Palaki Seva is performed every Saturday with devotion to Lord Hanuman.',
-      image: '/assets/images/temple-seva-palaki.png',
-    },
-    {
-      title: 'Special Hanuman Chalisa – 11 Times',
-      badge: 'Last Saturday of Every Month',
-      desc: 'On the last Saturday of every month, Hanuman Chalisa is recited 11 times with devotion, seeking the blessings of Lord Hanuman.',
-      image: '/assets/images/temple-seva-11-chalisa.png',
-    },
-  ];
-
-  const [ritualsList, setRitualsList] = useState(defaultDevotionalRituals);
+  const [ritualsList, setRitualsList] = useState(DEFAULT_DEVOTIONAL_RITUALS);
 
   useEffect(() => {
     document.title = 'Chinmaya Sanjeevaraya Temple | Chinmaya Mission';
     window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
 
-    // Fetch dynamic Hanuman Images media assets if configured or edited by Admin
+    // Load admin-configured Hanuman devotional assets if available
     mediaService
       .getPublicMedia({ category: 'Hanuman Images' })
       .then((res) => {
         if (res.data?.success && Array.isArray(res.data.data) && res.data.data.length > 0) {
           const items = res.data.data;
           setRitualsList(
-            defaultDevotionalRituals.map((r, idx) => {
+            DEFAULT_DEVOTIONAL_RITUALS.map((r, idx) => {
               const matched =
                 items.find(
                   (it) =>
@@ -210,6 +208,8 @@ export const ChinmayaSanjeevarayaTemplePage = () => {
                   src={f.temple_hero?.imageUrl || '/assets/images/chinmaya-sanjeevaraya-temple.png'}
                   alt={f.temple_hero?.deityName || 'Sri Chinnaya Sanjeevaraya Swamy Devasthanam'}
                   onError={(e) => {
+                    if (e.currentTarget.dataset.fallbackApplied) return;
+                    e.currentTarget.dataset.fallbackApplied = '1';
                     e.currentTarget.src = '/assets/images/activity-sanjeevaraya.png';
                   }}
                   className="w-full h-auto max-h-[460px] object-contain mx-auto my-auto block rounded-xl group-hover:scale-105 transition-transform duration-700 ease-out"

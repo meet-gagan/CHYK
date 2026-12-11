@@ -30,11 +30,12 @@ export const createFAQ = async (req, res) => {
       return res.status(400).json({ success: false, message: 'Question and answer are required' });
     }
 
+    const parsedOrder = Number(order);
     const faq = new FAQ({
       question,
       answer,
       category: category || 'General',
-      order: order ? Number(order) : 0,
+      order: order !== undefined && order !== '' && Number.isFinite(parsedOrder) ? parsedOrder : 0,
       active: true,
     });
 

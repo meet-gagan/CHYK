@@ -1,5 +1,7 @@
 import GeneralEnquiry from '../models/GeneralEnquiry.js';
 
+const escapeRegex = (str) => str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
 // @desc    Submit a new General Enquiry from homepage pop-up
 // @route   POST /api/general-enquiry
 // @access  Public
@@ -77,7 +79,7 @@ export const getGeneralEnquiriesAdmin = async (req, res) => {
     }
 
     if (search && search.trim()) {
-      const s = search.trim();
+      const s = escapeRegex(search.trim());
       const regex = new RegExp(s, 'i');
       query.$or = [
         { name: regex },
@@ -116,7 +118,7 @@ export const updateGeneralEnquiryStatus = async (req, res) => {
     const updateData = {};
 
     if (status) {
-      const upper = status.toUpperCase();
+      const upper = String(status).toUpperCase();
       if (!validStatuses.includes(upper)) {
         return res.status(400).json({ success: false, message: 'Invalid status' });
       }
@@ -133,7 +135,7 @@ export const updateGeneralEnquiryStatus = async (req, res) => {
     });
 
     if (!updated) {
-      return res.status(400).json({ success: false, message: 'Enquiry not found' });
+      return res.status(404).json({ success: false, message: 'Enquiry not found' });
     }
 
     res.json({

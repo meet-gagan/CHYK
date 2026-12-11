@@ -1,8 +1,8 @@
-// In-memory sliding window rate limiter middleware for production stability
+// In-memory per-IP rate limiter
 const ipRequestMap = new Map();
 
 // Cleanup expired IP entries every 10 minutes to prevent memory leak
-setInterval(() => {
+const cleanupTimer = setInterval(() => {
   const now = Date.now();
   for (const [ip, data] of ipRequestMap.entries()) {
     if (now > data.resetTime) {
@@ -10,14 +10,15 @@ setInterval(() => {
     }
   }
 }, 10 * 60 * 1000);
+cleanupTimer.unref?.();
 
 /**
  * Custom Rate Limiter Middleware
  * @param {Object} options - { windowMs, maxRequests, message }
  */
 export const createRateLimiter = (options = {}) => {
-  const windowMs = options.windowMs || 15 * 60 * 1000; // 15 minutes default
-  const maxRequests = options.maxRequests || 100;       // Max requests per window
+  const windowMs = options.windowMs || 15 * 60 * 1000;
+  const maxRequests = options.maxRequests || 100;
   const message = options.message || 'Too many requests from this IP, please try again later.';
   return (req, res, next) => {
     const forwarded = req.headers['x-forwarded-for'];
@@ -63,27 +64,26 @@ export const createRateLimiter = (options = {}) => {
   };
 };
 
-// Specialized limiters for production
 export const loginLimiter = createRateLimiter({
-  windowMs: 15 * 60 * 1000, // 15 mins
-  maxRequests: 50,           // Max 50 login attempts per 15 min
+  windowMs: 15 * 60 * 1000,
+  maxRequests: 50,
   message: 'Too many login attempts. Please try again after 15 minutes.',
 });
 
 export const registrationLimiter = createRateLimiter({
-  windowMs: 5 * 60 * 1000,  // 5 mins
-  maxRequests: 15,           // Max 15 registrations per IP per 5 min
+  windowMs: 5 * 60 * 1000,
+  maxRequests: 15,
   message: 'Registration rate limit reached. Please wait a few minutes before submitting again.',
 });
 
 export const formSubmissionLimiter = createRateLimiter({
-  windowMs: 15 * 60 * 1000, // 15 mins
-  maxRequests: 30,          // Max 30 form submissions per IP per 15 min
+  windowMs: 15 * 60 * 1000,
+  maxRequests: 30,
   message: 'Form submission limit reached. Please wait a few minutes before submitting again.',
 });
 
 export const apiGeneralLimiter = createRateLimiter({
-  windowMs: 1 * 60 * 1000,  // 1 min
-  maxRequests: 300,         // Max 300 requests per minute per IP
+  windowMs: 1 * 60 * 1000,
+  maxRequests: 300,
   message: 'Too many requests. Please slow down.',
 });

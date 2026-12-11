@@ -23,7 +23,6 @@ const registrationCounterSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
-// Compound unique index ensures one counter per year+type combination
 registrationCounterSchema.index({ year: 1, type: 1 }, { unique: true });
 
 export default mongoose.model('RegistrationCounter', registrationCounterSchema);

@@ -4,17 +4,9 @@ import {
   ArrowLeft,
   ShieldCheck,
   Lock,
-  Building,
-  Scale,
-  Database,
-  FileCheck2,
-  Share2,
   Clock,
   Printer,
   Search,
-  CheckCircle2,
-  MapPin,
-  Mail,
   HelpCircle,
 } from 'lucide-react';
 import { legalService } from '../services/api';
@@ -81,12 +73,11 @@ export const PrivacyPolicyPage = () => {
     try {
       const cached = localStorage.getItem('cached_legal_chinmaya_privacy');
       return cached ? JSON.parse(cached) : DEFAULT_CHINMAYA_PRIVACY;
-    } catch (_) {
+    } catch {
       return DEFAULT_CHINMAYA_PRIVACY;
     }
   });
 
-  const [loading, setLoading] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
 
   useEffect(() => {
@@ -95,7 +86,6 @@ export const PrivacyPolicyPage = () => {
 
     const loadDoc = async () => {
       try {
-        setLoading(true);
         const res = await legalService.getLegalDoc('chinmaya', 'privacy');
         if (res.data?.success && res.data?.data) {
           const fresh = {
@@ -109,12 +99,10 @@ export const PrivacyPolicyPage = () => {
           setDoc(fresh);
           try {
             localStorage.setItem('cached_legal_chinmaya_privacy', JSON.stringify(fresh));
-          } catch (_) {}
+          } catch {}
         }
       } catch (err) {
         console.warn('Using cached / default Chinmaya privacy:', err.message);
-      } finally {
-        setLoading(false);
       }
     };
 

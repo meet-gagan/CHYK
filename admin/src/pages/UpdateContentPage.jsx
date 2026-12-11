@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useCallback, useState, useEffect, useMemo, useRef } from 'react';
 import { adminWebContentService } from '../services/adminApi';
 import { ScrollingAnnouncementEditor } from '../components/ScrollingAnnouncementEditor';
 import {
@@ -22,21 +22,28 @@ import {
 } from 'lucide-react';
 
 export const UpdateContentPage = () => {
+  const isLocalhost = typeof window !== 'undefined' && (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1');
+  const mainSiteUrl = isLocalhost
+    ? 'http://localhost:5176'
+    : (import.meta.env.VITE_MAIN_SITE_URL || 'https://chinmayamissionadoni.org');
+  const marathonSiteUrl = isLocalhost
+    ? 'http://localhost:5175'
+    : (import.meta.env.VITE_MARATHON_URL || 'https://marathon.chinmayamissionadoni.org');
   const [selectedWebsite, setSelectedWebsite] = useState('');
   const [websites] = useState([
     {
       id: 'chinmaya',
       name: 'Chinmaya Mission Website',
-      port: 5176,
-      url: 'http://localhost:5176',
+      badge: isLocalhost ? 'PORT 5176' : 'chinmayamissionadoni.org',
+      url: mainSiteUrl,
       description: 'Main spiritual, cultural, and community website for Chinmaya Mission & CHYK, Adoni.',
     },
     {
       id: 'marathon',
       name: 'Marathon Website',
-      port: 5175,
-      url: 'http://localhost:5175',
-      description: 'Official registration portal for Anti-Drug Movement Marathon Run 2026, passes & reflections.',
+      badge: isLocalhost ? 'PORT 5175' : 'marathon.chinmayamissionadoni.org',
+      url: marathonSiteUrl,
+      description: 'Official registration portal for Anti-Drug Movement Marathon Run 2027, passes & reflections.',
     },
   ]);
 
@@ -60,18 +67,23 @@ export const UpdateContentPage = () => {
   });
 
   const [expandedSections, setExpandedSections] = useState({});
+  const messageTimerRef = useRef(null);
 
   useEffect(() => {
-    if (!selectedWebsite) {
-      setPages([]);
-      setSelectedPageId(null);
-      setActivePage(null);
-      return;
-    }
-    fetchWebsitePages(selectedWebsite);
-  }, [selectedWebsite]);
+    return () => {
+      if (messageTimerRef.current) clearTimeout(messageTimerRef.current);
+    };
+  }, []);
 
-  const fetchWebsitePages = async (websiteId, preserveSelectedId = null) => {
+  const showMessage = useCallback((type, text) => {
+    setStatusMessage({ type, text });
+    if (messageTimerRef.current) clearTimeout(messageTimerRef.current);
+    messageTimerRef.current = setTimeout(() => {
+      setStatusMessage({ type: null, text: '' });
+    }, 6000);
+  }, []);
+
+  const fetchWebsitePages = useCallback(async (websiteId, preserveSelectedId = null) => {
     setLoadingPages(true);
     try {
       const res = await adminWebContentService.getPages(websiteId);
@@ -80,8 +92,10 @@ export const UpdateContentPage = () => {
         setPages(fetchedPages);
 
         if (fetchedPages.length > 0) {
-          const targetId = preserveSelectedId || (fetchedPages.some((p) => p._id === selectedPageId) ? selectedPageId : fetchedPages[0]._id);
-          setSelectedPageId(targetId);
+          setSelectedPageId((prevId) => {
+            if (preserveSelectedId) return preserveSelectedId;
+            return fetchedPages.some((p) => p._id === prevId) ? prevId : fetchedPages[0]._id;
+          });
         } else {
           setSelectedPageId(null);
           setActivePage(null);
@@ -93,25 +107,15 @@ export const UpdateContentPage = () => {
     } finally {
       setLoadingPages(false);
     }
-  };
+  }, [showMessage]);
 
-  useEffect(() => {
-    if (!selectedPageId) {
-      setActivePage(null);
-      setInitialPageData(null);
-      return;
-    }
-    fetchPageDetail(selectedPageId);
-  }, [selectedPageId]);
-
-  const fetchPageDetail = async (pageId) => {
+  const fetchPageDetail = useCallback(async (pageId) => {
     setLoadingPageDetail(true);
     try {
       const res = await adminWebContentService.getPageById(pageId);
       if (res.data?.success && res.data.data) {
         const page = res.data.data;
 
-        // Ensure Chinmaya Home Page has the scrolling_announcement section
         if (page.website === 'chinmaya' && (page.pageSlug === 'home' || page.route === '/')) {
           const hasAnnouncement = (page.sections || []).some(
             (s) => s.sectionId === 'scrolling_announcement'
@@ -157,7 +161,6 @@ export const UpdateContentPage = () => {
           }
         }
 
-        // Ensure Chinmaya Let's Connect Page has Card 2 and Card 3 sections
         if (page.website === 'chinmaya' && page.pageSlug === 'lets-connect') {
           const existingSectionIds = new Set((page.sections || []).map((s) => s.sectionId));
           const newSections = [];
@@ -199,7 +202,6 @@ export const UpdateContentPage = () => {
             page.sections = [...(page.sections || []), ...newSections];
           }
 
-          // Ensure Card 1 has editable cardTitle
           const contactInfoSec = (page.sections || []).find((s) => s.sectionId === 'contact_info');
           if (contactInfoSec) {
             contactInfoSec.name = 'Organization Details (Card 1) & Location';
@@ -215,7 +217,6 @@ export const UpdateContentPage = () => {
             }
           }
 
-          // Ensure all 3 cards (contact_info, contact_card_2, contact_card_3) have the 'Name' field directly above Phone Number
           const cardConfigs = [
             { id: 'contact_info', defaultName: 'Chinmaya Mission Incharge' },
             { id: 'contact_card_2', defaultName: 'Temple Incharge' },
@@ -260,9 +261,27 @@ export const UpdateContentPage = () => {
     } finally {
       setLoadingPageDetail(false);
     }
-  };
+  }, [showMessage]);
 
-  // Toggle section isEnabled status (used by announcement toggle)
+  useEffect(() => {
+    if (!selectedWebsite) {
+      setPages([]);
+      setSelectedPageId(null);
+      setActivePage(null);
+      return;
+    }
+    fetchWebsitePages(selectedWebsite);
+  }, [selectedWebsite, fetchWebsitePages]);
+
+  useEffect(() => {
+    if (!selectedPageId) {
+      setActivePage(null);
+      setInitialPageData(null);
+      return;
+    }
+    fetchPageDetail(selectedPageId);
+  }, [selectedPageId, fetchPageDetail]);
+
   const handleToggleSectionEnabled = (sectionIndex) => {
     setActivePage((prev) => {
       if (!prev) return prev;
@@ -276,7 +295,6 @@ export const UpdateContentPage = () => {
     });
   };
 
-  // Reset announcement section to initial state
   const handleResetAnnouncementSection = (sectionIndex) => {
     if (!initialPageData) return;
     try {
@@ -298,13 +316,6 @@ export const UpdateContentPage = () => {
     } catch (err) {
       console.error('Failed to reset announcement section:', err);
     }
-  };
-
-  const showMessage = (type, text) => {
-    setStatusMessage({ type, text });
-    setTimeout(() => {
-      setStatusMessage({ type: null, text: '' });
-    }, 6000);
   };
 
   const hasUnsavedChanges = useMemo(() => {
@@ -391,11 +402,7 @@ export const UpdateContentPage = () => {
       items[itemIndex] = items[targetIndex];
       items[targetIndex] = temp;
 
-      items.forEach((it, idx) => {
-        it.order = idx + 1;
-      });
-
-      sec.items = items;
+      sec.items = items.map((it, idx) => ({ ...it, order: idx + 1 }));
       sections[sectionIndex] = sec;
       updated.sections = sections;
       return updated;
@@ -474,7 +481,7 @@ export const UpdateContentPage = () => {
           localStorage.removeItem(`cached_cms_${saved.website}_${saved.pageSlug}`);
           localStorage.setItem('cms_last_updated', Date.now().toString());
           window.dispatchEvent(new Event('cms_updated'));
-        } catch (_) {}
+        } catch {}
         showMessage('success', `Content for '${saved.pageTitle}' updated and published successfully!`);
         fetchWebsitePages(selectedWebsite, saved._id);
       }
@@ -654,7 +661,7 @@ export const UpdateContentPage = () => {
               >
                 <div className="space-y-3">
                   <span className="px-3 py-1 rounded-full bg-cyan-500/15 text-cyan-400 text-xs font-black uppercase">
-                    PORT {w.port}
+                    {w.badge}
                   </span>
                   <h4 className="text-lg font-black font-heading text-white">{w.name}</h4>
                   <p className="text-xs text-slate-400 font-medium">{w.description}</p>
@@ -772,7 +779,12 @@ export const UpdateContentPage = () => {
             </div>
 
             <div className="lg:col-span-8 space-y-6">
-              {!activePage ? (
+              {loadingPageDetail ? (
+                <div className="p-16 rounded-3xl bg-[#1C2541] text-center space-y-3">
+                  <div className="w-8 h-8 border-2 border-cyan-400 border-t-transparent rounded-full animate-spin mx-auto" />
+                  <p className="text-xs font-bold text-slate-400">Loading page content...</p>
+                </div>
+              ) : !activePage ? (
                 <div className="p-16 rounded-3xl bg-[#1C2541] text-center text-xs font-bold text-slate-400">
                   Select a page from the list to begin editing.
                 </div>
@@ -923,10 +935,13 @@ export const UpdateContentPage = () => {
                                                 />
                                                 <label className="px-3 py-2 rounded-xl bg-cyan-500/20 text-cyan-400 border border-cyan-500/30 text-xs font-bold flex items-center gap-1 cursor-pointer">
                                                   <Upload className="w-3.5 h-3.5" />
-                                                  <span>Upload</span>
+                                                  <span>
+                                                    {uploadingFieldKey === `${sIdx}-${field.key}` ? 'Uploading...' : 'Upload'}
+                                                  </span>
                                                   <input
                                                     type="file"
                                                     accept="image/*"
+                                                    disabled={uploadingFieldKey === `${sIdx}-${field.key}`}
                                                     onChange={(e) => handleImageUpload(e, sIdx, field.key)}
                                                     className="hidden"
                                                   />
@@ -1040,7 +1055,7 @@ export const UpdateContentPage = () => {
                 value={newPageForm.pageTitle}
                 onChange={(e) => {
                   const t = e.target.value;
-                  const slug = t.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+                  const slug = t.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
                   setNewPageForm({ pageTitle: t, pageSlug: slug, route: `/${slug}` });
                 }}
                 className="w-full p-2.5 rounded-xl bg-[#0B132B] border border-white/10 text-xs text-white"

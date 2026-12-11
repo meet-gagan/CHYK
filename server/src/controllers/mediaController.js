@@ -8,6 +8,8 @@ import WebContent from '../models/WebContent.js';
 import { uploadToR2, deleteFromR2 } from '../config/r2.js';
 import { seedInitialData } from '../utils/seedData.js';
 
+const escapeRegex = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
 // @desc    Get paginated media items with search & filtering
 // @route   GET /api/media
 // @access  Private/Admin
@@ -101,7 +103,7 @@ export const getMediaList = async (req, res) => {
     }
 
     if (search && search.trim()) {
-      const searchRegex = new RegExp(search.trim(), 'i');
+      const searchRegex = new RegExp(escapeRegex(search.trim()), 'i');
       andClauses.push({
         $or: [
           { fileName: searchRegex },
@@ -120,8 +122,8 @@ export const getMediaList = async (req, res) => {
     const sortOrder = order === 'asc' ? 1 : -1;
     const sortObj = { [sortBy]: sortOrder };
 
-    const pageNum = parseInt(page, 10) || 1;
-    const limitNum = parseInt(limit, 10) || 24;
+    const pageNum = Math.max(1, parseInt(page, 10) || 1);
+    const limitNum = Math.max(1, parseInt(limit, 10) || 24);
     const skip = (pageNum - 1) * limitNum;
 
     const [items, total] = await Promise.all([
@@ -181,7 +183,7 @@ export const uploadMedia = async (req, res) => {
       caption = '',
       altText = 'Media Asset',
       category = 'Other',
-      website = 'chinmaya',
+      website,
       page = 'General',
       section = 'General',
       tags = '',
@@ -190,7 +192,7 @@ export const uploadMedia = async (req, res) => {
       width = 0,
       height = 0,
       imageUrl = '',
-    } = req.body;
+    } = req.body || {};
 
     if (!req.file && !imageUrl) {
       return res.status(400).json({
@@ -228,13 +230,18 @@ export const uploadMedia = async (req, res) => {
 
     const cleanFileName = originalName.replace(/[^a-zA-Z0-9_.-]/g, '_');
 
+    const resolvedWebsite =
+      website && ['chinmaya', 'marathon'].includes(website.toLowerCase())
+        ? website.toLowerCase()
+        : (category.toLowerCase().includes('marathon') ? 'marathon' : 'chinmaya');
+
     const media = new Media({
       fileName: cleanFileName,
       originalFileName: originalName,
       title: title.trim() || cleanFileName,
       description: description.trim(),
       caption: caption.trim(),
-      altText: altText.trim() || 'Anti-Drug Movement Marathon 2026 Asset',
+      altText: altText.trim() || 'Anti-Drug Movement Marathon 2027 Asset',
       url: finalUrl,
       thumbnailUrl: finalUrl,
       publicId: publicId,
@@ -243,7 +250,7 @@ export const uploadMedia = async (req, res) => {
       width: Number(width) || 0,
       height: Number(height) || 0,
       category,
-      website: website || (category.toLowerCase().includes('marathon') ? 'marathon' : 'chinmaya'),
+      website: resolvedWebsite,
       page,
       section,
       tags: parsedTags,
@@ -274,7 +281,7 @@ export const uploadMedia = async (req, res) => {
   }
 };
 
-// Helper function to sync media URL & title changes across all CMS collections
+// Sync media URL and title changes across CMS collections
 export const syncMediaImageToCollections = async (mediaItem, oldUrl) => {
   try {
     if (!mediaItem || !mediaItem.url) return;
@@ -311,7 +318,7 @@ export const syncMediaImageToCollections = async (mediaItem, oldUrl) => {
       }
     }
 
-    // 1b. Sync Horizontal Banner (Hero)
+    // Sync Horizontal Banner (Hero)
     if (
       mediaItem.section === 'Hero Banner' ||
       (mediaItem.category === 'Banner' && (mediaItem.title || '').toLowerCase().includes('hero'))
@@ -443,12 +450,7 @@ export const syncMediaImageToCollections = async (mediaItem, oldUrl) => {
         mediaTitleLower.includes('rudra');
 
       chinmayaHome.sections.forEach((sec) => {
-        if (
-          (isUpcoming && sec.sectionId === 'upcoming_events') ||
-          (isOngoing && sec.sectionId === 'ongoing_events') ||
-          sec.sectionId === 'upcoming_events' ||
-          sec.sectionId === 'ongoing_events'
-        ) {
+        if (sec.sectionId === 'upcoming_events' || sec.sectionId === 'ongoing_events') {
           if (Array.isArray(sec.items)) {
             let matched = false;
             sec.items.forEach((item) => {
@@ -690,22 +692,15 @@ export const deleteMedia = async (req, res) => {
     const mediaPublicId = media.publicId;
 
     if (mediaUrl || mediaPublicId || mediaTitle) {
-      const actFilter = [];
-      if (mediaPublicId) actFilter.push({ publicId: mediaPublicId });
-      if (mediaUrl) actFilter.push({ imageUrl: mediaUrl });
-      if (mediaTitle) actFilter.push({ title: mediaTitle });
-      if (actFilter.length > 0) {
-        await Activity.deleteMany({ $or: actFilter });
-      }
-    }
-
-    if (mediaUrl || mediaPublicId || mediaTitle) {
-      const banFilter = [];
-      if (mediaPublicId) banFilter.push({ publicId: mediaPublicId });
-      if (mediaUrl) banFilter.push({ imageUrl: mediaUrl });
-      if (mediaTitle) banFilter.push({ title: mediaTitle });
-      if (banFilter.length > 0) {
-        await Banner.deleteMany({ $or: banFilter });
+      const refFilter = [];
+      if (mediaPublicId) refFilter.push({ publicId: mediaPublicId });
+      if (mediaUrl) refFilter.push({ imageUrl: mediaUrl });
+      if (mediaTitle) refFilter.push({ title: mediaTitle });
+      if (refFilter.length > 0) {
+        await Promise.all([
+          Activity.deleteMany({ $or: refFilter }),
+          Banner.deleteMany({ $or: refFilter }),
+        ]);
       }
     }
 
@@ -840,7 +835,7 @@ export const getMediaCategories = async (req, res) => {
       'General',
     ];
     const pages = ['Chinmaya Mission', 'Home', 'About', 'Activities', 'Let\'s Connect', 'General'];
-    
+
     res.json({
       success: true,
       data: { categories, pages },

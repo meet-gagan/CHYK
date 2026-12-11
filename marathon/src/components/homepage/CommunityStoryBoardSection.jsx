@@ -5,7 +5,6 @@ import {
   ArrowRight,
   Sparkles,
   Lock,
-  HeartHandshake,
 } from 'lucide-react';
 import { thoughtService } from '../../services/api';
 
@@ -80,7 +79,6 @@ export const CommunityStoryBoardSection = ({ content }) => {
   const isDisabled = content?._isEnabled === false;
 
   const [thoughts, setThoughts] = useState(FALLBACK_THOUGHTS);
-  const [loading, setLoading] = useState(false);
 
   const title = content?.title || 'Voices of Strength: Your Thoughts & Stories';
   const subtitle = content?.subtitle || 'Read real thoughts, pledges, and words of encouragement shared by runners, students, and citizens across Adoni standing united against addiction.';
@@ -90,15 +88,12 @@ export const CommunityStoryBoardSection = ({ content }) => {
     let isMounted = true;
     const fetchThoughts = async () => {
       try {
-        setLoading(true);
         const res = await thoughtService.getApprovedThoughts({ limit: 4 });
         if (isMounted && res.data?.data && res.data.data.length > 0) {
           setThoughts(res.data.data.slice(0, 4));
         }
-      } catch (err) {
-        // Graceful fallback to default curated community thoughts
-      } finally {
-        if (isMounted) setLoading(false);
+      } catch {
+        // Fallback to default curated community thoughts
       }
     };
 

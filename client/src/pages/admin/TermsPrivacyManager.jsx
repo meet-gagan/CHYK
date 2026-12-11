@@ -21,12 +21,9 @@ import {
 import { legalService } from '../../services/api';
 
 export const TermsPrivacyManager = () => {
-  // Website selector: 'chinmaya' | 'marathon'
   const [selectedWebsite, setSelectedWebsite] = useState('chinmaya');
-  // Document selector: 'terms' | 'privacy'
   const [selectedDocType, setSelectedDocType] = useState('terms');
 
-  // Document state
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState({ type: '', text: '' });
@@ -38,33 +35,49 @@ export const TermsPrivacyManager = () => {
     sections: [],
   });
 
-  // Fetch document when selectedWebsite or selectedDocType changes
   useEffect(() => {
-    fetchDocument(selectedWebsite, selectedDocType);
+    let active = true;
+    legalService
+      .getLegalDoc(selectedWebsite, selectedDocType)
+      .then((res) => {
+        if (active && res.data?.success && res.data?.data) {
+          setDocData({
+            title: res.data.data.title || '',
+            subtitle: res.data.data.subtitle || '',
+            lastUpdated: res.data.data.lastUpdated || 'January 2027',
+            sections: Array.isArray(res.data.data.sections) ? res.data.data.sections : [],
+          });
+        }
+      })
+      .catch((err) => {
+        console.error('Failed to load legal document:', err);
+        if (active) {
+          setMessage({
+            type: 'error',
+            text: err.response?.data?.message || 'Failed to load document from server.',
+          });
+        }
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
   }, [selectedWebsite, selectedDocType]);
 
-  const fetchDocument = async (website, type) => {
+  const handleSelectWebsite = (website) => {
+    if (website === selectedWebsite) return;
     setLoading(true);
     setMessage({ type: '', text: '' });
-    try {
-      const res = await legalService.getLegalDoc(website, type);
-      if (res.data?.success && res.data?.data) {
-        setDocData({
-          title: res.data.data.title || '',
-          subtitle: res.data.data.subtitle || '',
-          lastUpdated: res.data.data.lastUpdated || 'January 2027',
-          sections: Array.isArray(res.data.data.sections) ? res.data.data.sections : [],
-        });
-      }
-    } catch (err) {
-      console.error('Failed to load legal document:', err);
-      setMessage({
-        type: 'error',
-        text: err.response?.data?.message || 'Failed to load document from server.',
-      });
-    } finally {
-      setLoading(false);
-    }
+    setSelectedWebsite(website);
+  };
+
+  const handleSelectDocType = (docType) => {
+    if (docType === selectedDocType) return;
+    setLoading(true);
+    setMessage({ type: '', text: '' });
+    setSelectedDocType(docType);
   };
 
   const handleSave = async (e) => {
@@ -195,8 +208,11 @@ export const TermsPrivacyManager = () => {
     if (selectedWebsite === 'chinmaya') {
       return `${window.location.origin}${path}`;
     }
-    // Marathon port is 5175 in dev, or marathon website url
-    return `http://localhost:5175${path}`;
+    const isLocalhost = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
+    const marathonBaseUrl = isLocalhost
+      ? 'http://localhost:5175'
+      : (import.meta.env.VITE_MARATHON_URL || 'https://marathon.chinmayamissionadoni.org');
+    return `${marathonBaseUrl.replace(/\/+$/, '')}${path}`;
   };
 
   return (
@@ -271,7 +287,7 @@ export const TermsPrivacyManager = () => {
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <button
             type="button"
-            onClick={() => setSelectedWebsite('chinmaya')}
+            onClick={() => handleSelectWebsite('chinmaya')}
             className={`p-5 rounded-3xl border text-left transition-all relative overflow-hidden flex items-start gap-4 cursor-pointer ${
               selectedWebsite === 'chinmaya'
                 ? 'bg-gradient-to-br from-blue-500/10 to-indigo-500/10 border-blue-500 shadow-xl shadow-blue-500/10'
@@ -306,7 +322,7 @@ export const TermsPrivacyManager = () => {
 
           <button
             type="button"
-            onClick={() => setSelectedWebsite('marathon')}
+            onClick={() => handleSelectWebsite('marathon')}
             className={`p-5 rounded-3xl border text-left transition-all relative overflow-hidden flex items-start gap-4 cursor-pointer ${
               selectedWebsite === 'marathon'
                 ? 'bg-gradient-to-br from-orange-500/10 to-amber-500/10 border-orange-500 shadow-xl shadow-orange-500/10'
@@ -348,7 +364,7 @@ export const TermsPrivacyManager = () => {
         <div className="flex flex-wrap gap-2.5 p-2 rounded-2xl bg-[var(--bg-tertiary)] border border-[var(--border-color)]">
           <button
             type="button"
-            onClick={() => setSelectedDocType('terms')}
+            onClick={() => handleSelectDocType('terms')}
             className={`flex-1 min-w-[200px] flex items-center justify-center gap-2 py-3 px-4 rounded-xl font-black text-xs uppercase tracking-wider transition-all cursor-pointer ${
               selectedDocType === 'terms'
                 ? 'bg-cyan-500 text-white shadow-lg shadow-cyan-500/25'
@@ -361,7 +377,7 @@ export const TermsPrivacyManager = () => {
 
           <button
             type="button"
-            onClick={() => setSelectedDocType('privacy')}
+            onClick={() => handleSelectDocType('privacy')}
             className={`flex-1 min-w-[200px] flex items-center justify-center gap-2 py-3 px-4 rounded-xl font-black text-xs uppercase tracking-wider transition-all cursor-pointer ${
               selectedDocType === 'privacy'
                 ? 'bg-cyan-500 text-white shadow-lg shadow-cyan-500/25'

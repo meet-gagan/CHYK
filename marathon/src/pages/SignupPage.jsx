@@ -125,20 +125,18 @@ export const SignupPage = () => {
       });
 
       if (res.success) {
-        // Trigger celebratory confetti burst
         confetti({
           particleCount: 90,
           spread: 70,
           origin: { y: 0.6 },
         });
 
-        // Safe internal redirect
         const safeRedirect = redirectUrl.startsWith('/') && !redirectUrl.startsWith('//') ? redirectUrl : '/my-activity';
         navigate(safeRedirect, { replace: true });
       } else {
         setServerError(res.message || 'Failed to create account. Please try again.');
       }
-    } catch (err) {
+    } catch {
       setServerError('An unexpected error occurred. Please try again.');
     } finally {
       setSubmitting(false);

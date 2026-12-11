@@ -1,12 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import {
-  Shield,
   User,
-  Phone,
-  Mail,
-  Briefcase,
-  Calendar,
-  Lock,
   CheckCircle,
   AlertTriangle,
   RefreshCw,
@@ -21,7 +15,6 @@ import { useAdminAuth } from '../context/AdminAuthContext';
 export const AdminProfilePage = () => {
   const { adminUser, updateProfile: updateContextProfile } = useAdminAuth();
 
-  // Profile Form State
   const [profile, setProfile] = useState(null);
   const [loadingProfile, setLoadingProfile] = useState(true);
   const [savingProfile, setSavingProfile] = useState(false);
@@ -34,7 +27,6 @@ export const AdminProfilePage = () => {
   });
   const [profileFeedback, setProfileFeedback] = useState({ type: null, message: '' });
 
-  // Password Change Form State
   const [pwdForm, setPwdForm] = useState({
     currentPassword: '',
     newPassword: '',
@@ -58,7 +50,7 @@ export const AdminProfilePage = () => {
           email: data.email || '',
           phone: data.phone || '',
           profession: data.profession || '',
-          age: data.age || '',
+          age: data.age ?? '',
         });
       }
     } catch (err) {
@@ -82,16 +74,17 @@ export const AdminProfilePage = () => {
     setProfileFeedback({ type: null, message: '' });
 
     try {
-      const res = await adminAuthService.updateProfile(profileForm);
-      if (res.data?.success) {
-        const updated = res.data.data;
-        setProfile(updated);
-        if (updateContextProfile) {
-          updateContextProfile(profileForm);
-        }
+      const result = await updateContextProfile(profileForm);
+      if (result?.success) {
+        setProfile(result.user);
         setProfileFeedback({
           type: 'success',
           message: 'Admin profile details updated successfully!',
+        });
+      } else {
+        setProfileFeedback({
+          type: 'error',
+          message: result?.message || 'Failed to update admin profile.',
         });
       }
     } catch (err) {
@@ -139,6 +132,11 @@ export const AdminProfilePage = () => {
           newPassword: '',
           confirmNewPassword: '',
         });
+      } else {
+        setPwdFeedback({
+          type: 'error',
+          message: res.data?.message || 'Failed to change password. Please verify current password.',
+        });
       }
     } catch (err) {
       setPwdFeedback({
@@ -149,6 +147,8 @@ export const AdminProfilePage = () => {
       setSavingPwd(false);
     }
   };
+
+  const displayProfile = profile || adminUser;
 
   return (
     <div className="space-y-8 max-w-4xl mx-auto animate-in fade-in">
@@ -177,22 +177,23 @@ export const AdminProfilePage = () => {
 
       <div className="p-6 rounded-3xl bg-gradient-to-r from-[#1C2541] to-[#243054] border border-[#00B4D8]/30 shadow-2xl flex flex-col sm:flex-row items-center gap-6">
         <div className="w-20 h-20 rounded-3xl bg-gradient-to-tr from-[#00B4D8] to-blue-600 text-white flex items-center justify-center font-black text-2xl shadow-xl shadow-[#00B4D8]/30 shrink-0">
-          {profile?.fullName ? profile.fullName.charAt(0).toUpperCase() : 'A'}
+          {displayProfile?.fullName ? displayProfile.fullName.charAt(0).toUpperCase() : 'A'}
         </div>
         <div className="space-y-1 text-center sm:text-left flex-1">
           <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2">
             <h3 className="text-xl font-black font-heading text-white">
-              {profile?.fullName || 'Chinmaya Administrator'}
+              {displayProfile?.fullName || 'Chinmaya Administrator'}
             </h3>
             <span className="px-2.5 py-0.5 rounded-full bg-[#00B4D8]/20 text-[#00B4D8] border border-[#00B4D8]/40 text-[10px] font-black uppercase">
               ROLE: ADMIN
             </span>
           </div>
           <p className="text-xs text-[#94A3B8] font-mono">
-            {profile?.email || 'admin@anti-drug-marathon.org'} • +91 {profile?.phone || '9876543210'}
+            {displayProfile?.email || 'No email set'}
+            {displayProfile?.phone ? ` • +91 ${displayProfile.phone}` : ''}
           </p>
           <p className="text-[11px] text-[#64748B]">
-            Administrator Account ID: <code className="text-[#00B4D8] font-mono">{profile?._id}</code>
+            Administrator Account ID: <code className="text-[#00B4D8] font-mono">{displayProfile?._id}</code>
           </p>
         </div>
       </div>

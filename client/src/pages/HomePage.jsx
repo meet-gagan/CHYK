@@ -1,5 +1,5 @@
-import React, { useState, useEffect, useRef } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
+import { Link } from 'react-router-dom';
 import { webContentService } from '../services/api';
 import {
   Heart,
@@ -151,9 +151,7 @@ const events = [
 ];
 
 export function HomePage() {
-  const [active, setActive] = useState('Home');
   const [previewEvent, setPreviewEvent] = useState(null);
-  const navigate = useNavigate();
   const mobileVideoRef = useRef(null);
 
   useEffect(() => {
@@ -181,7 +179,7 @@ export function HomePage() {
     return null;
   });
 
-  const fetchPublicPageData = () => {
+  const fetchPublicPageData = useCallback(() => {
     webContentService
       .getPublicPage('chinmaya', 'home')
       .then((res) => {
@@ -190,7 +188,7 @@ export function HomePage() {
         }
       })
       .catch(() => {});
-  };
+  }, []);
 
   useEffect(() => {
     fetchPublicPageData();
@@ -205,12 +203,11 @@ export function HomePage() {
       window.removeEventListener('cms_updated', handleCmsUpdate);
       window.removeEventListener('storage', handleCmsUpdate);
     };
-  }, []);
+  }, [fetchPublicPageData]);
 
   const f = pageData?.fieldsMap || {};
 
   const goTo = (label) => {
-    setActive(label);
     const targetId = label.toLowerCase();
     const el = document.getElementById(targetId);
     if (el) {
@@ -218,7 +215,7 @@ export function HomePage() {
     }
   };
 
-  const rawEyebrow = (f.hero?.eyebrow || 'Inner Transformation for a Better World').replace(/^[\s\-—–]+/, '').trim();
+  const rawEyebrow = (f.hero?.eyebrow || 'Inner Transformation for a Better World').replace(/^[\s—–-]+/, '').trim();
   const rawHeading = (f.hero?.heading || 'Chinmaya Mission, Adoni').trim();
 
   let heroEyebrow = rawEyebrow || 'Inner Transformation for a Better World';
@@ -235,15 +232,6 @@ export function HomePage() {
   const heroDesc = f.hero?.description || 'Through Vedanta, values and service, we strive to build a generation of conscious, compassionate and capable individuals.';
   const primaryBtnText = f.hero?.primaryBtnText || 'Explore Our Mission';
   const primaryBtnLink = f.hero?.primaryBtnLink || '#about';
-  const rawPortrait = f.hero?.portraitImage;
-  const portraitImg =
-    rawPortrait &&
-    typeof rawPortrait === 'string' &&
-    !rawPortrait.includes('cutout') &&
-    !rawPortrait.includes('suitable-bg')
-      ? rawPortrait
-      : '/assets/swami-chinmayananda-golden-tree.jpg';
-  const portraitQuote = f.hero?.portraitQuote || 'Arise, Awake and Guide Others';
   const portraitSig = f.hero?.portraitSignature || 'Swami Chinmayananda';
   const portraitSub = f.hero?.portraitSubtitle || 'Founder Of Chinmaya Mission';
 
@@ -286,7 +274,6 @@ export function HomePage() {
     ? '/assets/chyk-group.jpg'
     : rawChykImg;
 
-  // On Going Events CMS configuration
   const ongoingEyebrow =
     f.ongoing_events?.eyebrow && f.ongoing_events?.eyebrow !== 'DEVOTIONAL CELEBRATIONS'
       ? f.ongoing_events.eyebrow
@@ -336,8 +323,6 @@ export function HomePage() {
 
   const eventsEyebrow = f.upcoming_events?.eyebrow || 'COME BE A PART';
   const eventsHeading = f.upcoming_events?.heading || 'Upcoming Events';
-  const eventsLinkText = f.upcoming_events?.linkText || 'View All';
-  const eventsLinkUrl = f.upcoming_events?.linkUrl || '/activities';
 
   const rawEventItems = (f.upcoming_events?.items || []).filter(
     (it) => {
@@ -357,18 +342,6 @@ export function HomePage() {
       return true;
     }
   );
-
-  const magamasamCard = {
-    title: 'Magamasam Poojallu',
-    subtitle: 'Rudra Abhishekam, Rudra Homam, Siva Parvathi Kalyanam & Amavasya Poojalu',
-    description: MAGAMASAM_DESCRIPTION,
-    date: 'FEB 07 To March 08',
-    kind: 'devotion',
-    image: '/assets/magamasam-poojallu.jpg',
-    icon: '🔥',
-    url: '/activities',
-    isExternal: false,
-  };
 
   const baseEvents =
     rawEventItems.length > 0 &&
@@ -416,7 +389,7 @@ export function HomePage() {
         })
       : events;
 
-  // Always bring Magamasam Poojallu to 1st place and strictly prevent duplicate/legacy cards
+  // Keep Magamasam Poojallu first and prevent duplicate or legacy cards
   const isMagaMasamMatch = (title = '') => {
     const clean = title.toLowerCase().replace(/\s+/g, '');
     return (
@@ -441,29 +414,6 @@ export function HomePage() {
   };
 
   const dynamicEvents = [magamasamCardFinal, ...otherEvents];
-
-  // Scrolling Announcement CMS configuration
-  const announcementSec = (pageData?.sections || []).find(
-    (s) => s.sectionId === 'scrolling_announcement'
-  );
-  const announcementFields = f.scrolling_announcement;
-
-  const isAnnouncementEnabled = announcementSec
-    ? (announcementSec.isEnabled === true || announcementSec.isEnabled === 'true')
-    : (announcementFields?._isEnabled === true || announcementFields?._isEnabled === 'true');
-
-  const englishAnnouncement =
-    announcementFields?.english_content ||
-    announcementSec?.fields?.find((field) => field.key === 'english_content')?.value;
-
-  const teluguAnnouncement =
-    announcementFields?.telugu_content ||
-    announcementSec?.fields?.find((field) => field.key === 'telugu_content')?.value;
-
-  const announcementLink =
-    announcementFields?.link_url ||
-    announcementSec?.fields?.find((field) => field.key === 'link_url')?.value ||
-    '/ssmt#maha-shivaratri';
 
   return (
     <div className="site-shell">

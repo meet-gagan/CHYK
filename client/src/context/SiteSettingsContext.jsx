@@ -11,8 +11,24 @@ const getInitialLiveStatus = () => {
     if (cached !== null) {
       return JSON.parse(cached);
     }
-  } catch (_) {}
-  return true; // Default optimistic true while fetching
+  } catch {}
+  return true;
+};
+
+const persistCachedStatus = (live) => {
+  try {
+    localStorage.setItem(CACHE_KEY, JSON.stringify(live));
+  } catch {}
+};
+
+const requestLiveStatus = async () => {
+  const response = await siteSettingsService.getStatus();
+  if (response && response.data) {
+    const live = Boolean(response.data.isLive);
+    persistCachedStatus(live);
+    return live;
+  }
+  return null;
 };
 
 export const SiteSettingsProvider = ({ children }) => {
@@ -20,7 +36,7 @@ export const SiteSettingsProvider = ({ children }) => {
   const [loading, setLoading] = useState(() => {
     try {
       return localStorage.getItem(CACHE_KEY) === null;
-    } catch (_) {
+    } catch {
       return false;
     }
   });
@@ -28,13 +44,9 @@ export const SiteSettingsProvider = ({ children }) => {
 
   const fetchSiteStatus = useCallback(async () => {
     try {
-      const response = await siteSettingsService.getStatus();
-      if (response && response.data) {
-        const live = Boolean(response.data.isLive);
+      const live = await requestLiveStatus();
+      if (live !== null) {
         setIsLive(live);
-        try {
-          localStorage.setItem(CACHE_KEY, JSON.stringify(live));
-        } catch (_) {}
       }
       setError(null);
     } catch (err) {
@@ -47,13 +59,36 @@ export const SiteSettingsProvider = ({ children }) => {
   }, []);
 
   useEffect(() => {
-    fetchSiteStatus();
-    // Safety fallback: Never hang on full-screen loader for more than 1.5s
+    let cancelled = false;
+    requestLiveStatus()
+      .then((live) => {
+        if (cancelled) return;
+        if (live !== null) {
+          setIsLive(live);
+        }
+        setError(null);
+      })
+      .catch((err) => {
+        if (cancelled) return;
+        console.warn('[SiteSettings] Failed to fetch site status, using default (true):', err);
+        setIsLive(true);
+        setError(err.message);
+      })
+      .finally(() => {
+        if (!cancelled) {
+          setLoading(false);
+        }
+      });
+
+    // Never keep the site blocked behind a full-screen loader for more than 1.5s
     const timer = setTimeout(() => {
       setLoading(false);
     }, 1500);
-    return () => clearTimeout(timer);
-  }, [fetchSiteStatus]);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, []);
 
   const toggleLive = async () => {
     try {
@@ -61,9 +96,7 @@ export const SiteSettingsProvider = ({ children }) => {
       if (response && response.data) {
         const live = Boolean(response.data.isLive);
         setIsLive(live);
-        try {
-          localStorage.setItem(CACHE_KEY, JSON.stringify(live));
-        } catch (_) {}
+        persistCachedStatus(live);
         return live;
       }
     } catch (err) {
@@ -78,9 +111,7 @@ export const SiteSettingsProvider = ({ children }) => {
       if (response && response.data) {
         const live = Boolean(response.data.isLive);
         setIsLive(live);
-        try {
-          localStorage.setItem(CACHE_KEY, JSON.stringify(live));
-        } catch (_) {}
+        persistCachedStatus(live);
         return live;
       }
     } catch (err) {

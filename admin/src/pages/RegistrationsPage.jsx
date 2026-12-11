@@ -1,40 +1,29 @@
-import React, { useEffect, useState } from 'react';
-import {
-  adminRegistrationService,
-  adminStatsService,
-} from '../services/adminApi';
+import React, { useCallback, useEffect, useState } from 'react';
+import { adminRegistrationService } from '../services/adminApi';
 import { RegistrationSummaryCards } from '../components/RegistrationSummaryCards';
 import { ClassSummary } from '../components/ClassSummary';
 import { RegistrationDetailsModal } from '../components/RegistrationDetailsModal';
 import { RegistrationEditModal } from '../components/RegistrationEditModal';
 import {
-  Award,
-  Users,
-  Building,
   Search,
-  Filter,
   Download,
   Trash2,
   Eye,
   Pencil,
   RefreshCw,
-  FileSpreadsheet,
   ChevronLeft,
   ChevronRight,
-  FileText,
   AlertTriangle,
-  CheckCircle,
   RotateCw,
 } from 'lucide-react';
 
 export const RegistrationsPage = () => {
-  const [regType, setRegType] = useState('ALL'); // ALL | INDIVIDUAL | SCHOOL_COLLEGE | BATCHES
+  const [regType, setRegType] = useState('ALL');
   const [registrations, setRegistrations] = useState([]);
   const [regPagination, setRegPagination] = useState({ page: 1, pages: 1, total: 0 });
   const [searchTerm, setSearchTerm] = useState('');
   const [filterInstitution, setFilterInstitution] = useState('ALL');
   const [filterSize, setFilterSize] = useState('ALL');
-  const [filterStandard, setFilterStandard] = useState('ALL');
   const [institutions, setInstitutions] = useState([]);
   const [summaryData, setSummaryData] = useState(null);
   const [loadingSummary, setLoadingSummary] = useState(false);
@@ -42,22 +31,18 @@ export const RegistrationsPage = () => {
   const [viewingRegistration, setViewingRegistration] = useState(null);
   const [editingRegistration, setEditingRegistration] = useState(null);
 
-  // Batches Tab State
   const [batches, setBatches] = useState([]);
-  const [selectedBatchStudents, setSelectedBatchStudents] = useState(null);
   const [loadingBatches, setLoadingBatches] = useState(false);
 
-  // Action feedback
   const [feedback, setFeedback] = useState({ type: null, message: '' });
 
-  // Bulk Delete Registrations State
   const [selectedRegIds, setSelectedRegIds] = useState([]);
   const [showBulkDeleteRegModal, setShowBulkDeleteRegModal] = useState(false);
   const [bulkDeletingReg, setBulkDeletingReg] = useState(false);
 
   useEffect(() => {
     setSelectedRegIds([]);
-  }, [regType, searchTerm, filterStandard, filterInstitution, filterSize, regPagination.page]);
+  }, [regType, searchTerm, filterInstitution, filterSize, regPagination.page]);
 
   const isAllRegSelected =
     registrations.length > 0 &&
@@ -105,35 +90,21 @@ export const RegistrationsPage = () => {
     }
   };
 
-  useEffect(() => {
-    loadInstitutionsList();
-  }, []);
-
-  const loadInstitutionsList = () => {
+  const loadInstitutionsList = useCallback(() => {
     adminRegistrationService
       .getInstitutions()
       .then((res) => {
         if (res.data?.success) setInstitutions(res.data.data);
       })
       .catch(() => {});
-  };
+  }, []);
 
-  useEffect(() => {
-    if (regType === 'BATCHES') {
-      loadBatches();
-    } else {
-      loadRegistrations();
-    }
-    loadRegistrationSummary();
-  }, [regType, searchTerm, filterStandard, filterInstitution, filterSize, regPagination.page]);
-
-  const loadRegistrations = () => {
+  const loadRegistrations = useCallback(() => {
     setLoadingRegistrations(true);
     adminRegistrationService
       .getRegistrations({
         type: regType === 'ALL' ? undefined : regType,
         search: searchTerm,
-        standard: filterStandard !== 'ALL' ? filterStandard : undefined,
         institution: filterInstitution !== 'ALL' ? filterInstitution : undefined,
         size: filterSize !== 'ALL' ? filterSize : undefined,
         page: regPagination.page,
@@ -151,9 +122,9 @@ export const RegistrationsPage = () => {
         });
       })
       .finally(() => setLoadingRegistrations(false));
-  };
+  }, [regType, searchTerm, filterInstitution, filterSize, regPagination.page]);
 
-  const loadRegistrationSummary = () => {
+  const loadRegistrationSummary = useCallback(() => {
     setLoadingSummary(true);
     adminRegistrationService
       .getSummary()
@@ -164,9 +135,9 @@ export const RegistrationsPage = () => {
       })
       .catch(() => {})
       .finally(() => setLoadingSummary(false));
-  };
+  }, []);
 
-  const loadBatches = () => {
+  const loadBatches = useCallback(() => {
     setLoadingBatches(true);
     adminRegistrationService
       .getBatches()
@@ -175,7 +146,20 @@ export const RegistrationsPage = () => {
       })
       .catch(() => {})
       .finally(() => setLoadingBatches(false));
-  };
+  }, []);
+
+  useEffect(() => {
+    loadInstitutionsList();
+    loadRegistrationSummary();
+  }, [loadInstitutionsList, loadRegistrationSummary]);
+
+  useEffect(() => {
+    if (regType === 'BATCHES') {
+      loadBatches();
+    } else {
+      loadRegistrations();
+    }
+  }, [regType, loadBatches, loadRegistrations]);
 
   const handleDeleteRegistration = async (id, name) => {
     if (
@@ -226,7 +210,7 @@ export const RegistrationsPage = () => {
       a.click();
       document.body.removeChild(a);
       window.URL.revokeObjectURL(url);
-    } catch (err) {
+    } catch {
       alert('Failed to download spreadsheet file for this batch.');
     }
   };
@@ -249,7 +233,7 @@ export const RegistrationsPage = () => {
         loadBatches();
         loadRegistrationSummary();
       }
-    } catch (err) {
+    } catch {
       setFeedback({
         type: 'error',
         message: 'Failed to delete batch.',
@@ -266,7 +250,7 @@ export const RegistrationsPage = () => {
           message: res.data.message || 'Google Sheets sync completed!',
         });
       }
-    } catch (err) {
+    } catch {
       setFeedback({
         type: 'error',
         message: 'Failed to sync record to Google Sheets.',
@@ -275,6 +259,19 @@ export const RegistrationsPage = () => {
   };
 
   const exportRegistrationsCSV = () => {
+    const escapeCsv = (val) => `"${String(val ?? '').replace(/"/g, '""').replace(/[\r\n]+/g, ' ')}"`;
+    const triggerDownload = (csvContent, fileName) => {
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = fileName;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    };
+
     if (regType !== 'BATCHES') {
       if (registrations.length === 0) {
         alert('No registration records to export.');
@@ -282,28 +279,36 @@ export const RegistrationsPage = () => {
       }
       let csv = 'Registration ID,Student Name,Age,Standard / Class,Profession,Contact Number,School / College,T-Shirt Size,Type,Date\n';
       registrations.forEach((r) => {
-        csv += `"${r.registrationId}","${r.fullName}","${r.age ?? 'N/A'}","${r.standard ?? 'N/A'}","${r.profession ?? 'N/A'}","${r.contactNumber}","${r.institutionName}","${r.tShirtSize}","${r.registrationType}","${new Date(r.createdAt).toISOString()}"\n`;
+        csv += [
+          escapeCsv(r.registrationId),
+          escapeCsv(r.fullName),
+          escapeCsv(r.age ?? 'N/A'),
+          escapeCsv(r.standard ?? 'N/A'),
+          escapeCsv(r.profession ?? 'N/A'),
+          escapeCsv(r.contactNumber),
+          escapeCsv(r.institutionName),
+          escapeCsv(r.tShirtSize),
+          escapeCsv(r.registrationType),
+          escapeCsv(new Date(r.createdAt).toISOString()),
+        ].join(',') + '\n';
       });
-      const blob = new Blob([csv], { type: 'text/csv' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `Registrations_${regType}_${Date.now()}.csv`;
-      a.click();
-      URL.revokeObjectURL(url);
+      triggerDownload(csv, `Registrations_${regType}_${Date.now()}.csv`);
     } else {
       if (batches.length === 0) return;
       let csv = 'Batch ID,Institution Name,Institution Type,Contact Person,Phone,Total Students,Uploaded File,Submission Date\n';
       batches.forEach((b) => {
-        csv += `"${b.batchId}","${b.institutionName}","${b.institutionType || 'N/A'}","${b.contactPersonName}","${b.phone}","${b.totalStudents}","${b.fileName || 'N/A'}","${new Date(b.createdAt).toISOString()}"\n`;
+        csv += [
+          escapeCsv(b.batchId),
+          escapeCsv(b.institutionName),
+          escapeCsv(b.institutionType || 'N/A'),
+          escapeCsv(b.contactPersonName),
+          escapeCsv(b.phone),
+          escapeCsv(b.totalStudents),
+          escapeCsv(b.fileName || 'N/A'),
+          escapeCsv(new Date(b.createdAt).toISOString()),
+        ].join(',') + '\n';
       });
-      const blob = new Blob([csv], { type: 'text/csv' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `School_College_Batches_${Date.now()}.csv`;
-      a.click();
-      URL.revokeObjectURL(url);
+      triggerDownload(csv, `School_College_Batches_${Date.now()}.csv`);
     }
   };
 
@@ -599,7 +604,7 @@ export const RegistrationsPage = () => {
                 })
               ) : (
                   <tr>
-                    <td colSpan="8" className="p-8 text-center text-[#94A3B8]">
+                    <td colSpan="9" className="p-8 text-center text-[#94A3B8]">
                       No matching registration records found.
                     </td>
                   </tr>

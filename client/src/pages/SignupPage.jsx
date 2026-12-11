@@ -123,7 +123,6 @@ export const SignupPage = () => {
       });
 
       if (res.success) {
-        // Trigger celebratory confetti burst
         confetti({
           particleCount: 90,
           spread: 70,
@@ -136,7 +135,7 @@ export const SignupPage = () => {
       } else {
         setServerError(res.message || 'Failed to create account. Please try again.');
       }
-    } catch (err) {
+    } catch {
       setServerError('An unexpected error occurred. Please try again.');
     } finally {
       setSubmitting(false);

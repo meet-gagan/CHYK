@@ -9,9 +9,10 @@ const getInitialLiveStatus = () => {
   try {
     const cached = localStorage.getItem(CACHE_KEY);
     if (cached !== null) {
-      return JSON.parse(cached);
+      const parsed = JSON.parse(cached);
+      if (typeof parsed === 'boolean') return parsed;
     }
-  } catch (_) {}
+  } catch {}
   return true; // Default optimistic true while fetching
 };
 
@@ -28,7 +29,7 @@ export const MarathonSiteSettingsProvider = ({ children }) => {
         setIsLive(live);
         try {
           localStorage.setItem(CACHE_KEY, JSON.stringify(live));
-        } catch (_) {}
+        } catch {}
       }
       setError(null);
     } catch (err) {
@@ -42,11 +43,29 @@ export const MarathonSiteSettingsProvider = ({ children }) => {
 
   useEffect(() => {
     fetchSiteStatus();
+
+    const handleVisibilityRefresh = () => {
+      if (document.visibilityState === 'visible') {
+        fetchSiteStatus();
+      }
+    };
+    const handleFocusRefresh = () => {
+      fetchSiteStatus();
+    };
+
+    window.addEventListener('focus', handleFocusRefresh);
+    document.addEventListener('visibilitychange', handleVisibilityRefresh);
+
     // Safety fallback: Never hang on full-screen loader for more than 1.5s
     const timer = setTimeout(() => {
       setLoading(false);
     }, 1500);
-    return () => clearTimeout(timer);
+
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener('focus', handleFocusRefresh);
+      document.removeEventListener('visibilitychange', handleVisibilityRefresh);
+    };
   }, [fetchSiteStatus]);
 
   const toggleLive = async () => {
@@ -57,7 +76,7 @@ export const MarathonSiteSettingsProvider = ({ children }) => {
         setIsLive(live);
         try {
           localStorage.setItem(CACHE_KEY, JSON.stringify(live));
-        } catch (_) {}
+        } catch {}
         return live;
       }
     } catch (err) {
@@ -74,7 +93,7 @@ export const MarathonSiteSettingsProvider = ({ children }) => {
         setIsLive(live);
         try {
           localStorage.setItem(CACHE_KEY, JSON.stringify(live));
-        } catch (_) {}
+        } catch {}
         return live;
       }
     } catch (err) {

@@ -4,9 +4,14 @@ const normalizeApiBaseUrl = (rawUrl) => {
   let url = (rawUrl || '').trim();
 
   if (
-    (import.meta.env.DEV ||
-      (typeof window !== 'undefined' &&
-        (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1'))) &&
+    typeof window !== 'undefined' &&
+    (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')
+  ) {
+    return 'http://localhost:5000/api';
+  }
+
+  if (
+    import.meta.env.DEV &&
     (!url || url === '/api' || url.includes('localhost') || url.includes('127.0.0.1'))
   ) {
     return 'http://localhost:5000/api';
@@ -20,7 +25,18 @@ const normalizeApiBaseUrl = (rawUrl) => {
       return 'https://chyk.onrender.com/api';
     }
   }
-  if (!url || url.includes('chinmaya-mission-adoni-1ofh') || url === 'https://chinmaya-mission-adoni.onrender.com/api') {
+  if (
+    !url ||
+    url === '/api' ||
+    url.includes('chinmaya-mission-adoni-1ofh') ||
+    url === 'https://chinmaya-mission-adoni.onrender.com/api'
+  ) {
+    return 'https://chyk.onrender.com/api';
+  }
+  if (
+    import.meta.env.PROD &&
+    (url.includes('localhost') || url.includes('127.0.0.1') || url.includes('chinmaya-mission-adoni'))
+  ) {
     return 'https://chyk.onrender.com/api';
   }
   url = url.replace(/\/+$/, '');
@@ -43,7 +59,7 @@ const api = axios.create({
   },
 });
 
-// Session Key Constants (Strictly isolated from Chinmaya Mission portal session keys)
+// Keep marathon session keys separate from the Chinmaya Mission portal
 export const AUTH_KEYS = {
   ADMIN_TOKEN: 'marathon_admin_token',
   ADMIN_USER: 'marathon_admin_user',
@@ -53,7 +69,6 @@ export const AUTH_KEYS = {
   LEGACY_USER: 'chyk_marathon_portal_user',
 };
 
-// Helper to determine if a URL or context is for Admin
 export const getAdminToken = () => {
   try {
     return localStorage.getItem(AUTH_KEYS.ADMIN_TOKEN) || '';
@@ -89,7 +104,6 @@ const isAdminTarget = (config) => {
     return true;
   }
 
-  // Fallback to active browser tab location if in browser
   if (typeof window !== 'undefined') {
     return window.location.pathname.startsWith('/admin');
   }
@@ -126,7 +140,7 @@ api.interceptors.response.use(
       try {
         localStorage.setItem('cms_last_updated', Date.now().toString());
         window.dispatchEvent(new Event('cms_updated'));
-      } catch (e) {}
+      } catch {}
     }
     return response;
   },
@@ -140,9 +154,10 @@ api.interceptors.response.use(
         const returnUrl = encodeURIComponent(path + window.location.search);
 
         if (isAdmin || path.startsWith('/admin')) {
-          // Clear only admin session
-          localStorage.removeItem(AUTH_KEYS.ADMIN_TOKEN);
-          localStorage.removeItem(AUTH_KEYS.ADMIN_USER);
+          try {
+            localStorage.removeItem(AUTH_KEYS.ADMIN_TOKEN);
+            localStorage.removeItem(AUTH_KEYS.ADMIN_USER);
+          } catch {}
           
           if (path.startsWith('/admin') && !path.startsWith('/admin/login')) {
             window.location.href = `/admin/login?redirect=${returnUrl}`;
@@ -154,10 +169,9 @@ api.interceptors.response.use(
             urlLower.includes('/marathon/auth/signup') ||
             urlLower.includes('/marathon/auth/login');
           if (!isAuthAttempt) {
-            // Clear only Marathon user session
-            localStorage.removeItem(AUTH_KEYS.USER_TOKEN);
-            localStorage.removeItem(AUTH_KEYS.USER_USER);
             try {
+              localStorage.removeItem(AUTH_KEYS.USER_TOKEN);
+              localStorage.removeItem(AUTH_KEYS.USER_USER);
               window.dispatchEvent(new Event('marathon_auth_session_cleared'));
             } catch {}
 
@@ -334,11 +348,11 @@ export const homepageService = {
 };
 
 export const footerService = {
-  getPublicFooter: () => api.get('/footer', { params: { _t: Date.now() } }),
-  getAdminFooter: () => api.get('/footer/admin'),
-  createFooter: (data) => api.post('/footer/admin', data),
-  updateFooter: (data) => api.put('/footer/admin', data),
-  deleteFooter: (id) => api.delete(`/footer/admin/${id || 'default'}`),
+  getPublicFooter: (website = 'marathon') => api.get('/footer', { params: { website, _t: Date.now() } }),
+  getAdminFooter: (website = 'marathon') => api.get('/footer/admin', { params: { website, _t: Date.now() } }),
+  createFooter: (data, website = 'marathon') => api.post('/footer/admin', { ...data, website: website || data?.website || 'marathon' }),
+  updateFooter: (data, website = 'marathon') => api.put('/footer/admin', { ...data, website: website || data?.website || 'marathon' }),
+  deleteFooter: (id, website = 'marathon') => api.delete(`/footer/admin/${id || 'default'}`, { params: { website } }),
 };
 
 export const mediaService = {
@@ -386,7 +400,7 @@ export const videoService = {
 };
 
 export const marathonSiteSettingsService = {
-  getStatus: () => api.get('/marathon-site-settings'),
+  getStatus: () => api.get('/marathon-site-settings', { params: { _t: Date.now() } }),
   updateStatus: (isLive) => api.put('/marathon-site-settings', { isLive }),
   toggleStatus: () => api.post('/marathon-site-settings/toggle'),
 };

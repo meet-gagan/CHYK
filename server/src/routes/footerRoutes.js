@@ -2,6 +2,7 @@ import express from 'express';
 import {
   getPublicFooter,
   getAdminFooter,
+  getAllAdminFooters,
   createFooter,
   updateFooter,
   deleteFooter,
@@ -16,6 +17,7 @@ router.get('/', getPublicFooter);
 router.get('/public', getPublicFooter);
 
 // Admin Protected Routes
+router.get('/admin/all', protect, requireAdmin, getAllAdminFooters);
 router.get('/admin', protect, requireAdmin, getAdminFooter);
 router.post('/admin', protect, requireAdmin, createFooter);
 router.put('/admin', protect, requireAdmin, updateFooter);

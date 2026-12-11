@@ -3,11 +3,9 @@ import axios from 'axios';
 const normalizeApiBaseUrl = (rawUrl) => {
   let url = (rawUrl || '').trim();
 
-  // If running locally in browser (localhost / 127.0.0.1)
+  // If running locally in browser (localhost / 127.0.0.1), always target local backend on port 5000
   if (typeof window !== 'undefined' && (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')) {
-    if (!url || url === '/api' || url.includes('localhost') || url.includes('127.0.0.1')) {
-      return 'http://localhost:5000/api';
-    }
+    return 'http://localhost:5000/api';
   }
 
   // If in Vite dev mode, default to local backend on port 5000
@@ -47,7 +45,6 @@ const api = axios.create({
   },
 });
 
-// Session Key Constants
 export const AUTH_KEYS = {
   ADMIN_TOKEN: 'marathon_admin_token',
   ADMIN_USER: 'marathon_admin_user',
@@ -57,7 +54,6 @@ export const AUTH_KEYS = {
   LEGACY_USER: 'marathon_user',
 };
 
-// Helper to determine if a URL or context is for Admin
 export const getAdminToken = () => {
   try {
     return localStorage.getItem(AUTH_KEYS.ADMIN_TOKEN) || '';
@@ -100,7 +96,6 @@ const isAdminTarget = (config) => {
     return true;
   }
 
-  // Fallback to active browser tab location if in browser
   if (typeof window !== 'undefined') {
     return window.location.pathname.startsWith('/admin');
   }
@@ -110,7 +105,7 @@ const isAdminTarget = (config) => {
 
 api.interceptors.request.use(
   (config) => {
-    // Strictly isolate admin token and user token without cross-fallback
+    // Keep admin and user tokens isolated without cross-fallback
     const isAdmin = isAdminTarget(config);
     const token = isAdmin ? getAdminToken() : getUserToken();
 
@@ -134,7 +129,7 @@ api.interceptors.response.use(
       try {
         localStorage.setItem('cms_last_updated', Date.now().toString());
         window.dispatchEvent(new Event('cms_updated'));
-      } catch (e) {}
+      } catch {}
     }
     return response;
   },
@@ -337,11 +332,12 @@ export const homepageService = {
 };
 
 export const footerService = {
-  getPublicFooter: () => api.get('/footer', { params: { _t: Date.now() } }),
-  getAdminFooter: () => api.get('/footer/admin'),
-  createFooter: (data) => api.post('/footer/admin', data),
-  updateFooter: (data) => api.put('/footer/admin', data),
-  deleteFooter: (id) => api.delete(`/footer/admin/${id || 'default'}`),
+  getPublicFooter: (website = 'chinmaya') => api.get('/footer', { params: { website, _t: Date.now() } }),
+  getAdminFooter: (website = 'chinmaya') => api.get('/footer/admin', { params: { website, _t: Date.now() } }),
+  getAllAdminFooters: () => api.get('/footer/admin/all', { params: { _t: Date.now() } }),
+  createFooter: (data, website = 'chinmaya') => api.post('/footer/admin', { ...data, website: website || data?.website || 'chinmaya' }),
+  updateFooter: (data, website = 'chinmaya') => api.put('/footer/admin', { ...data, website: website || data?.website || 'chinmaya' }),
+  deleteFooter: (id, website) => api.delete(`/footer/admin/${id || 'default'}`, { params: website ? { website } : undefined }),
 };
 
 export const mediaService = {
@@ -432,7 +428,7 @@ export const videoService = {
   deleteVideo: (id) => api.delete(`/videos/${id}`, { headers: { 'X-Auth-Scope': 'admin' } }),
 };
 
-// Local Storage Fallback Registry for Gallery (Works seamlessly locally & deployed)
+// LocalStorage fallback for gallery endpoints when backend routes are unavailable
 const LOCAL_FOLDERS_KEY = 'cma_gallery_folders_local';
 const LOCAL_MEDIA_KEY = 'cma_gallery_media_local';
 

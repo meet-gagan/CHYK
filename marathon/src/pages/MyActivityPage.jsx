@@ -1,25 +1,23 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import { userService, eventService } from '../services/api';
+import { userService } from '../services/api';
 import { EntryPassModal } from '../components/EntryPassModal';
 import {
   Activity,
   Award,
-  Calendar,
   Ticket,
   MessageSquare,
-  Sparkles,
-  CheckCircle,
-  Clock,
-  AlertCircle,
   Plus,
   RefreshCw,
   Shirt,
-  User,
-  MapPin,
-  Eye,
 } from 'lucide-react';
+
+const MAIN_SITE_URL =
+  typeof window !== 'undefined' &&
+  (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')
+    ? 'http://localhost:5176'
+    : (import.meta.env.VITE_MAIN_SITE_URL || 'https://chinmayamissionadoni.org');
 
 export const MyActivityPage = () => {
   const { user } = useAuth();
@@ -40,7 +38,7 @@ export const MyActivityPage = () => {
 
   const [selectedRegistrationForPass, setSelectedRegistrationForPass] = useState(null);
 
-  const fetchActivities = async () => {
+  const fetchActivities = useCallback(async () => {
     setLoading(true);
     try {
       const res = await userService.getActivities();
@@ -52,15 +50,29 @@ export const MyActivityPage = () => {
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
 
   useEffect(() => {
-    fetchActivities();
+    let cancelled = false;
+    (async () => {
+      try {
+        const res = await userService.getActivities();
+        if (!cancelled && res.data?.success) {
+          setActivityData(res.data.data);
+        }
+      } catch (err) {
+        console.error('Failed to load user activities:', err);
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   const { summary, activities, registrations, contactMessages, eventConfig } = activityData;
 
-  // Filter activities to exclude community services for now
   const displayActivities = (activities || []).filter(
     (item) => item.activityType !== 'COMMUNITY_SERVICE'
   );
@@ -93,12 +105,12 @@ export const MyActivityPage = () => {
           </button>
 
           {user?.role === 'admin' ? (
-            <Link
-              to="/admin/dashboard"
+            <a
+              href={`${MAIN_SITE_URL}/admin/dashboard`}
               className="btn-primary py-2.5 px-4 rounded-xl text-xs font-bold uppercase tracking-wide text-decoration-none shadow-md shadow-[var(--orange)]/20"
             >
               <span>Admin Dashboard</span>
-            </Link>
+            </a>
           ) : (
             <Link
               to="/register"
@@ -230,15 +242,15 @@ export const MyActivityPage = () => {
                   </div>
                   <div className="flex flex-wrap justify-center gap-3 pt-2">
                     {user?.role === 'admin' ? (
-                      <Link to="/admin/dashboard" className="btn-primary py-2.5 px-5 rounded-2xl text-xs font-bold text-decoration-none">
+                      <a href={`${MAIN_SITE_URL}/admin/dashboard`} className="btn-primary py-2.5 px-5 rounded-2xl text-xs font-bold text-decoration-none">
                         Admin Dashboard
-                      </Link>
+                      </a>
                     ) : (
                       <Link to="/register" className="btn-primary py-2.5 px-5 rounded-2xl text-xs font-bold text-decoration-none">
                         Register For Mini-Marathon
                       </Link>
                     )}
-                    <Link to="/lets-connect" className="px-5 py-2.5 rounded-2xl bg-[var(--bg-tertiary)] border border-[var(--border-color)] text-xs font-bold text-[var(--text-primary)] text-decoration-none">
+                    <Link to="/faqs" className="px-5 py-2.5 rounded-2xl bg-[var(--bg-tertiary)] border border-[var(--border-color)] text-xs font-bold text-[var(--text-primary)] text-decoration-none">
                       Connect With Us
                     </Link>
                   </div>
@@ -326,9 +338,9 @@ export const MyActivityPage = () => {
                           You are logged in with administrator privileges. You can view, search, export and manage all mini-marathon participant registrations in the Admin Dashboard.
                         </p>
                       </div>
-                      <Link to="/admin/dashboard" className="inline-flex btn-primary py-3 px-6 rounded-2xl text-xs font-bold text-decoration-none">
+                      <a href={`${MAIN_SITE_URL}/admin/dashboard`} className="inline-flex btn-primary py-3 px-6 rounded-2xl text-xs font-bold text-decoration-none">
                         Open Admin Dashboard
-                      </Link>
+                      </a>
                     </>
                   ) : (
                     <>

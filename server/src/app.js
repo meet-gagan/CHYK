@@ -95,14 +95,11 @@ const corsOptions = {
     if (!origin) return callback(null, true);
     const sanitized = origin.replace(/\/+$/, '');
 
-    // Allow exact matches
     if (allowedOriginsSet.has(sanitized)) return callback(null, true);
     if (sanitized.includes('chinmayamissionadoni.org')) return callback(null, true);
-    // Allow any Vercel & Netlify deployment domain
     if (vercelPattern.test(sanitized) || netlifyPattern.test(sanitized)) {
       return callback(null, true);
     }
-    // In development, allow everything
     if (process.env.NODE_ENV !== 'production') return callback(null, true);
     console.warn(`[CORS Blocked]: Origin "${origin}" is not authorized.`);
     callback(null, false);
@@ -239,8 +236,8 @@ app.use((req, res) => {
   });
 });
 
-// Production Safe Global Error Handler
-app.use((err, req, res, next) => {
+// Global error handler
+app.use((err, req, res, _next) => {
   console.error('[Global Express Error]:', err.stack || err.message);
   
   const isProduction = process.env.NODE_ENV === 'production';

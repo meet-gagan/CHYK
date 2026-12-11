@@ -14,7 +14,6 @@ export const ProtectedRoute = ({ children, requireAdmin = false, redirectTo = '/
     );
   }
 
-  // Admin Routes Guard: Strictly requires valid authenticated Admin role
   if (requireAdmin) {
     if (!isAdminAuthenticated) {
       const returnUrl = encodeURIComponent(location.pathname + location.search + location.hash);
@@ -23,7 +22,6 @@ export const ProtectedRoute = ({ children, requireAdmin = false, redirectTo = '/
     return children;
   }
 
-  // Normal User Routes Guard: Requires authenticated User
   if (!isUserAuthenticated) {
     const returnUrl = encodeURIComponent(location.pathname + location.search + location.hash);
     return <Navigate to={`${redirectTo}?redirect=${returnUrl}`} replace />;

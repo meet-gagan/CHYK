@@ -1,5 +1,4 @@
 import React from 'react';
-import { Check, MapPin } from 'lucide-react';
 
 /**
  * Landscape Decorative Element: Subtle Stylized Shrub / Tree
@@ -43,9 +42,9 @@ const StreetLamp = ({ className = '', active = false }) => (
  * Provides the central roadway, road markings, roadside landscape, and stop station beacons.
  */
 export const Road = ({
-  milestones = [],
+  milestones: _milestones = [],
   activeStopIndex = 0,
-  onStopClick,
+  onStopClick: _onStopClick,
   className = '',
 }) => {
   return (

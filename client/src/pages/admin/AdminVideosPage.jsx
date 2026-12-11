@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { videoService } from '../../services/api';
 import { extractYouTubeId, getYouTubeThumbnailUrl } from '../../utils/youtube';
 import {
@@ -13,7 +13,6 @@ import {
   AlertTriangle,
   CheckCircle,
   X,
-  Info,
 } from 'lucide-react';
 
 const YoutubeIcon = ({ className = 'w-4 h-4' }) => (
@@ -28,13 +27,11 @@ export const AdminVideosPage = () => {
   const [search, setSearch] = useState('');
   const [statusMessage, setStatusMessage] = useState({ type: null, text: '' });
 
-  // Modal States
   const [showAddModal, setShowAddModal] = useState(false);
   const [showEditModal, setShowEditModal] = useState(false);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [selectedVideo, setSelectedVideo] = useState(null);
 
-  // Form State (strictly only 3 required fields)
   const [form, setForm] = useState({
     youtubeUrl: '',
     title: '',
@@ -43,35 +40,45 @@ export const AdminVideosPage = () => {
   const [detectedId, setDetectedId] = useState(null);
   const [urlError, setUrlError] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const noticeTimerRef = useRef(null);
 
-  // Load Videos
-  const loadVideos = async () => {
+  const showNotice = useCallback((type, text) => {
+    setStatusMessage({ type, text });
+    if (noticeTimerRef.current) clearTimeout(noticeTimerRef.current);
+    noticeTimerRef.current = setTimeout(() => {
+      setStatusMessage({ type: null, text: '' });
+    }, 4500);
+  }, []);
+
+  const fetchVideos = useCallback(() => {
+    videoService
+      .getVideos()
+      .then((res) => {
+        if (res.data?.success && Array.isArray(res.data.data)) {
+          setVideos(res.data.data);
+        }
+      })
+      .catch((err) => {
+        console.error('Failed to load videos:', err);
+        showNotice('error', 'Failed to load videos. Please check your network connection.');
+      })
+      .finally(() => {
+        setLoading(false);
+      });
+  }, [showNotice]);
+
+  const loadVideos = () => {
     setLoading(true);
-    try {
-      const res = await videoService.getVideos();
-      if (res.data?.success && Array.isArray(res.data.data)) {
-        setVideos(res.data.data);
-      }
-    } catch (err) {
-      console.error('Failed to load videos:', err);
-      showNotice('error', 'Failed to load videos. Please check your network connection.');
-    } finally {
-      setLoading(false);
-    }
+    fetchVideos();
   };
 
   useEffect(() => {
-    loadVideos();
-  }, []);
+    fetchVideos();
+    return () => {
+      if (noticeTimerRef.current) clearTimeout(noticeTimerRef.current);
+    };
+  }, [fetchVideos]);
 
-  const showNotice = (type, text) => {
-    setStatusMessage({ type, text });
-    setTimeout(() => {
-      setStatusMessage({ type: null, text: '' });
-    }, 4500);
-  };
-
-  // Handle URL change & live validation
   const handleUrlChange = (e) => {
     const val = e.target.value;
     setForm((prev) => ({ ...prev, youtubeUrl: val }));
@@ -92,7 +99,6 @@ export const AdminVideosPage = () => {
     }
   };
 
-  // Open Add Modal
   const openAddModal = () => {
     setForm({
       youtubeUrl: '',
@@ -104,7 +110,6 @@ export const AdminVideosPage = () => {
     setShowAddModal(true);
   };
 
-  // Open Edit Modal
   const openEditModal = (video) => {
     setSelectedVideo(video);
     setForm({
@@ -117,18 +122,15 @@ export const AdminVideosPage = () => {
     setShowEditModal(true);
   };
 
-  // Open Delete Modal
   const openDeleteModal = (video) => {
     setSelectedVideo(video);
     setShowDeleteModal(true);
   };
 
-  // Submit Add Video
   const handleAddSubmit = async (e) => {
     e.preventDefault();
     if (submitting) return;
 
-    // Validation
     const id = extractYouTubeId(form.youtubeUrl);
     if (!id) {
       setUrlError('Please enter a valid YouTube Video URL');
@@ -166,7 +168,6 @@ export const AdminVideosPage = () => {
     }
   };
 
-  // Submit Edit Video
   const handleEditSubmit = async (e) => {
     e.preventDefault();
     if (submitting || !selectedVideo) return;
@@ -208,7 +209,6 @@ export const AdminVideosPage = () => {
     }
   };
 
-  // Submit Delete Video
   const handleDeleteConfirm = async () => {
     if (submitting || !selectedVideo) return;
 
@@ -230,7 +230,6 @@ export const AdminVideosPage = () => {
     }
   };
 
-  // Filtered videos based on search
   const filteredVideos = videos.filter((v) => {
     if (!search.trim()) return true;
     const q = search.toLowerCase();
@@ -390,7 +389,8 @@ export const AdminVideosPage = () => {
                     alt={video.title}
                     className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                     onError={(e) => {
-                      e.target.src = getYouTubeThumbnailUrl(video.youtubeId);
+                      e.currentTarget.onerror = null;
+                      e.currentTarget.src = getYouTubeThumbnailUrl(video.youtubeId);
                     }}
                   />
                   <div className="absolute inset-0 bg-black/30 group-hover:bg-black/15 transition-colors flex items-center justify-center">
@@ -537,7 +537,7 @@ export const AdminVideosPage = () => {
                   required
                   value={form.title}
                   onChange={(e) => setForm({ ...form, title: e.target.value })}
-                  placeholder="e.g. Anti-Drug Movement Marathon 2026 Promo Anthem"
+                  placeholder="e.g. Anti-Drug Movement Marathon 2027 Promo Anthem"
                   className="w-full px-4 py-2.5 rounded-xl bg-[var(--bg-primary)] border border-[var(--border-color)] text-xs font-bold text-[var(--text-primary)] focus:outline-none focus:border-red-500"
                 />
               </div>

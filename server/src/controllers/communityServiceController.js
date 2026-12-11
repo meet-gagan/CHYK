@@ -1,5 +1,7 @@
 import CommunityService from '../models/CommunityService.js';
 
+const escapeRegex = (str) => str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
 // Sanitize basic text to prevent XSS
 const sanitizeText = (text) => {
   if (!text) return '';
@@ -20,7 +22,7 @@ export const getPublicServices = async (req, res) => {
     }
 
     if (search && search.trim()) {
-      const regex = new RegExp(search.trim(), 'i');
+      const regex = new RegExp(escapeRegex(search.trim()), 'i');
       filter.$or = [
         { title: regex },
         { description: regex },
@@ -30,18 +32,21 @@ export const getPublicServices = async (req, res) => {
       ];
     }
 
+    const pageNum = Math.max(1, parseInt(page, 10) || 1);
+    const limitNum = Math.max(1, parseInt(limit, 10) || 50);
+
     const total = await CommunityService.countDocuments(filter);
     const services = await CommunityService.find(filter)
       .sort({ createdAt: -1 })
-      .skip((page - 1) * limit)
-      .limit(Number(limit))
+      .skip((pageNum - 1) * limitNum)
+      .limit(limitNum)
       .populate('userId', 'fullName phone role');
 
     res.json({
       success: true,
       data: {
         total,
-        page: Number(page),
+        page: pageNum,
         services,
       },
     });
@@ -102,7 +107,7 @@ export const createService = async (req, res) => {
       availability: sanitizeText(availability || 'Flexible / On-demand'),
       location: sanitizeText(location || 'Adoni, Andhra Pradesh'),
       status: 'ACTIVE',
-      isPublished: true, // Published immediately per prompt requirement
+      isPublished: true,
     });
 
     await newService.save();
@@ -132,8 +137,7 @@ export const updateService = async (req, res) => {
       return res.status(404).json({ success: false, message: 'Service not found' });
     }
 
-    // Verify ownership or admin role
-    const isOwner = service.userId.toString() === req.user._id.toString();
+    const isOwner = service.userId?.toString() === req.user._id.toString();
     const isAdmin = req.user.role === 'admin';
     if (!isOwner && !isAdmin) {
       return res.status(403).json({
@@ -150,7 +154,7 @@ export const updateService = async (req, res) => {
     if (skills !== undefined) service.skills = sanitizeText(skills);
     if (availability !== undefined) service.availability = sanitizeText(availability);
     if (location !== undefined) service.location = sanitizeText(location);
-    if (contactPhone !== undefined) service.contactPhone = contactPhone.trim();
+    if (contactPhone !== undefined) service.contactPhone = (contactPhone || '').trim();
     if (status && ['ACTIVE', 'PAUSED', 'CLOSED'].includes(status)) {
       service.status = status;
     }
@@ -178,7 +182,7 @@ export const deleteService = async (req, res) => {
       return res.status(404).json({ success: false, message: 'Service not found' });
     }
 
-    const isOwner = service.userId.toString() === req.user._id.toString();
+    const isOwner = service.userId?.toString() === req.user._id.toString();
     const isAdmin = req.user.role === 'admin';
     if (!isOwner && !isAdmin) {
       return res.status(403).json({

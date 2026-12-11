@@ -1,10 +1,9 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { mediaService } from '../../services/api';
 import {
   Image as ImageIcon,
   Plus,
   Search,
-  Filter,
   Grid,
   List,
   Edit2,
@@ -12,18 +11,11 @@ import {
   RefreshCw,
   Eye,
   CheckCircle,
-  XCircle,
   Upload,
   AlertTriangle,
   X,
-  Tag,
-  Folder,
-  Globe,
-  ExternalLink,
   ChevronLeft,
   ChevronRight,
-  FileText,
-  Maximize2,
 } from 'lucide-react';
 
 const CATEGORIES = [
@@ -48,29 +40,47 @@ const PAGES = [
   'General',
 ];
 
+const DEFAULT_PAGE_FILTER = 'Chinmaya Mission';
+
+const clearCmsCaches = () => {
+  try {
+    localStorage.removeItem('cms_activities');
+    localStorage.removeItem('cms_mission_activities');
+    localStorage.removeItem('cms_movement_activities');
+    localStorage.removeItem('cms_about_content');
+    localStorage.removeItem('cms_banners');
+    localStorage.removeItem('cms_homepage_config');
+    localStorage.setItem('cms_last_updated', Date.now().toString());
+    window.dispatchEvent(new Event('cms_updated'));
+  } catch {}
+};
+
+const formatFileSize = (bytes) => {
+  if (!bytes || bytes === 0) return 'N/A';
+  const k = 1024;
+  const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+  const i = Math.floor(Math.log(bytes) / Math.log(k));
+  return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+};
+
 export const AdminImagesPage = () => {
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
   const [pagination, setPagination] = useState({ page: 1, limit: 100, total: 0, pages: 1 });
-  const [viewMode, setViewMode] = useState('grid'); // 'grid' | 'table'
+  const [viewMode, setViewMode] = useState('grid');
 
-  // Filter States
   const [search, setSearch] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('ALL');
-  const [pageFilter, setPageFilter] = useState('Chinmaya Mission');
   const [statusFilter, setStatusFilter] = useState('ALL');
 
-  // Modal States
   const [showAddModal, setShowAddModal] = useState(false);
   const [showEditModal, setShowEditModal] = useState(false);
   const [showReplaceModal, setShowReplaceModal] = useState(false);
   const [showDetailsModal, setShowDetailsModal] = useState(false);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
 
-  // Selected Item
   const [selectedMedia, setSelectedMedia] = useState(null);
 
-  // Form State
   const [form, setForm] = useState({
     title: '',
     description: '',
@@ -89,21 +99,20 @@ export const AdminImagesPage = () => {
   const [previewDimensions, setPreviewDimensions] = useState({ width: 0, height: 0 });
   const [submitting, setSubmitting] = useState(false);
   const [statusMsg, setStatusMsg] = useState({ type: null, text: null });
+  const searchRef = useRef('');
   const fileInputRef = useRef(null);
   const editFileInputRef = useRef(null);
   const replaceFileInputRef = useRef(null);
 
-  // Fetch Media List
-  const fetchMedia = async (pageNo = 1) => {
-    setLoading(true);
+  const loadMediaPage = useCallback(async (pageNo = 1) => {
     try {
       const res = await mediaService.getMedia({
-        search,
+        search: searchRef.current,
         category: categoryFilter,
-        pageName: pageFilter,
+        pageName: DEFAULT_PAGE_FILTER,
         status: statusFilter,
         page: pageNo,
-        limit: pagination.limit,
+        limit: 100,
       });
 
       if (res.data?.success && res.data?.data) {
@@ -116,18 +125,25 @@ export const AdminImagesPage = () => {
     } finally {
       setLoading(false);
     }
-  };
+  }, [categoryFilter, statusFilter]);
+
+  const fetchMedia = useCallback(
+    (pageNo = 1) => {
+      setLoading(true);
+      return loadMediaPage(pageNo);
+    },
+    [loadMediaPage]
+  );
 
   useEffect(() => {
-    fetchMedia(1);
-  }, [categoryFilter, pageFilter, statusFilter]);
+    loadMediaPage(1);
+  }, [loadMediaPage]);
 
   const handleSearchSubmit = (e) => {
     e.preventDefault();
     fetchMedia(1);
   };
 
-  // Preview File & Calculate Image Dimensions
   const handleFileChange = (file) => {
     if (!file) return;
 
@@ -145,7 +161,6 @@ export const AdminImagesPage = () => {
     const objectUrl = URL.createObjectURL(file);
     setPreviewUrl(objectUrl);
 
-    // Read Dimensions
     const img = new Image();
     img.onload = () => {
       setPreviewDimensions({ width: img.width, height: img.height });
@@ -153,20 +168,6 @@ export const AdminImagesPage = () => {
     img.src = objectUrl;
   };
 
-  const clearCmsCaches = () => {
-    try {
-      localStorage.removeItem('cms_activities');
-      localStorage.removeItem('cms_mission_activities');
-      localStorage.removeItem('cms_movement_activities');
-      localStorage.removeItem('cms_about_content');
-      localStorage.removeItem('cms_banners');
-      localStorage.removeItem('cms_homepage_config');
-      localStorage.setItem('cms_last_updated', Date.now().toString());
-      window.dispatchEvent(new Event('cms_updated'));
-    } catch (_) {}
-  };
-
-  // Create Image Record
   const handleAddSubmit = async (e) => {
     e.preventDefault();
     if (!form.file) {
@@ -211,7 +212,6 @@ export const AdminImagesPage = () => {
     }
   };
 
-  // Edit Image & Metadata Submit
   const handleEditSubmit = async (e) => {
     e.preventDefault();
     if (!selectedMedia) return;
@@ -256,7 +256,6 @@ export const AdminImagesPage = () => {
     }
   };
 
-  // Replace Image File Submit
   const handleReplaceSubmit = async (e) => {
     e.preventDefault();
     if (!selectedMedia || !form.file) {
@@ -286,7 +285,6 @@ export const AdminImagesPage = () => {
     }
   };
 
-  // Delete Media
   const handleDeleteConfirm = async (force = false) => {
     if (!selectedMedia) return;
 
@@ -320,8 +318,8 @@ export const AdminImagesPage = () => {
       description: item.description || '',
       caption: item.caption || '',
       altText: item.altText || '',
-      category: item.category || 'Home',
-      page: item.page || 'Home',
+      category: item.category || 'Temples & Sevas',
+      page: item.page || 'Chinmaya Mission',
       section: item.section || 'General',
       tags: Array.isArray(item.tags) ? item.tags.join(', ') : item.tags || '',
       status: item.status || 'ACTIVE',
@@ -354,26 +352,18 @@ export const AdminImagesPage = () => {
       title: '',
       description: '',
       caption: '',
-      altText: 'Anti-Drug Movement Marathon 2026 Asset',
-      category: 'Home',
-      page: 'Home',
-      section: 'Hero Banner',
+      altText: 'Chinmaya Mission Adoni Asset',
+      category: 'Temples & Sevas',
+      page: 'Chinmaya Mission',
+      section: 'Temples',
       tags: '',
       status: 'ACTIVE',
-      displayOrder: 0,
+      displayOrder: 1,
       file: null,
     });
     setPreviewUrl(null);
     setPreviewDimensions({ width: 0, height: 0 });
     setSelectedMedia(null);
-  };
-
-  const formatFileSize = (bytes) => {
-    if (!bytes || bytes === 0) return 'N/A';
-    const k = 1024;
-    const sizes = ['Bytes', 'KB', 'MB', 'GB'];
-    const i = Math.floor(Math.log(bytes) / Math.log(k));
-    return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
   };
 
   return (
@@ -430,7 +420,10 @@ export const AdminImagesPage = () => {
             <input
               type="text"
               value={search}
-              onChange={(e) => setSearch(e.target.value)}
+              onChange={(e) => {
+                searchRef.current = e.target.value;
+                setSearch(e.target.value);
+              }}
               placeholder="Search images by name, title, tags, page..."
               className="w-full py-2.5 pl-10 pr-24 rounded-2xl bg-[var(--bg-primary)] border border-[var(--border-color)] text-xs text-[var(--text-primary)] focus:outline-none focus:border-[var(--cyan)]"
             />
@@ -447,7 +440,12 @@ export const AdminImagesPage = () => {
             <span className="text-xs font-bold text-[var(--text-muted)] whitespace-nowrap hidden sm:inline">Category:</span>
             <select
               value={categoryFilter}
-              onChange={(e) => setCategoryFilter(e.target.value)}
+              onChange={(e) => {
+                if (e.target.value !== categoryFilter) {
+                  setLoading(true);
+                  setCategoryFilter(e.target.value);
+                }
+              }}
               className="w-full py-2.5 px-3 rounded-2xl bg-[var(--bg-primary)] border border-[var(--border-color)] text-xs font-semibold text-[var(--text-primary)] focus:outline-none focus:border-[var(--cyan)] cursor-pointer"
             >
               {CATEGORIES.map((cat) => (
@@ -461,7 +459,12 @@ export const AdminImagesPage = () => {
           <div className="md:col-span-2 flex items-center gap-2">
             <select
               value={statusFilter}
-              onChange={(e) => setStatusFilter(e.target.value)}
+              onChange={(e) => {
+                if (e.target.value !== statusFilter) {
+                  setLoading(true);
+                  setStatusFilter(e.target.value);
+                }
+              }}
               className="w-full py-2.5 px-3 rounded-2xl bg-[var(--bg-primary)] border border-[var(--border-color)] text-xs font-semibold text-[var(--text-primary)] focus:outline-none focus:border-[var(--cyan)] cursor-pointer"
             >
               <option value="ALL">All Status</option>
@@ -505,7 +508,12 @@ export const AdminImagesPage = () => {
             <button
               key={cat}
               type="button"
-              onClick={() => setCategoryFilter(cat)}
+              onClick={() => {
+                if (cat !== categoryFilter) {
+                  setLoading(true);
+                  setCategoryFilter(cat);
+                }
+              }}
               className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${
                 categoryFilter === cat
                   ? 'bg-[var(--cyan)] text-white shadow-sm'

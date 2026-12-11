@@ -1,4 +1,4 @@
-import React, { useState, useRef, useCallback } from 'react';
+import React, { useState, useRef, useCallback, useEffect } from 'react';
 import {
   ChevronLeft,
   ChevronRight,
@@ -129,8 +129,14 @@ export const MythsVsFactsSection = ({ content }) => {
   const [isTransitioning, setIsTransitioning] = useState(false);
   const touchStartXRef = useRef(null);
 
-  // Set of card IDs whose Fact answers have been revealed by clicking
   const [revealedCardIds, setRevealedCardIds] = useState(() => new Set());
+  const transitionTimerRef = useRef(null);
+
+  useEffect(() => {
+    return () => {
+      if (transitionTimerRef.current) clearTimeout(transitionTimerRef.current);
+    };
+  }, []);
 
   const toggleFactReveal = useCallback((cardId) => {
     setRevealedCardIds((prev) => {
@@ -145,37 +151,38 @@ export const MythsVsFactsSection = ({ content }) => {
   }, []);
 
   const totalCards = cardsData.length;
-  const currentCard = cardsData[currentIndex] || cardsData[0];
+  const activeIndex = currentIndex < totalCards ? currentIndex : 0;
+  const currentCard = cardsData[activeIndex];
 
   const triggerSlide = useCallback((nextIndex, direction) => {
     if (nextIndex < 0 || nextIndex >= totalCards) return;
     setSlideDirection(direction);
     setIsTransitioning(true);
     setCurrentIndex(nextIndex);
-    setTimeout(() => {
+    if (transitionTimerRef.current) clearTimeout(transitionTimerRef.current);
+    transitionTimerRef.current = setTimeout(() => {
       setIsTransitioning(false);
     }, 320);
   }, [totalCards]);
 
   const handlePrev = () => {
-    if (currentIndex > 0 && !isTransitioning) {
-      triggerSlide(currentIndex - 1, 'prev');
+    if (activeIndex > 0 && !isTransitioning) {
+      triggerSlide(activeIndex - 1, 'prev');
     }
   };
 
   const handleNext = () => {
-    if (currentIndex < totalCards - 1 && !isTransitioning) {
-      triggerSlide(currentIndex + 1, 'next');
+    if (activeIndex < totalCards - 1 && !isTransitioning) {
+      triggerSlide(activeIndex + 1, 'next');
     }
   };
 
   const handleDotClick = (index) => {
-    if (index === currentIndex || isTransitioning) return;
-    const direction = index > currentIndex ? 'next' : 'prev';
+    if (index === activeIndex || isTransitioning) return;
+    const direction = index > activeIndex ? 'next' : 'prev';
     triggerSlide(index, direction);
   };
 
-  // Touch Swipe Handlers for mobile gestures
   const handleTouchStart = (e) => {
     touchStartXRef.current = e.touches[0].clientX;
   };
@@ -185,7 +192,6 @@ export const MythsVsFactsSection = ({ content }) => {
     const touchEndX = e.changedTouches[0].clientX;
     const diffX = touchStartXRef.current - touchEndX;
 
-    // Minimum swipe threshold of 45px
     if (Math.abs(diffX) > 45) {
       if (diffX > 0) {
         handleNext();
@@ -196,8 +202,7 @@ export const MythsVsFactsSection = ({ content }) => {
     touchStartXRef.current = null;
   };
 
-  // Format counter (e.g. 01 / 16, 02 / 16, ..., 16 / 16)
-  const formattedCounter = `${String(currentIndex + 1).padStart(2, '0')} / ${String(totalCards).padStart(2, '0')}`;
+  const formattedCounter = `${String(activeIndex + 1).padStart(2, '0')} / ${String(totalCards).padStart(2, '0')}`;
 
   const sectionTitle = content?.title || "MYTH's VS FACT's";
   const sectionSubtitle = content?.subtitle || 'Know the truth. Make the right choice.';
@@ -221,7 +226,7 @@ export const MythsVsFactsSection = ({ content }) => {
             type="button"
             className="mvf-nav-btn mvf-nav-btn-prev"
             onClick={handlePrev}
-            disabled={currentIndex === 0}
+            disabled={activeIndex === 0}
             aria-label="Previous card"
             title="Previous card"
           >
@@ -338,7 +343,7 @@ export const MythsVsFactsSection = ({ content }) => {
               {currentCard.type !== 'intro' && (
                 <div className="mvf-card-footer">
                   <span className="mvf-card-category">
-                    Myth & Fact #{currentIndex}
+                    Myth & Fact #{activeIndex}
                   </span>
                   <span className="mvf-counter" aria-live="polite">
                     {formattedCounter}
@@ -352,7 +357,7 @@ export const MythsVsFactsSection = ({ content }) => {
             type="button"
             className="mvf-nav-btn mvf-nav-btn-next"
             onClick={handleNext}
-            disabled={currentIndex === totalCards - 1}
+            disabled={activeIndex === totalCards - 1}
             aria-label="Next card"
             title="Next card"
           >
@@ -365,7 +370,7 @@ export const MythsVsFactsSection = ({ content }) => {
             type="button"
             className="mvf-mobile-btn"
             onClick={handlePrev}
-            disabled={currentIndex === 0}
+            disabled={activeIndex === 0}
             aria-label="Previous card"
           >
             <ChevronLeft className="w-4 h-4" />
@@ -380,7 +385,7 @@ export const MythsVsFactsSection = ({ content }) => {
             type="button"
             className="mvf-mobile-btn mvf-mobile-btn-primary"
             onClick={handleNext}
-            disabled={currentIndex === totalCards - 1}
+            disabled={activeIndex === totalCards - 1}
             aria-label="Next card"
           >
             <span>Next</span>
@@ -390,15 +395,15 @@ export const MythsVsFactsSection = ({ content }) => {
 
         <div className="mvf-progress-container">
           <div className="mvf-progress-track" role="tablist" aria-label="Card selection pagination">
-            {CARDS_DATA.map((card, idx) => (
+            {cardsData.map((card, idx) => (
               <button
                 key={card.id}
                 type="button"
                 role="tab"
-                aria-selected={idx === currentIndex}
+                aria-selected={idx === activeIndex}
                 aria-label={`Go to Card ${idx + 1}`}
                 onClick={() => handleDotClick(idx)}
-                className={`mvf-progress-dot ${idx === currentIndex ? 'active' : ''}`}
+                className={`mvf-progress-dot ${idx === activeIndex ? 'active' : ''}`}
               />
             ))}
           </div>

@@ -1,29 +1,24 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { adminMediaService } from '../services/adminApi';
 import {
-  Image as ImageIcon,
   Upload,
   Trash2,
   Copy,
   Check,
   RefreshCw,
   Filter,
-  Plus,
   CheckCircle,
   AlertTriangle,
-  ExternalLink,
   Pencil,
   Save,
   X,
   Globe,
   Activity,
-  Sparkles,
 } from 'lucide-react';
 
 export const ImagesMediaPage = () => {
   const [selectedWebsite, setSelectedWebsite] = useState('chinmaya');
   const [mediaList, setMediaList] = useState([]);
-  const [categories, setCategories] = useState([]);
   const [selectedCategory, setSelectedCategory] = useState('ALL');
   const [loading, setLoading] = useState(true);
   const [uploading, setUploading] = useState(false);
@@ -38,6 +33,17 @@ export const ImagesMediaPage = () => {
 
   const [editingMedia, setEditingMedia] = useState(null);
   const [updatingMedia, setUpdatingMedia] = useState(false);
+  const uploadFileInputRef = useRef(null);
+
+  const editPreviewUrl = useMemo(
+    () => (editingMedia?.newFile ? URL.createObjectURL(editingMedia.newFile) : editingMedia?.url || ''),
+    [editingMedia?.newFile, editingMedia?.url]
+  );
+
+  useEffect(() => {
+    if (!editingMedia?.newFile || !editPreviewUrl.startsWith('blob:')) return undefined;
+    return () => URL.revokeObjectURL(editPreviewUrl);
+  }, [editingMedia?.newFile, editPreviewUrl]);
 
   const CHINMAYA_CATEGORIES = [
     'Upcoming events',
@@ -71,21 +77,18 @@ export const ImagesMediaPage = () => {
     }));
   };
 
-  const fetchMedia = async () => {
+  const fetchMedia = useCallback(async () => {
     setLoading(true);
     try {
-      const [mediaRes, catRes] = await Promise.all([
-        adminMediaService.getMedia({
-          website: selectedWebsite,
-          category: selectedCategory !== 'ALL' ? selectedCategory : undefined,
-          limit: 200,
-        }),
-        adminMediaService.getCategories({ website: selectedWebsite }),
-      ]);
+      const mediaRes = await adminMediaService.getMedia({
+        website: selectedWebsite,
+        category: selectedCategory !== 'ALL' ? selectedCategory : undefined,
+        limit: 200,
+      });
 
       if (mediaRes.data?.success) {
         const rawItems = mediaRes.data.data.items || mediaRes.data.data || [];
-        // Strictly deduplicate by URL and title so no duplicate photo ever renders in admin panel
+        // Deduplicate assets by URL so each image renders once
         const seenUrls = new Set();
         const uniqueItems = [];
         rawItems.forEach((item) => {
@@ -97,17 +100,16 @@ export const ImagesMediaPage = () => {
         });
         setMediaList(uniqueItems);
       }
-      if (catRes.data?.success) setCategories(catRes.data.data);
     } catch (err) {
       console.error('Failed to load media:', err);
     } finally {
       setLoading(false);
     }
-  };
+  }, [selectedWebsite, selectedCategory]);
 
   useEffect(() => {
     fetchMedia();
-  }, [selectedWebsite, selectedCategory]);
+  }, [fetchMedia]);
 
   const handleUpload = async (e) => {
     e.preventDefault();
@@ -135,6 +137,7 @@ export const ImagesMediaPage = () => {
           message: 'Image asset and description uploaded successfully! Synced across website.',
         });
         setUploadForm({ title: '', category: defaultCategory, description: '', file: null });
+        if (uploadFileInputRef.current) uploadFileInputRef.current.value = '';
         fetchMedia();
       }
     } catch (err) {
@@ -165,7 +168,7 @@ export const ImagesMediaPage = () => {
         });
         fetchMedia();
       }
-    } catch (err) {
+    } catch {
       alert('Failed to delete media');
     }
   };
@@ -407,6 +410,7 @@ export const ImagesMediaPage = () => {
               Select Image File *
             </label>
             <input
+              ref={uploadFileInputRef}
               type="file"
               required
               accept="image/*"
@@ -615,7 +619,7 @@ export const ImagesMediaPage = () => {
             <form onSubmit={handleSaveEdit} className="space-y-4 text-xs">
               <div className="flex items-start gap-4 p-3 rounded-2xl bg-[#0B132B] border border-white/10">
                 <img
-                  src={editingMedia.newFile ? URL.createObjectURL(editingMedia.newFile) : editingMedia.url}
+                  src={editPreviewUrl}
                   alt={editingMedia.title}
                   className="w-24 h-24 object-cover rounded-xl border border-white/20 shrink-0 bg-black"
                 />

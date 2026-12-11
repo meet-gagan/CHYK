@@ -1,12 +1,14 @@
 import Volunteer from '../models/Volunteer.js';
 
+const escapeRegex = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
 /**
  * Public: Submit a volunteering application
  * POST /api/volunteers
  */
 export const submitVolunteer = async (req, res) => {
   try {
-    const { fullName, name, dob, phone, phoneNumber, email, emailId, interest } = req.body;
+    const { fullName, name, dob, phone, phoneNumber, email, emailId, interest } = req.body || {};
 
     const applicantName = (fullName || name || '').trim();
     const applicantDob = (dob || '').trim();
@@ -75,8 +77,7 @@ export const getVolunteersAdmin = async (req, res) => {
     }
 
     if (search && search.trim()) {
-      const s = search.trim();
-      const regex = new RegExp(s, 'i');
+      const regex = new RegExp(escapeRegex(search.trim()), 'i');
       query.$or = [
         { fullName: regex },
         { phone: regex },
@@ -85,13 +86,14 @@ export const getVolunteersAdmin = async (req, res) => {
       ];
     }
 
-    const pageNum = parseInt(page, 10) || 1;
-    const limitNum = parseInt(limit, 10) || 100;
+    const pageNum = Math.max(1, parseInt(page, 10) || 1);
+    const limitNum = Math.max(1, parseInt(limit, 10) || 100);
     const skip = (pageNum - 1) * limitNum;
 
-    const [volunteers, total, newCount, contactedCount, approvedCount] = await Promise.all([
+    const [volunteers, total, totalAll, newCount, contactedCount, approvedCount] = await Promise.all([
       Volunteer.find(query).sort({ createdAt: -1 }).skip(skip).limit(limitNum),
       Volunteer.countDocuments(query),
+      Volunteer.countDocuments(),
       Volunteer.countDocuments({ status: 'NEW' }),
       Volunteer.countDocuments({ status: 'CONTACTED' }),
       Volunteer.countDocuments({ status: 'APPROVED' }),
@@ -107,7 +109,7 @@ export const getVolunteersAdmin = async (req, res) => {
         limit: limitNum,
       },
       stats: {
-        totalAll: await Volunteer.countDocuments(),
+        totalAll,
         newCount,
         contactedCount,
         approvedCount,
@@ -129,7 +131,7 @@ export const getVolunteersAdmin = async (req, res) => {
 export const updateVolunteerStatus = async (req, res) => {
   try {
     const { id } = req.params;
-    const { status, notes } = req.body;
+    const { status, notes } = req.body || {};
 
     const validStatuses = ['NEW', 'CONTACTED', 'APPROVED', 'ARCHIVED'];
     if (status && !validStatuses.includes(status)) {

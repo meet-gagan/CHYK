@@ -1,25 +1,20 @@
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { contentService, webContentService } from '../services/api';
 import {
   Flame,
   Sparkles,
-  Landmark,
   Heart,
   Zap,
   Users,
   Sun,
-  Shield,
   X,
   ChevronRight,
   Maximize2,
-  Calendar,
   MapPin,
   ArrowRight,
   Clock,
 } from 'lucide-react';
 
-// Featured Wings (Devi Group & Balvihar Classes) directly from the Chinmaya Mission Adoni page
 const FEATURED_WINGS = [
   {
     id: 'devi-group',
@@ -105,7 +100,6 @@ const FEATURED_WINGS = [
   },
 ];
 
-// CHYK Feature Section Data (Matching Chinmaya Mission Adoni layout)
 const CHYK_FEATURE_DATA = {
   heading: 'CHINMAYA YUVA KENDRA (CHYK), ADONI',
   p1: 'Chinmaya Yuva Kendra (CHYK), the youth wing of Chinmaya Mission, provides a platform for young people to explore spiritual knowledge, cultivate leadership qualities and participate in meaningful community initiatives.',
@@ -137,7 +131,6 @@ const CHYK_FEATURE_DATA = {
   },
 };
 
-// Reusable Activity Card Component (For Additional Activities)
 const ActivityCard = ({ activity, onSelect }) => {
   const isSanjeevaraya =
     activity.id === 'chinmaya-sanjeevaraya-temple' ||
@@ -154,6 +147,8 @@ const ActivityCard = ({ activity, onSelect }) => {
           src={cardImgSrc}
           alt={activity.imageAlt || activity.title}
           onError={(e) => {
+            if (e.currentTarget.dataset.fallbackApplied) return;
+            e.currentTarget.dataset.fallbackApplied = '1';
             if (isSanjeevaraya) {
               e.currentTarget.src = '/assets/images/chinmaya-sanjeevaraya-temple.png';
             } else if (activity.id === 'shanta-malleshwara-temple' || activity.title?.toLowerCase().includes('malleshwara')) {
@@ -241,7 +236,6 @@ const ActivityCard = ({ activity, onSelect }) => {
 export const ActivitiesPage = () => {
   const [selectedActivity, setSelectedActivity] = useState(null);
 
-  // Centralized structured data for additional activities
   const additionalActivities = [
     {
       id: 'kuchipudi-classes',
@@ -402,6 +396,8 @@ export const ActivitiesPage = () => {
                   src={card.imageUrl}
                   alt={card.title}
                   onError={(e) => {
+                    if (e.currentTarget.dataset.fallbackApplied) return;
+                    e.currentTarget.dataset.fallbackApplied = '1';
                     e.currentTarget.src =
                       card.id === 'devi-group'
                         ? '/assets/images/activity-devigroup.jpg'
@@ -501,6 +497,8 @@ export const ActivitiesPage = () => {
                   aria-hidden="true"
                   className="absolute inset-0 w-full h-full object-cover blur-xl opacity-45 scale-110 pointer-events-none"
                   onError={(e) => {
+                    if (e.currentTarget.dataset.fallbackApplied) return;
+                    e.currentTarget.dataset.fallbackApplied = '1';
                     e.currentTarget.src = '/assets/chyk-group.jpg';
                   }}
                 />
@@ -510,6 +508,8 @@ export const ActivitiesPage = () => {
                   alt="CHYK Youth Power"
                   className="relative z-10 w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-500"
                   onError={(e) => {
+                    if (e.currentTarget.dataset.fallbackApplied) return;
+                    e.currentTarget.dataset.fallbackApplied = '1';
                     e.currentTarget.src = '/assets/chyk-group.jpg';
                   }}
                 />
@@ -553,6 +553,8 @@ export const ActivitiesPage = () => {
                 src={selectedActivity.imageUrl}
                 alt={selectedActivity.imageAlt || selectedActivity.title}
                 onError={(e) => {
+                  if (e.currentTarget.dataset.fallbackApplied) return;
+                  e.currentTarget.dataset.fallbackApplied = '1';
                   if (
                     selectedActivity.id === 'chinmaya-sanjeevaraya-temple' ||
                     selectedActivity.title?.toLowerCase().includes('sanjeevaraya')

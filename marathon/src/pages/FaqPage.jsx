@@ -8,7 +8,6 @@ import {
   CheckCircle2,
   ExternalLink,
   ShieldCheck,
-  Sparkles,
 } from 'lucide-react';
 import { faqService, contactService, webContentService } from '../services/api';
 import { renderNoBreakMiniMarathon } from '../utils/textUtils';
@@ -63,12 +62,10 @@ export const FaqPage = () => {
   });
   const [openFaq, setOpenFaq] = useState(null);
   const [showAskForm, setShowAskForm] = useState(false);
-  const [loading, setLoading] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [submitSuccess, setSubmitSuccess] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
 
-  // Form state
   const [formData, setFormData] = useState({
     name: '',
     phone: '',
@@ -78,15 +75,13 @@ export const FaqPage = () => {
   const ADMIN_PANEL_URL =
     import.meta.env.VITE_ADMIN_URL || 'https://chinmaya-mission-adoni-admin.vercel.app';
 
-  // Fetch dynamic FAQs from multi-website CMS & backend
   useEffect(() => {
     const fetchFaqs = async () => {
-      setLoading(true);
       try {
         const webRes = await webContentService.getPublicPage('marathon', 'faqs');
         if (webRes.data?.success && webRes.data?.data) {
           setPageData(webRes.data.data);
-          try { localStorage.setItem('cached_cms_marathon_faqs', JSON.stringify(webRes.data.data)); } catch (_) {}
+          try { localStorage.setItem('cached_cms_marathon_faqs', JSON.stringify(webRes.data.data)); } catch {}
           const items = webRes.data.data.fieldsMap?.faq_list?.items;
           if (Array.isArray(items) && items.length > 0) {
             setFaqs(items.map((it) => ({
@@ -100,7 +95,6 @@ export const FaqPage = () => {
                 .replace(/20\s*December\s*2026|24\s*January\s*2027/gi, '31 January 2027')
                 .replace(/20\s*Dec\s*2026|24\s*Jan\s*2027/gi, '31 Jan 2027'),
             })));
-            setLoading(false);
             return;
           }
         }
@@ -122,8 +116,6 @@ export const FaqPage = () => {
         }
       } catch (err) {
         console.warn('Using default marathon FAQs:', err.message);
-      } finally {
-        setLoading(false);
       }
     };
     fetchFaqs();
@@ -155,7 +147,6 @@ export const FaqPage = () => {
 
       setSubmitSuccess(true);
 
-      // Redirect to the Admin Panel after a short delay
       setTimeout(() => {
         window.location.href = ADMIN_PANEL_URL;
       }, 2000);

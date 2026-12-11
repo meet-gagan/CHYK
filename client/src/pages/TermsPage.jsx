@@ -5,12 +5,8 @@ import {
   Scale,
   Printer,
   Search,
-  Building,
   Calendar,
-  CheckCircle,
   HelpCircle,
-  Mail,
-  MapPin,
 } from 'lucide-react';
 import { legalService } from '../services/api';
 
@@ -100,12 +96,11 @@ export const TermsPage = () => {
     try {
       const cached = localStorage.getItem('cached_legal_chinmaya_terms');
       return cached ? JSON.parse(cached) : DEFAULT_CHINMAYA_TERMS;
-    } catch (_) {
+    } catch {
       return DEFAULT_CHINMAYA_TERMS;
     }
   });
 
-  const [loading, setLoading] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
 
   useEffect(() => {
@@ -114,7 +109,6 @@ export const TermsPage = () => {
 
     const loadDoc = async () => {
       try {
-        setLoading(true);
         const res = await legalService.getLegalDoc('chinmaya', 'terms');
         if (res.data?.success && res.data?.data) {
           const fresh = {
@@ -128,12 +122,10 @@ export const TermsPage = () => {
           setDoc(fresh);
           try {
             localStorage.setItem('cached_legal_chinmaya_terms', JSON.stringify(fresh));
-          } catch (_) {}
+          } catch {}
         }
       } catch (err) {
         console.warn('Using cached / default Chinmaya terms:', err.message);
-      } finally {
-        setLoading(false);
       }
     };
 

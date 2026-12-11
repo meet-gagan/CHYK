@@ -29,16 +29,18 @@ export const Navbar = () => {
   const templesDropdownRef = useRef(null);
   const userDropdownRef = useRef(null);
   const location = useLocation();
+  const [prevPathname, setPrevPathname] = useState(location.pathname);
 
-  // Close mobile drawer and dropdowns on route change
-  useEffect(() => {
+  // Reset open drawers and dropdowns during render when route changes
+  if (prevPathname !== location.pathname) {
+    setPrevPathname(location.pathname);
     setMobileMenuOpen(false);
     setDesktopAboutOpen(false);
     setMobileAboutOpen(false);
     setDesktopTemplesOpen(false);
     setMobileTemplesOpen(false);
     setUserDropdownOpen(false);
-  }, [location.pathname]);
+  }
 
   // Click outside listener for desktop dropdowns
   useEffect(() => {

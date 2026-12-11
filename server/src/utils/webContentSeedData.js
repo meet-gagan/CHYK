@@ -935,7 +935,7 @@ export const DEFAULT_WEBSITE_PAGES = {
           order: 1,
           isEnabled: true,
           fields: [
-            { key: 'brandTitle', label: 'Brand Title', type: 'text', value: 'ANTI-DRUG 2026' },
+            { key: 'brandTitle', label: 'Brand Title', type: 'text', value: 'ANTI-DRUG 2027' },
             {
               key: 'description',
               label: 'Slogan Description',

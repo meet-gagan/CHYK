@@ -8,6 +8,24 @@ import registrationService from '../services/registrationService.js';
 import { syncRegistrationToGoogleSheets } from '../config/googleSheets.js';
 import * as XLSX from 'xlsx';
 
+const escapeRegex = (str) => str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+const fetchUniqueBatchStudents = async (batchId, sortOption) => {
+  const [marathonStudents, legacyStudents] = await Promise.all([
+    MarathonRegistration.find({ batchId }).sort(sortOption).lean(),
+    Registration.find({ batchId }).sort(sortOption).lean(),
+  ]);
+  const seen = new Set();
+  const students = [];
+  for (const s of [...marathonStudents, ...legacyStudents]) {
+    if (s?.registrationId && !seen.has(s.registrationId)) {
+      seen.add(s.registrationId);
+      students.push(s);
+    }
+  }
+  return students;
+};
+
 export const getDashboardStats = async (req, res) => {
   try {
     const formFilter = {
@@ -200,18 +218,7 @@ export const getBulkBatches = async (req, res) => {
 export const getBatchStudents = async (req, res) => {
   try {
     const { batchId } = req.params;
-    const [marathonStudents, legacyStudents] = await Promise.all([
-      MarathonRegistration.find({ batchId }).sort({ registrationIndex: 1, createdAt: 1, fullName: 1 }).lean(),
-      Registration.find({ batchId }).sort({ registrationIndex: 1, createdAt: 1, fullName: 1 }).lean(),
-    ]);
-    const seen = new Set();
-    const students = [];
-    for (const s of [...marathonStudents, ...legacyStudents]) {
-      if (s?.registrationId && !seen.has(s.registrationId)) {
-        seen.add(s.registrationId);
-        students.push(s);
-      }
-    }
+    const students = await fetchUniqueBatchStudents(batchId, { registrationIndex: 1, createdAt: 1, fullName: 1 });
     res.json({ success: true, data: students });
   } catch (err) {
     res.status(500).json({ success: false, message: err.message });
@@ -226,9 +233,12 @@ export const downloadBatchSpreadsheet = async (req, res) => {
       return res.status(404).json({ success: false, message: 'Batch not found' });
     }
 
+    const safeInstitution = batch.institutionName || 'Batch';
+
     if (batch.fileData) {
       const buffer = Buffer.from(batch.fileData, 'base64');
-      const filename = batch.fileName || `${batch.institutionName.replace(/\s+/g, '_')}_${batchId}.xlsx`;
+      const rawFilename = batch.fileName || `${safeInstitution.replace(/\s+/g, '_')}_${batchId}.xlsx`;
+      const filename = rawFilename.replace(/["\r\n]/g, '_');
       const mimeType = batch.fileMimeType || 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 
       res.setHeader('Content-Type', mimeType);
@@ -237,18 +247,7 @@ export const downloadBatchSpreadsheet = async (req, res) => {
     }
 
     // Fallback: Generate spreadsheet from stored student records for this batch
-    const [marathonStudents, legacyStudents] = await Promise.all([
-      MarathonRegistration.find({ batchId }).sort({ registrationIndex: 1, createdAt: 1 }).lean(),
-      Registration.find({ batchId }).sort({ registrationIndex: 1, createdAt: 1 }).lean(),
-    ]);
-    const seen = new Set();
-    const students = [];
-    for (const s of [...marathonStudents, ...legacyStudents]) {
-      if (s?.registrationId && !seen.has(s.registrationId)) {
-        seen.add(s.registrationId);
-        students.push(s);
-      }
-    }
+    const students = await fetchUniqueBatchStudents(batchId, { registrationIndex: 1, createdAt: 1 });
     const rows = students.map((s, idx) => ({
       'S.No': idx + 1,
       'Registration ID': s.registrationId,
@@ -260,7 +259,7 @@ export const downloadBatchSpreadsheet = async (req, res) => {
       'School / College': s.institutionName,
       'T-Shirt Size': s.tShirtSize,
       'Institution Type': s.institutionType,
-      'Registration Date': new Date(s.createdAt).toISOString().split('T')[0],
+      'Registration Date': s.createdAt ? new Date(s.createdAt).toISOString().split('T')[0] : 'N/A',
     }));
 
     const worksheet = XLSX.utils.json_to_sheet(rows);
@@ -268,7 +267,7 @@ export const downloadBatchSpreadsheet = async (req, res) => {
     XLSX.utils.book_append_sheet(workbook, worksheet, 'Students');
     const buffer = XLSX.write(workbook, { type: 'buffer', bookType: 'xlsx' });
 
-    const safeName = batch.institutionName.replace(/[^a-zA-Z0-9_-]/g, '_');
+    const safeName = safeInstitution.replace(/[^a-zA-Z0-9_-]/g, '_');
     const filename = `${safeName}_Students_${batchId}.xlsx`;
 
     res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
@@ -326,7 +325,7 @@ export const getIndividualRegistrationSummary = async (req, res) => {
       success: true,
       data: {
         ...summary,
-        sizes: summary.tshirtSizes, 
+        sizes: summary.tshirtSizes,
       },
     });
   } catch (err) {
@@ -341,8 +340,8 @@ export const getIndividualRegistrationSummary = async (req, res) => {
  */
 export const getAdminUsers = async (req, res) => {
   try {
-    const page = parseInt(req.query.page, 10) || 1;
-    const limit = parseInt(req.query.limit, 10) || 10;
+    const page = Math.max(1, parseInt(req.query.page, 10) || 1);
+    const limit = Math.max(1, parseInt(req.query.limit, 10) || 10);
     const skip = (page - 1) * limit;
     const { search, role, sortBy = 'createdAt', sortOrder = 'desc' } = req.query;
 
@@ -353,7 +352,7 @@ export const getAdminUsers = async (req, res) => {
     }
 
     if (search && search.trim()) {
-      const cleanSearch = search.trim();
+      const cleanSearch = escapeRegex(search.trim());
       const searchRegex = new RegExp(cleanSearch, 'i');
       query.$or = [
         { fullName: searchRegex },
@@ -363,8 +362,10 @@ export const getAdminUsers = async (req, res) => {
       ];
     }
 
+    const allowedSortFields = new Set(['createdAt', 'updatedAt', 'fullName', 'email', 'phone', 'role', 'profession', 'age']);
+    const safeSortBy = allowedSortFields.has(sortBy) ? sortBy : 'createdAt';
     const sortOption = {};
-    sortOption[sortBy] = sortOrder === 'asc' ? 1 : -1;
+    sortOption[safeSortBy] = sortOrder === 'asc' ? 1 : -1;
 
     const [users, totalCount, totalAdmins, totalRegularUsers] = await Promise.all([
       User.find(query)
@@ -416,7 +417,6 @@ export const getAdminUserById = async (req, res) => {
       return res.status(404).json({ success: false, message: 'User not found' });
     }
 
-    // Fetch user's registered marathon passes
     const registrations = await Registration.find({
       $or: [{ userId: user._id }, { contactNumber: user.phone }],
     })
@@ -542,7 +542,7 @@ export const bulkDeleteAdminUsers = async (req, res) => {
 
     // Filter out requesting administrator's own account to prevent self-deletion
     const requestingAdminId = req.user?._id?.toString();
-    const targetIds = userIds.filter((id) => id.toString() !== requestingAdminId);
+    const targetIds = userIds.filter((id) => id && id.toString() !== requestingAdminId);
 
     const result = await User.deleteMany({ _id: { $in: targetIds } });
 
@@ -591,7 +591,7 @@ export const updateAdminProfile = async (req, res) => {
 
     if (fullName && fullName.trim()) admin.fullName = fullName.trim();
     if (email !== undefined) admin.email = email ? email.toLowerCase().trim() : null;
-    if (profession !== undefined) admin.profession = profession.trim();
+    if (profession !== undefined) admin.profession = (profession || '').trim();
     if (age) {
       const parsedAge = parseInt(age, 10);
       if (!isNaN(parsedAge) && parsedAge >= 5 && parsedAge <= 120) {
@@ -601,7 +601,6 @@ export const updateAdminProfile = async (req, res) => {
     if (phone) {
       const cleanPhone = phone.toString().replace(/\D/g, '');
       if (cleanPhone.length === 10) {
-        // Check phone uniqueness
         const duplicate = await User.findOne({ phone: cleanPhone, _id: { $ne: admin._id } });
         if (duplicate) {
           return res.status(409).json({ success: false, message: 'This phone number is already registered to another account.' });

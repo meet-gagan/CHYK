@@ -13,13 +13,8 @@ import {
   CheckCircle2,
   Edit3,
   QrCode,
-  Printer,
   ShieldCheck,
-  UploadCloud,
-  FileCheck,
-  Trash2,
   Check,
-  Smartphone,
   AlertTriangle,
 } from 'lucide-react';
 import { sevaBookingService } from '../services/api';
@@ -27,71 +22,50 @@ import { useAuth } from '../context/AuthContext';
 
 const AMOUNT_PRESETS = [501, 1001, 2501, 5001, 11000, 25000];
 
-export const DonationModal = ({
-  isOpen,
-  onClose,
-  modalTitle = 'Explore Contribution Options',
-  modalSubtitle = '',
-}) => {
+function formatReceiptDate(value) {
+  return new Date(value).toLocaleDateString('en-IN', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+  });
+}
+
+const DonationModalContent = ({ onClose, modalTitle, modalSubtitle }) => {
   const { normalUser } = useAuth();
   const [step, setStep] = useState('form'); // 'form' | 'review' | 'proof' | 'confirmed'
   const [formData, setFormData] = useState({
     amount: '',
-    name: normalUser?.fullName || '',
-    phoneNumber: normalUser?.phone || '',
-    email: normalUser?.email || '',
+    name: null,
+    phoneNumber: null,
+    email: null,
     dob: '',
     address: '',
     utrId: '',
     screenshot: '',
-    screenshotPreview: '',
-    screenshotSize: '',
   });
-
-  // Sync devotee info when normalUser becomes available
-  useEffect(() => {
-    if (normalUser) {
-      setFormData((prev) => ({
-        ...prev,
-        name: prev.name || normalUser.fullName || '',
-        phoneNumber: prev.phoneNumber || normalUser.phone || '',
-        email: prev.email || normalUser.email || '',
-      }));
-    }
-  }, [normalUser]);
-
   const [errors, setErrors] = useState({});
   const [step3Errors, setStep3Errors] = useState({});
   const [submittedReceipt, setSubmittedReceipt] = useState(null);
+  const [draftMeta, setDraftMeta] = useState(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  // Reset or lock scroll when modal opens/closes
-  useEffect(() => {
-    if (isOpen) {
-      document.body.style.overflow = 'hidden';
-      setStep('form');
-      setErrors({});
-      setStep3Errors({});
-    } else {
-      document.body.style.overflow = '';
-    }
-    return () => {
-      document.body.style.overflow = '';
-    };
-  }, [isOpen]);
+  const resolvedName = formData.name ?? normalUser?.fullName ?? '';
+  const resolvedPhone = formData.phoneNumber ?? normalUser?.phone ?? '';
+  const resolvedEmail = formData.email ?? normalUser?.email ?? '';
 
-  // Handle escape key
   useEffect(() => {
+    document.body.style.overflow = 'hidden';
     const handleKeyDown = (e) => {
-      if (e.key === 'Escape' && isOpen) {
+      if (e.key === 'Escape') {
         onClose();
       }
     };
     window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, onClose]);
-
-  if (!isOpen) return null;
+    return () => {
+      document.body.style.overflow = '';
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [onClose]);
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -109,19 +83,19 @@ export const DonationModal = ({
       newErrors.amount = 'Please enter a valid donation amount (₹)';
     }
 
-    if (!formData.name.trim()) {
+    if (!resolvedName.trim()) {
       newErrors.name = 'Please enter your full name';
     }
 
-    if (!formData.phoneNumber.trim()) {
+    if (!resolvedPhone.trim()) {
       newErrors.phoneNumber = 'Please enter your phone number';
-    } else if (!/^[0-9+-\s()]{7,15}$/.test(formData.phoneNumber.trim())) {
+    } else if (!/^[0-9+\s()-]{7,15}$/.test(resolvedPhone.trim())) {
       newErrors.phoneNumber = 'Please enter a valid phone number';
     }
 
-    if (!formData.email.trim()) {
+    if (!resolvedEmail.trim()) {
       newErrors.email = 'Please enter your email ID';
-    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email.trim())) {
+    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(resolvedEmail.trim())) {
       newErrors.email = 'Please enter a valid email address';
     }
 
@@ -129,16 +103,16 @@ export const DonationModal = ({
     return Object.keys(newErrors).length === 0;
   };
 
-  const validateStep3 = () => {
-    const newErrors = {};
-
-    setStep3Errors(newErrors);
-    return Object.keys(newErrors).length === 0;
-  };
-
   const handleReviewClick = (e) => {
     e.preventDefault();
     if (validateStep1()) {
+      const now = new Date();
+      setDraftMeta((prev) =>
+        prev || {
+          refId: `DON-${now.getTime().toString(36).slice(-5).toUpperCase()}`,
+          dateStr: formatReceiptDate(now),
+        }
+      );
       setStep('review');
     }
   };
@@ -147,61 +121,22 @@ export const DonationModal = ({
     setStep('proof');
   };
 
-  // File Upload Handler with FileReader preview
-  const handleFileChange = (e) => {
-    const file = e.target.files && e.target.files[0];
-    if (!file) return;
-
-    if (!file.type.startsWith('image/') && file.type !== 'application/pdf') {
-      setErrors((prev) => ({
-        ...prev,
-        screenshot: 'Please upload an image (PNG, JPG, JPEG) or PDF receipt',
-      }));
-      return;
-    }
-
-    if (file.size > 5 * 1024 * 1024) {
-      setErrors((prev) => ({
-        ...prev,
-        screenshot: 'File size should be less than 5MB',
-      }));
-      return;
-    }
-
-    const reader = new FileReader();
-    reader.onload = () => {
-      setFormData((prev) => ({
-        ...prev,
-        screenshot: file.name,
-        screenshotPreview: reader.result,
-        screenshotSize: (file.size / 1024).toFixed(1) + ' KB',
-      }));
-      setErrors((prev) => ({ ...prev, screenshot: '' }));
-    };
-    reader.readAsDataURL(file);
-  };
-
-  const handleRemoveScreenshot = () => {
-    setFormData((prev) => ({
-      ...prev,
-      screenshot: '',
-      screenshotPreview: '',
-      screenshotSize: '',
-    }));
-  };
-
-  // Final Submission Handler with MongoDB Database Persistence
   const handleSubmitProof = async (e) => {
     e.preventDefault();
-    if (!validateStep3()) return;
+    if (isSubmitting) return;
 
     setIsSubmitting(true);
-    setStep3Errors((prev) => ({ ...prev, general: '' }));
+    setStep3Errors({});
 
-    const refId = `CMS-${Date.now().toString(36).toUpperCase()}-${Math.random()
+    const now = Date.now();
+    const refId = `CMS-${now.toString(36).toUpperCase()}-${Math.random()
       .toString(36)
       .slice(2, 6)
       .toUpperCase()}`;
+
+    const trimmedName = resolvedName.trim();
+    const trimmedPhone = resolvedPhone.trim();
+    const trimmedEmail = resolvedEmail.trim();
 
     const record = {
       refId,
@@ -209,18 +144,18 @@ export const DonationModal = ({
       templeName: 'Chinmaya Mission, Adoni',
       sevaName: 'Devotee Mission Contribution & Vedic Seva',
       amount: Number(formData.amount),
-      name: formData.name.trim(),
-      devoteeName: formData.name.trim(),
-      phoneNumber: formData.phoneNumber.trim(),
-      phone: formData.phoneNumber.trim(),
-      email: formData.email.trim(),
+      name: trimmedName,
+      devoteeName: trimmedName,
+      phoneNumber: trimmedPhone,
+      phone: trimmedPhone,
+      email: trimmedEmail,
       dob: formData.dob,
       date: formData.dob,
       address: formData.address.trim(),
       panNumber: (formData.panNumber || '').trim(),
-      utrId: formData.utrId?.trim() || `WA-${Date.now().toString(36).toUpperCase()}`,
+      utrId: formData.utrId?.trim() || `WA-${now.toString(36).toUpperCase()}`,
       screenshotName: formData.screenshot || 'Sent via WhatsApp/Email',
-      submittedAt: new Date().toISOString(),
+      submittedAt: new Date(now).toISOString(),
       status: 'Payment Proof Submitted (Verification Pending)',
       userId: normalUser?._id || undefined,
     };
@@ -233,7 +168,7 @@ export const DonationModal = ({
         const existing = JSON.parse(localStorage.getItem('devotee_donations_history') || '[]');
         existing.unshift(savedDoc);
         localStorage.setItem('devotee_donations_history', JSON.stringify(existing.slice(0, 50)));
-      } catch (_) {}
+      } catch {}
 
       setSubmittedReceipt(savedDoc);
       setStep('confirmed');
@@ -252,21 +187,18 @@ export const DonationModal = ({
     }
   };
 
-  const handlePrint = () => {
-    window.print();
-  };
-
   const printRefId =
     submittedReceipt?.refId ||
-    `DON-${Date.now().toString(36).slice(-5).toUpperCase()}`;
+    submittedReceipt?.bookingId ||
+    draftMeta?.refId ||
+    'DON-PENDING';
 
   const printAmount = submittedReceipt?.amount || formData.amount || 0;
 
-  const printDateStr = new Date().toLocaleDateString('en-IN', {
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-  });
+  const receiptTimestamp = submittedReceipt?.submittedAt || submittedReceipt?.createdAt;
+  const printDateStr = receiptTimestamp
+    ? formatReceiptDate(receiptTimestamp)
+    : draftMeta?.dateStr || 'Pending';
 
   return (
     <>
@@ -538,7 +470,7 @@ export const DonationModal = ({
                           color: '#0f172a',
                         }}
                       >
-                        {submittedReceipt?.name || formData.name || '—'}
+                        {submittedReceipt?.name || submittedReceipt?.devoteeName || resolvedName || '—'}
                       </td>
                       <td
                         style={{
@@ -558,7 +490,7 @@ export const DonationModal = ({
                           color: '#0f172a',
                         }}
                       >
-                        {formData.panNumber || 'Not Provided'}
+                        {submittedReceipt?.panNumber || formData.panNumber || 'Not Provided'}
                       </td>
                     </tr>
                     <tr style={{ borderBottom: '1px solid #f1f5f9' }}>
@@ -566,13 +498,13 @@ export const DonationModal = ({
                         Phone Number:
                       </td>
                       <td style={{ padding: '3.5px 6px', fontWeight: '700', color: '#0f172a' }}>
-                        {submittedReceipt?.phoneNumber || formData.phoneNumber || '—'}
+                        {submittedReceipt?.phoneNumber || submittedReceipt?.phone || resolvedPhone || '—'}
                       </td>
                       <td style={{ padding: '3.5px 6px', color: '#64748b', fontWeight: '600' }}>
                         Email Address:
                       </td>
                       <td style={{ padding: '3.5px 6px', fontWeight: '600', color: '#0f172a' }}>
-                        {submittedReceipt?.email || formData.email || '—'}
+                        {submittedReceipt?.email || resolvedEmail || '—'}
                       </td>
                     </tr>
                     <tr>
@@ -832,7 +764,7 @@ export const DonationModal = ({
                     <input
                       type="text"
                       name="name"
-                      value={formData.name}
+                      value={resolvedName}
                       onChange={handleChange}
                       placeholder="Enter your full name"
                       className={`w-full pl-10 pr-3.5 py-2.5 text-sm bg-slate-50 border rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-[var(--orange)] focus:border-transparent transition-all ${
@@ -853,7 +785,7 @@ export const DonationModal = ({
                     <input
                       type="tel"
                       name="phoneNumber"
-                      value={formData.phoneNumber}
+                      value={resolvedPhone}
                       onChange={handleChange}
                       placeholder="10-digit number"
                       className={`w-full pl-10 pr-3.5 py-2.5 text-sm bg-slate-50 border rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-[var(--orange)] focus:border-transparent transition-all ${
@@ -876,7 +808,7 @@ export const DonationModal = ({
                     <input
                       type="email"
                       name="email"
-                      value={formData.email}
+                      value={resolvedEmail}
                       onChange={handleChange}
                       placeholder="name@example.com"
                       className={`w-full pl-10 pr-3.5 py-2.5 text-sm bg-slate-50 border rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-[var(--orange)] focus:border-transparent transition-all ${
@@ -967,7 +899,7 @@ export const DonationModal = ({
                       Devotee Name
                     </span>
                     <span className="font-bold text-[#0A192F] text-base">
-                      {formData.name || '—'}
+                      {resolvedName || '—'}
                     </span>
                   </div>
 
@@ -976,7 +908,7 @@ export const DonationModal = ({
                       Phone Number
                     </span>
                     <span className="font-semibold text-slate-800">
-                      {formData.phoneNumber || '—'}
+                      {resolvedPhone || '—'}
                     </span>
                   </div>
 
@@ -985,7 +917,7 @@ export const DonationModal = ({
                       Email Address
                     </span>
                     <span className="font-semibold text-slate-800">
-                      {formData.email || '—'}
+                      {resolvedEmail || '—'}
                     </span>
                   </div>
 
@@ -1117,7 +1049,7 @@ export const DonationModal = ({
                       Devotee Name
                     </span>
                     <span className="font-bold text-[#0A192F] truncate block">
-                      {formData.name || '—'}
+                      {resolvedName || '—'}
                     </span>
                   </div>
 
@@ -1126,7 +1058,7 @@ export const DonationModal = ({
                       Phone Number
                     </span>
                     <span className="font-semibold text-slate-800">
-                      {formData.phoneNumber || '—'}
+                      {resolvedPhone || '—'}
                     </span>
                   </div>
 
@@ -1135,7 +1067,7 @@ export const DonationModal = ({
                       Email Address
                     </span>
                     <span className="font-semibold text-slate-800 truncate block">
-                      {formData.email || '—'}
+                      {resolvedEmail || '—'}
                     </span>
                   </div>
                 </div>
@@ -1204,7 +1136,7 @@ export const DonationModal = ({
                   Contribution &amp; Payment Proof Submitted!
                 </h4>
                 <p className="text-sm text-slate-600 leading-relaxed">
-                  Hari Om, <strong>{formData.name}</strong>. Thank you for your generous
+                  Hari Om, <strong>{resolvedName}</strong>. Thank you for your generous
                   contribution of{' '}
                   <strong className="text-[#0A192F]">
                     ₹{Number(formData.amount || 0).toLocaleString('en-IN')}
@@ -1241,14 +1173,14 @@ export const DonationModal = ({
                   <div className="flex justify-between">
                     <span className="text-slate-500 font-medium">Devotee Name:</span>
                     <span className="font-medium text-slate-800">
-                      {submittedReceipt.name || submittedReceipt.devoteeName || formData.name}
+                      {submittedReceipt.name || submittedReceipt.devoteeName || resolvedName}
                     </span>
                   </div>
 
                   <div className="flex justify-between">
                     <span className="text-slate-500 font-medium">Phone Number:</span>
                     <span className="font-medium text-slate-800">
-                      {submittedReceipt.phoneNumber || submittedReceipt.phone || formData.phoneNumber}
+                      {submittedReceipt.phoneNumber || submittedReceipt.phone || resolvedPhone}
                     </span>
                   </div>
 
@@ -1269,7 +1201,7 @@ export const DonationModal = ({
               <div className="bg-slate-50 p-4 rounded-xl border border-slate-200 max-w-md mx-auto text-xs text-slate-600 leading-relaxed shadow-sm">
                 <p>
                   Official receipt and formal acknowledgement will be emailed to{' '}
-                  <strong>{formData.email}</strong> once your details are verified by our accounts
+                  <strong>{resolvedEmail}</strong> once your details are verified by our accounts
                   department.
                 </p>
               </div>
@@ -1289,6 +1221,23 @@ export const DonationModal = ({
       </div>
     </div>
     </>
+  );
+};
+
+export const DonationModal = ({
+  isOpen,
+  onClose,
+  modalTitle = 'Explore Contribution Options',
+  modalSubtitle = '',
+}) => {
+  if (!isOpen) return null;
+
+  return (
+    <DonationModalContent
+      onClose={onClose}
+      modalTitle={modalTitle}
+      modalSubtitle={modalSubtitle}
+    />
   );
 };
 

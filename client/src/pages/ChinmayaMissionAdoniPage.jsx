@@ -1,5 +1,4 @@
-import React, { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import React, { useCallback, useEffect, useState } from 'react';
 import { contentService, webContentService } from '../services/api';
 import { MilestoneJourney } from '../components/milestones/MilestoneJourney';
 import {
@@ -9,9 +8,7 @@ import {
   Zap,
   HeartHandshake,
   Compass,
-  ArrowRight,
   Users,
-  Sun,
   Shield,
   Landmark,
   Heart,
@@ -23,9 +20,7 @@ import {
   Clock,
 } from 'lucide-react';
 
-export const ChinmayaMissionAdoniPage = () => {
-  // Fallback default content matching exact prompt specification
-  const defaultContent = {
+const DEFAULT_CONTENT = {
     hero: {
       title: 'CHINMAYA MISSION, ADONI',
       subtitle: 'Timeless Wisdom. Inspired Youth. Meaningful Service.',
@@ -253,66 +248,67 @@ export const ChinmayaMissionAdoniPage = () => {
     },
   };
 
-  const normalizeActivities = (cards) => {
-    const filtered = (cards || []).filter(
-      (c) =>
-        c.id !== 'act-1' &&
-        c.id !== 'act-2' &&
-        !c.title?.toLowerCase().includes('sanjeevaraya') &&
-        !c.title?.toLowerCase().includes('malleshwara')
-    );
+const normalizeActivities = (cards) => {
+  const filtered = (cards || []).filter(
+    (c) =>
+      c.id !== 'act-1' &&
+      c.id !== 'act-2' &&
+      !c.title?.toLowerCase().includes('sanjeevaraya') &&
+      !c.title?.toLowerCase().includes('malleshwara')
+  );
 
-    const deviCard = filtered.find(
-      (c) => c.title?.toLowerCase().includes('devi') || c.id === 'act-3'
-    );
-    const balviharCard = filtered.find(
-      (c) =>
-        c.title?.toLowerCase().includes('balvihar') ||
-        c.title?.toLowerCase().includes('bhal') ||
-        c.title?.toLowerCase().includes('balavihar') ||
-        c.title?.toLowerCase().includes('chyk') ||
-        c.title?.toLowerCase().includes('yuva') ||
-        c.id === 'act-4' ||
-        c.id === 'act-balvihar'
-    );
+  const deviCard = filtered.find(
+    (c) => c.title?.toLowerCase().includes('devi') || c.id === 'act-3'
+  );
+  const balviharCard = filtered.find(
+    (c) =>
+      c.title?.toLowerCase().includes('balvihar') ||
+      c.title?.toLowerCase().includes('bhal') ||
+      c.title?.toLowerCase().includes('balavihar') ||
+      c.title?.toLowerCase().includes('chyk') ||
+      c.title?.toLowerCase().includes('yuva') ||
+      c.id === 'act-4' ||
+      c.id === 'act-balvihar'
+  );
 
-    return [
-      {
-        ...defaultContent.ourActivities.cards[0],
-        ...(deviCard || {}),
-        id: 'act-3',
-        title: 'DEVI GROUP',
-        badge: 'DEVOTIONAL WING',
-        iconName: 'Heart',
-        imageUrl: '/assets/images/activity-devigroup.jpg',
-        detailedInfo: defaultContent.ourActivities.cards[0].detailedInfo,
-      },
-      {
-        ...defaultContent.ourActivities.cards[1],
-        ...(balviharCard || {}),
-        id: 'act-balvihar',
-        title: 'BALVIHAR CLASSES',
-        badge: 'CHILDREN’S WING • VALUE EDUCATION',
-        featured: true,
-        iconName: 'Users',
-        imageUrl: '/assets/images/activity-balvihar.jpg',
-        content: defaultContent.ourActivities.cards[1].content,
-        detailedInfo: defaultContent.ourActivities.cards[1].detailedInfo,
-      },
-    ];
-  };
+  return [
+    {
+      ...DEFAULT_CONTENT.ourActivities.cards[0],
+      ...deviCard,
+      id: 'act-3',
+      title: 'DEVI GROUP',
+      badge: 'DEVOTIONAL WING',
+      iconName: 'Heart',
+      imageUrl: '/assets/images/activity-devigroup.jpg',
+      detailedInfo: DEFAULT_CONTENT.ourActivities.cards[0].detailedInfo,
+    },
+    {
+      ...DEFAULT_CONTENT.ourActivities.cards[1],
+      ...balviharCard,
+      id: 'act-balvihar',
+      title: 'BALVIHAR CLASSES',
+      badge: 'CHILDREN’S WING • VALUE EDUCATION',
+      featured: true,
+      iconName: 'Users',
+      imageUrl: '/assets/images/activity-balvihar.jpg',
+      content: DEFAULT_CONTENT.ourActivities.cards[1].content,
+      detailedInfo: DEFAULT_CONTENT.ourActivities.cards[1].detailedInfo,
+    },
+  ];
+};
 
-  const filterLegacyHighlights = (items) => {
-    const defaultHighlights = ['Knowledge', 'Devotion', 'Selfless Service', 'Youth', 'Community'];
-    if (!Array.isArray(items) || items.length === 0) return defaultHighlights;
-    const filtered = items.filter((item) => {
-      if (!item) return false;
-      const str = String(item).trim();
-      return str !== '1992' && str !== '2001' && !/^\d+$/.test(str);
-    });
-    return filtered.length > 0 ? filtered : defaultHighlights;
-  };
+const filterLegacyHighlights = (items) => {
+  const defaultHighlights = ['Knowledge', 'Devotion', 'Selfless Service', 'Youth', 'Community'];
+  if (!Array.isArray(items) || items.length === 0) return defaultHighlights;
+  const filtered = items.filter((item) => {
+    if (!item) return false;
+    const str = String(item).trim();
+    return str !== '1992' && str !== '2001' && !/^\d+$/.test(str);
+  });
+  return filtered.length > 0 ? filtered : defaultHighlights;
+};
 
+export const ChinmayaMissionAdoniPage = () => {
   const [selectedActivity, setSelectedActivity] = useState(null);
 
   useEffect(() => {
@@ -342,13 +338,13 @@ export const ChinmayaMissionAdoniPage = () => {
           parsed.hero.title = parsed.hero.title.replace(/^about\s+/i, '').trim();
         }
         if (!parsed?.whoWeAre?.p1?.includes('Swamini Shyamananda')) {
-          parsed.whoWeAre = { ...defaultContent.whoWeAre };
+          parsed.whoWeAre = { ...DEFAULT_CONTENT.whoWeAre };
         }
         if (!parsed?.ourStory?.p1?.includes('Swamini Shyamananda')) {
-          parsed.ourStory = { ...defaultContent.ourStory };
+          parsed.ourStory = { ...DEFAULT_CONTENT.ourStory };
         }
         if (!parsed?.conclusion?.paragraph3 || parsed?.conclusion?.paragraph1?.includes('an important centre for spiritual development')) {
-          parsed.conclusion = { ...defaultContent.conclusion };
+          parsed.conclusion = { ...DEFAULT_CONTENT.conclusion };
         }
         if (parsed?.continuingLegacy?.highlights) {
           parsed.continuingLegacy.highlights = filterLegacyHighlights(parsed.continuingLegacy.highlights);
@@ -374,28 +370,21 @@ export const ChinmayaMissionAdoniPage = () => {
         }
         try {
           localStorage.setItem('cms_about_content', JSON.stringify(parsed));
-        } catch (_) {}
+        } catch {}
         return parsed;
       }
-    } catch (_) {}
+    } catch {}
     return null;
   });
-  const [loading, setLoading] = useState(() => {
-    try {
-      return !localStorage.getItem('cms_about_content');
-    } catch (_) {
-      return true;
-    }
-  });
 
-  const loadAboutContent = () => {
+  const loadAboutContent = useCallback(() => {
     webContentService
       .getPublicPage('chinmaya', 'about')
       .then((res) => {
         if (res.data?.success && res.data?.data) {
           const pageData = res.data.data;
           const f = pageData.fieldsMap || {};
-          const merged = { ...defaultContent };
+          const merged = { ...DEFAULT_CONTENT };
 
           if (f.about_hero) {
             merged.hero = {
@@ -506,8 +495,7 @@ export const ChinmayaMissionAdoniPage = () => {
           setContent(merged);
           try {
             localStorage.setItem('cms_about_content', JSON.stringify(merged));
-          } catch (_) {}
-          setLoading(false);
+          } catch {}
           return;
         }
         throw new Error('No page data returned');
@@ -518,7 +506,7 @@ export const ChinmayaMissionAdoniPage = () => {
           .then((res) => {
             if (res.data?.success && res.data?.data) {
               const apiData = res.data.data;
-              const merged = { ...defaultContent, ...apiData };
+              const merged = { ...DEFAULT_CONTENT, ...apiData };
               if (merged?.chykSection) {
                 merged.chykSection.imageUrl = '/assets/chyk-group.jpg';
                 merged.chykSection.heading = 'CHINMAYA YUVA KENDRA (CHYK), ADONI';
@@ -533,15 +521,14 @@ export const ChinmayaMissionAdoniPage = () => {
               setContent(merged);
               try {
                 localStorage.setItem('cms_about_content', JSON.stringify(merged));
-              } catch (_) {}
+              } catch {}
             } else {
-              setContent((prev) => prev || defaultContent);
+              setContent((prev) => prev || DEFAULT_CONTENT);
             }
           })
-          .catch(() => setContent((prev) => prev || defaultContent))
-          .finally(() => setLoading(false));
+          .catch(() => setContent((prev) => prev || DEFAULT_CONTENT));
       });
-  };
+  }, []);
 
   useEffect(() => {
     document.title = 'Chinmaya Mission, Adoni';
@@ -562,9 +549,9 @@ export const ChinmayaMissionAdoniPage = () => {
       window.removeEventListener('storage', handleCmsUpdate);
       window.removeEventListener('focus', handleCmsUpdate);
     };
-  }, []);
+  }, [loadAboutContent]);
 
-  const data = { ...defaultContent, ...content };
+  const data = { ...DEFAULT_CONTENT, ...content };
 
   const getMissionIcon = (name) => {
     switch (name) {
@@ -576,6 +563,8 @@ export const ChinmayaMissionAdoniPage = () => {
         return <Sparkles className="w-6 h-6" />;
       case 'HeartHandshake':
         return <HeartHandshake className="w-6 h-6" />;
+      case 'Shield':
+        return <Shield className="w-6 h-6" />;
       case 'Compass':
         return <Compass className="w-6 h-6" />;
       default:
@@ -674,6 +663,8 @@ export const ChinmayaMissionAdoniPage = () => {
                     alt="Pujya Gurudev Swami Chinmayananda"
                     className="w-full h-auto object-contain block transition-transform duration-500 group-hover:scale-[1.02]"
                     onError={(e) => {
+                      if (e.currentTarget.dataset.fallbackApplied) return;
+                      e.currentTarget.dataset.fallbackApplied = '1';
                       e.currentTarget.src = '/assets/leadership/swami-chinmayananda.png';
                     }}
                   />
@@ -756,6 +747,8 @@ export const ChinmayaMissionAdoniPage = () => {
                     alt="Geeta Jnana Mandiram - Chinmaya Mission, Adoni"
                     className="w-full h-auto max-h-[460px] object-cover block transition-transform duration-500 group-hover:scale-[1.02]"
                     onError={(e) => {
+                      if (e.currentTarget.dataset.fallbackApplied) return;
+                      e.currentTarget.dataset.fallbackApplied = '1';
                       e.currentTarget.src = '/assets/images/geeta-jnana-mandiram-raw.png';
                     }}
                   />
@@ -883,8 +876,8 @@ export const ChinmayaMissionAdoniPage = () => {
             {(() => {
               const isDevi = selectedActivity.title?.toLowerCase().includes('devi');
               const fallbackDef = isDevi
-                ? defaultContent.ourActivities.cards[0]
-                : defaultContent.ourActivities.cards[1];
+                ? DEFAULT_CONTENT.ourActivities.cards[0]
+                : DEFAULT_CONTENT.ourActivities.cards[1];
               const details = selectedActivity.detailedInfo || fallbackDef.detailedInfo;
 
               return (

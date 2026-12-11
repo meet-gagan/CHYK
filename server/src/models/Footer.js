@@ -2,6 +2,12 @@ import mongoose from 'mongoose';
 
 const footerSchema = new mongoose.Schema(
   {
+    website: {
+      type: String,
+      enum: ['chinmaya', 'marathon'],
+      default: 'chinmaya',
+      index: true,
+    },
     isEnabled: {
       type: Boolean,
       default: true,
@@ -13,7 +19,7 @@ const footerSchema = new mongoose.Schema(
     brand: {
       title: {
         type: String,
-        default: 'ANTI-DRUG 2026',
+        default: 'ANTI-DRUG 2027',
       },
       description: {
         type: String,
@@ -34,6 +40,35 @@ const footerSchema = new mongoose.Schema(
         type: String,
         default: 'Chinmaya Mission, Adoni & Chinmaya Yuva Kendra, Adoni',
       },
+    },
+    initiativeBy: {
+      heading: {
+        type: String,
+        default: 'An Initiative By',
+      },
+      text: {
+        type: String,
+        default: 'CHINMAYA YUVA KENDRA, ADONI',
+      },
+    },
+    connectWithUs: {
+      heading: {
+        type: String,
+        default: 'CONNECT WITH US',
+      },
+      description: {
+        type: String,
+        default:
+          'Stay connected with Chinmaya Mission, Adoni. Follow our official channels for daily updates, satsangs, and youth programs.',
+      },
+      socialLinks: [
+        {
+          platform: { type: String, required: true },
+          label: { type: String, default: '' },
+          url: { type: String, default: '' },
+          enabled: { type: Boolean, default: true },
+        },
+      ],
     },
     quickNavigation: {
       heading: {

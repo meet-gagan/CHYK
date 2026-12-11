@@ -9,7 +9,7 @@ import React from 'react';
  * @param {string} [props.currentYear] - The year of the currently active milestone
  * @param {string} [props.className] - Extra Tailwind classes
  */
-export const Bus = ({ isMoving = false, currentYear = '1992', className = '' }) => {
+export const Bus = ({ isMoving: _isMoving = false, currentYear = '1992', className = '' }) => {
   return (
     <div
       className={`relative z-30 select-none pointer-events-none transition-transform duration-300 ${className}`}

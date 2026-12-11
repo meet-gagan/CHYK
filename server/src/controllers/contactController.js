@@ -3,7 +3,7 @@ import ContactMessage from '../models/ContactMessage.js';
 export const submitContactMessage = async (req, res) => {
   try {
     const actor = req.marathonUser || req.user || null;
-    const { fullName, name, email, phone, category, message, question, doubt } = req.body;
+    const { fullName, name, email, phone, category, message, question, doubt } = req.body || {};
     const finalName = (fullName || name || '').trim();
     const finalMessage = (message || question || doubt || '').trim();
 
@@ -51,6 +51,9 @@ export const getContactMessagesAdmin = async (req, res) => {
 export const getUserContactMessages = async (req, res) => {
   try {
     const actor = req.marathonUser || req.user;
+    if (!actor) {
+      return res.status(401).json({ success: false, message: 'Authentication required' });
+    }
     const orFilters = [{ userId: actor._id }];
     if (actor.phone) orFilters.push({ phone: actor.phone });
     if (actor.email) orFilters.push({ email: actor.email });
@@ -67,7 +70,7 @@ export const getUserContactMessages = async (req, res) => {
 export const updateContactStatus = async (req, res) => {
   try {
     const { id } = req.params;
-    const { status } = req.body;
+    const { status } = req.body || {};
 
     if (!['NEW', 'READ', 'RESPONDED'].includes(status)) {
       return res.status(400).json({ success: false, message: 'Invalid status' });

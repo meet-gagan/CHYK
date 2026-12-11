@@ -2,14 +2,11 @@ import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import {
   ArrowLeft,
-  Scale,
   Printer,
   Search,
   Flame,
   Calendar,
-  CheckCircle,
   HelpCircle,
-  ShieldAlert,
 } from 'lucide-react';
 import { legalService } from '../services/api';
 
@@ -94,15 +91,15 @@ const DEFAULT_MARATHON_TERMS = {
   ],
 };
 
-export const TermsPage = () => {
-  const normalizeTermsSections = (sections) =>
-    sections.map((sec) => ({
-      ...sec,
-      content: sec.content
-        ? sec.content.replace(/24\s*January\s*2027/gi, '31 January 2027').replace(/24\s*Jan\s*2027/gi, '31 Jan 2027')
-        : sec.content,
-    }));
+const normalizeTermsSections = (sections) =>
+  sections.map((sec) => ({
+    ...sec,
+    content: sec.content
+      ? sec.content.replace(/24\s*January\s*2027/gi, '31 January 2027').replace(/24\s*Jan\s*2027/gi, '31 Jan 2027')
+      : sec.content,
+  }));
 
+export const TermsPage = () => {
   const [doc, setDoc] = useState(() => {
     try {
       const cached = localStorage.getItem('cached_legal_marathon_terms');
@@ -114,12 +111,11 @@ export const TermsPage = () => {
         };
       }
       return DEFAULT_MARATHON_TERMS;
-    } catch (_) {
+    } catch {
       return DEFAULT_MARATHON_TERMS;
     }
   });
 
-  const [loading, setLoading] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
 
   useEffect(() => {
@@ -128,7 +124,6 @@ export const TermsPage = () => {
 
     const loadDoc = async () => {
       try {
-        setLoading(true);
         const res = await legalService.getLegalDoc('marathon', 'terms');
         if (res.data?.success && res.data?.data) {
           const fresh = {
@@ -142,12 +137,10 @@ export const TermsPage = () => {
           setDoc(fresh);
           try {
             localStorage.setItem('cached_legal_marathon_terms', JSON.stringify(fresh));
-          } catch (_) {}
+          } catch {}
         }
       } catch (err) {
         console.warn('Using cached / default Marathon terms:', err.message);
-      } finally {
-        setLoading(false);
       }
     };
 

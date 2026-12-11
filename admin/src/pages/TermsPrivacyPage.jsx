@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useCallback, useState, useEffect } from 'react';
 import {
   FileText,
   Shield,
@@ -15,17 +15,13 @@ import {
   Building,
   Flame,
   Clock,
-  Sparkles,
 } from 'lucide-react';
 import { adminLegalService } from '../services/adminApi';
 
 export const TermsPrivacyPage = () => {
-  // Website selector: 'chinmaya' | 'marathon'
   const [selectedWebsite, setSelectedWebsite] = useState('chinmaya');
-  // Document selector: 'terms' | 'privacy'
   const [selectedDocType, setSelectedDocType] = useState('terms');
 
-  // Document state
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState({ type: '', text: '' });
@@ -37,12 +33,7 @@ export const TermsPrivacyPage = () => {
     sections: [],
   });
 
-  // Fetch document when selectedWebsite or selectedDocType changes
-  useEffect(() => {
-    fetchDocument(selectedWebsite, selectedDocType);
-  }, [selectedWebsite, selectedDocType]);
-
-  const fetchDocument = async (website, type) => {
+  const fetchDocument = useCallback(async (website, type) => {
     setLoading(true);
     setMessage({ type: '', text: '' });
     try {
@@ -64,14 +55,17 @@ export const TermsPrivacyPage = () => {
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
+
+  useEffect(() => {
+    fetchDocument(selectedWebsite, selectedDocType);
+  }, [selectedWebsite, selectedDocType, fetchDocument]);
 
   const handleSave = async (e) => {
     if (e) e.preventDefault();
     setSaving(true);
     setMessage({ type: '', text: '' });
     try {
-      // Renumber sections in sequence
       const sanitizedSections = (docData.sections || []).map((sec, idx) => ({
         id: sec.id || `sec-${idx + 1}`,
         order: idx + 1,
@@ -81,9 +75,9 @@ export const TermsPrivacyPage = () => {
       }));
 
       const payload = {
-        title: docData.title.trim(),
-        subtitle: docData.subtitle.trim(),
-        lastUpdated: docData.lastUpdated.trim(),
+        title: (docData.title || '').trim(),
+        subtitle: (docData.subtitle || '').trim(),
+        lastUpdated: (docData.lastUpdated || '').trim(),
         sections: sanitizedSections,
       };
 
@@ -142,7 +136,6 @@ export const TermsPrivacyPage = () => {
     }
   };
 
-  // Section manipulation helpers
   const handleAddSection = () => {
     const newNum = (docData.sections?.length || 0) + 1;
     const newSection = {
@@ -190,13 +183,19 @@ export const TermsPrivacyPage = () => {
     });
   };
 
-  // Live website URLs
   const getLivePageUrl = () => {
     const path = selectedDocType === 'terms' ? '/terms' : '/privacy';
+    const isLocalhost = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
     if (selectedWebsite === 'chinmaya') {
-      return `http://localhost:5176${path}`;
+      const mainBaseUrl = isLocalhost
+        ? 'http://localhost:5176'
+        : (import.meta.env.VITE_MAIN_SITE_URL || 'https://chinmayamissionadoni.org');
+      return `${mainBaseUrl.replace(/\/+$/, '')}${path}`;
     }
-    return `http://localhost:5175${path}`;
+    const marathonBaseUrl = isLocalhost
+      ? 'http://localhost:5175'
+      : (import.meta.env.VITE_MARATHON_URL || 'https://marathon.chinmayamissionadoni.org');
+    return `${marathonBaseUrl.replace(/\/+$/, '')}${path}`;
   };
 
   return (

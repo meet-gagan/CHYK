@@ -1,16 +1,14 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { adminGalleryService } from '../services/adminApi';
 import {
   Folder,
   FolderPlus,
   Image as ImageIcon,
   Video as VideoIcon,
-  Plus,
   Trash2,
   Edit2,
   RefreshCw,
   Search,
-  ExternalLink,
   Play,
   AlertTriangle,
   CheckCircle,
@@ -24,6 +22,28 @@ import {
   Globe,
   Lock,
 } from 'lucide-react';
+
+const getVideoEmbedUrl = (rawUrl) => {
+  if (!rawUrl) return '';
+  try {
+    const parsed = new URL(rawUrl);
+    if (parsed.hostname.includes('youtu.be')) {
+      const id = parsed.pathname.replace(/^\/+/, '').split('/')[0];
+      return id ? `https://www.youtube.com/embed/${id}` : rawUrl;
+    }
+    if (parsed.hostname.includes('youtube.com')) {
+      if (parsed.pathname.startsWith('/shorts/')) {
+        const id = parsed.pathname.split('/')[2];
+        return id ? `https://www.youtube.com/embed/${id}` : rawUrl;
+      }
+      const videoId = parsed.searchParams.get('v');
+      if (videoId) return `https://www.youtube.com/embed/${videoId}`;
+    }
+  } catch {
+    return rawUrl.replace('watch?v=', 'embed/');
+  }
+  return rawUrl.replace('watch?v=', 'embed/');
+};
 
 export const GalleryManagementPage = () => {
   const [currentView, setCurrentView] = useState('FOLDERS');
@@ -104,10 +124,18 @@ export const GalleryManagementPage = () => {
   });
 
   const [submitting, setSubmitting] = useState(false);
+  const noticeTimerRef = useRef(null);
+
+  useEffect(() => {
+    return () => {
+      if (noticeTimerRef.current) clearTimeout(noticeTimerRef.current);
+    };
+  }, []);
 
   const showNotification = (type, text) => {
     setNotice({ type, text });
-    setTimeout(() => {
+    if (noticeTimerRef.current) clearTimeout(noticeTimerRef.current);
+    noticeTimerRef.current = setTimeout(() => {
       setNotice({ type: null, text: '' });
     }, 5000);
   };
@@ -458,7 +486,10 @@ export const GalleryManagementPage = () => {
     }
   };
 
+  const isMediaFiltered = Boolean(mediaSearch.trim()) || mediaTypeFilter !== 'ALL';
+
   const handleMoveMedia = async (index, direction) => {
+    if (isMediaFiltered) return;
     const targetIndex = direction === 'up' ? index - 1 : index + 1;
     if (targetIndex < 0 || targetIndex >= folderMedia.length) return;
 
@@ -890,17 +921,17 @@ export const GalleryManagementPage = () => {
                       <div className="flex items-center gap-0.5">
                         <button
                           onClick={() => handleMoveMedia(index, 'up')}
-                          disabled={index === 0}
+                          disabled={isMediaFiltered || index === 0}
                           className="p-1.5 rounded-lg bg-[#1C2541] border border-white/10 text-white/60 hover:text-white disabled:opacity-30"
-                          title="Move up"
+                          title={isMediaFiltered ? 'Clear search/filter to reorder' : 'Move up'}
                         >
                           <ArrowUp className="w-3.5 h-3.5" />
                         </button>
                         <button
                           onClick={() => handleMoveMedia(index, 'down')}
-                          disabled={index === folderMedia.length - 1}
+                          disabled={isMediaFiltered || index === filteredMedia.length - 1}
                           className="p-1.5 rounded-lg bg-[#1C2541] border border-white/10 text-white/60 hover:text-white disabled:opacity-30"
-                          title="Move down"
+                          title={isMediaFiltered ? 'Clear search/filter to reorder' : 'Move down'}
                         >
                           <ArrowDown className="w-3.5 h-3.5" />
                         </button>
@@ -1385,7 +1416,7 @@ export const GalleryManagementPage = () => {
               {previewItem.mediaType === 'video' ? (
                 previewItem.url.includes('youtube.com') || previewItem.url.includes('youtu.be') ? (
                   <iframe
-                    src={previewItem.url.replace('watch?v=', 'embed/')}
+                    src={getVideoEmbedUrl(previewItem.url)}
                     title={previewItem.title}
                     className="w-full h-[55vh] rounded-2xl"
                     allowFullScreen

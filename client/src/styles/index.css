@@ -2,7 +2,7 @@
 @import "tailwindcss";
 
 :root {
-  /* Design Tokens derived from Color Palette */
+  /* Design Tokens */
   --navy: #07162D;
   --dark: #07162D;
   --cream: #FFF5E5;
@@ -243,9 +243,7 @@ img {
   transform: translateY(-2px);
 }
 
-/* ==========================================================================
-   Classic, Clean, Professional Card Design System
-   ========================================================================== */
+/* Card Design System */
 
 /* Standard Card: White background, subtle border, gentle shadow, flexible flex-col layout */
 .card-standard,
@@ -350,7 +348,7 @@ img {
   border-left: 3px solid #0284C7 !important;
 }
 
-/* Devotee Seva Registration Button - Golden Theme Matching Reference Image 1 */
+/* Devotee Seva Registration Button */
 .btn-seva-register {
   font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif !important;
   background: linear-gradient(180deg, #D4A958 0%, #C39847 100%);

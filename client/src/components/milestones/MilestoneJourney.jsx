@@ -10,7 +10,6 @@ import { FinalDestination } from './FinalDestination';
 const SPACING_Y = 260;
 const START_Y = 130;
 
-// Generate Straight Vertical Road Geometry
 const generateStraightPathGeometry = () => {
   const points = MILESTONES_DATA.map((item, idx) => {
     const y = START_Y + idx * SPACING_Y;
@@ -32,9 +31,9 @@ const generateStraightPathGeometry = () => {
 const { points: STOP_POINTS, totalSvgHeight: TOTAL_SVG_HEIGHT, pathD: PATH_D } = generateStraightPathGeometry();
 
 /**
- * MilestoneJourney Master Component (Straight Vertical Highway)
- * Single source of truth: 100% straight vertical SVG road through the center.
- * Features an animated coach travelling strictly down the straight road with alternating left/right milestones.
+ * MilestoneJourney Component
+ * Renders a straight vertical SVG road through the center with an animated coach
+ * travelling down the timeline alongside alternating milestone cards.
  */
 export const MilestoneJourney = () => {
   const containerRef = useRef(null);
@@ -47,18 +46,16 @@ export const MilestoneJourney = () => {
   const scrollTimeoutRef = useRef(null);
   const pathLengthRef = useRef(0);
 
-  // Measure straight path length on mount
   useEffect(() => {
     if (pathRef.current) {
       try {
         pathLengthRef.current = pathRef.current.getTotalLength();
-      } catch (err) {
+      } catch {
         pathLengthRef.current = TOTAL_SVG_HEIGHT;
       }
     }
   }, []);
 
-  // Track scroll and drive bus strictly along the straight SVG path
   useEffect(() => {
     let animationFrameId;
 
@@ -71,31 +68,35 @@ export const MilestoneJourney = () => {
         setIsScrolling(false);
       }, 150);
 
+      if (animationFrameId) cancelAnimationFrame(animationFrameId);
       animationFrameId = requestAnimationFrame(() => {
+        if (!roadContainerRef.current || !pathRef.current) return;
+
         const roadRect = roadContainerRef.current.getBoundingClientRect();
         const roadTop = roadRect.top;
         const roadHeight = roadRect.height;
+        if (!roadHeight) return;
         const windowHeight = window.innerHeight;
 
-        // Viewport trigger line (near vertical center of screen)
+        // Trigger line near vertical center of viewport
         const triggerY = windowHeight * 0.45;
 
-        // Scroll progress from 0 (start) to 1 (finish)
         let progress = (triggerY - roadTop) / roadHeight;
         progress = Math.max(0, Math.min(1, progress));
 
-        const totalLength = pathLengthRef.current || pathRef.current.getTotalLength();
-        const currentDistance = progress * totalLength;
-
-        // Exact point along the straight SVG path (single source of truth)
-        const currentPoint = pathRef.current.getPointAtLength(currentDistance);
+        let currentPoint;
+        try {
+          const totalLength = pathLengthRef.current || pathRef.current.getTotalLength();
+          currentPoint = pathRef.current.getPointAtLength(progress * totalLength);
+        } catch {
+          currentPoint = { x: 500, y: progress * TOTAL_SVG_HEIGHT };
+        }
 
         setBusPosition({
           x: currentPoint.x,
           y: currentPoint.y,
         });
 
-        // Determine active milestone based on closest stop point along Y
         let closestIndex = 0;
         let minDiff = Infinity;
 
@@ -123,7 +124,6 @@ export const MilestoneJourney = () => {
     };
   }, []);
 
-  // Smooth scroll to a specific milestone
   const scrollToMilestone = (idx) => {
     if (!roadContainerRef.current) return;
     const pt = STOP_POINTS[idx];
@@ -133,7 +133,6 @@ export const MilestoneJourney = () => {
     const containerTop = window.scrollY + roadRect.top;
     const roadHeight = roadRect.height;
 
-    // Relative Y ratio along straight road
     const ratio = pt.y / TOTAL_SVG_HEIGHT;
     const targetPixelY = containerTop + ratio * roadHeight;
     const offset = window.innerHeight * 0.4;

@@ -1,25 +1,22 @@
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import { userService, eventService } from '../services/api';
+import { userService } from '../services/api';
 import { EntryPassModal } from '../components/EntryPassModal';
 import {
   Activity,
   Award,
-  Calendar,
   Ticket,
   MessageSquare,
-  Sparkles,
-  CheckCircle,
-  Clock,
-  AlertCircle,
   Plus,
   RefreshCw,
   Shirt,
-  User,
-  MapPin,
-  Eye,
 } from 'lucide-react';
+
+const fetchUserActivities = async () => {
+  const res = await userService.getActivities();
+  return res.data?.success ? res.data.data : null;
+};
 
 export const MyActivityPage = () => {
   const { user } = useAuth();
@@ -40,13 +37,11 @@ export const MyActivityPage = () => {
 
   const [selectedRegistrationForPass, setSelectedRegistrationForPass] = useState(null);
 
-  const fetchActivities = async () => {
+  const handleRefresh = async () => {
     setLoading(true);
     try {
-      const res = await userService.getActivities();
-      if (res.data?.success) {
-        setActivityData(res.data.data);
-      }
+      const data = await fetchUserActivities();
+      if (data) setActivityData(data);
     } catch (err) {
       console.error('Failed to load user activities:', err);
     } finally {
@@ -55,7 +50,20 @@ export const MyActivityPage = () => {
   };
 
   useEffect(() => {
-    fetchActivities();
+    let active = true;
+    fetchUserActivities()
+      .then((data) => {
+        if (active && data) setActivityData(data);
+      })
+      .catch((err) => {
+        console.error('Failed to load user activities:', err);
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
   }, []);
 
   const { summary, activities, registrations, contactMessages, eventConfig } = activityData;
@@ -85,7 +93,7 @@ export const MyActivityPage = () => {
 
         <div className="flex items-center gap-3">
           <button
-            onClick={fetchActivities}
+            onClick={handleRefresh}
             className="p-2.5 rounded-xl bg-[var(--bg-tertiary)] border border-[var(--border-color)] text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:border-[var(--orange)] transition-all"
             title="Refresh Activities"
           >
@@ -335,7 +343,7 @@ export const MyActivityPage = () => {
                       <div className="space-y-1 max-w-md mx-auto">
                         <h3 className="text-lg font-bold text-[var(--text-primary)]">No registrations found</h3>
                         <p className="text-xs text-[var(--text-muted)]">
-                          You have not registered for any events yet. Join the upcoming Anti-Drug Movement Marathon Run 2026!
+                          You have not registered for any events yet. Join the upcoming Anti-Drug Movement Marathon Run 2027!
                         </p>
                       </div>
                       <Link to="/register" className="inline-flex btn-primary py-3 px-6 rounded-2xl text-xs font-bold text-decoration-none">
@@ -354,7 +362,7 @@ export const MyActivityPage = () => {
                       <div className="flex items-start justify-between gap-2 border-b border-[var(--border-color)] pb-3.5">
                         <div>
                           <span className="text-[10px] font-black uppercase tracking-widest text-[var(--orange)]">
-                            MARATHON 2026 PASS
+                            MARATHON 2027 PASS
                           </span>
                           <h3 className="text-base sm:text-lg font-black text-[var(--text-primary)]">{reg.fullName}</h3>
                           <p className="text-xs font-bold text-emerald-500 font-mono mt-0.5">ID: {reg.registrationId}</p>

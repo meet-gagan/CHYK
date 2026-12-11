@@ -15,35 +15,34 @@ export const getUserActivities = async (req, res) => {
     const userPhone = req.user.phone;
     const userEmail = req.user.email;
 
-    const registrations = await Registration.find({
-      $or: [{ userId }, { contactNumber: userPhone }],
-    }).sort({ createdAt: -1 });
-
-    const sevaBookings = await SevaBooking.find({
-      $or: [{ userId }, { phone: userPhone }],
-    }).sort({ createdAt: -1 });
-
     const volunteerQueries = [{ phone: userPhone }];
     if (userEmail) volunteerQueries.push({ email: userEmail });
-    const volunteerApps = await Volunteer.find({
-      $or: volunteerQueries,
-    }).sort({ createdAt: -1 });
-
-    const communityServices = await CommunityService.find({
-      userId,
-    }).sort({ createdAt: -1 });
 
     const contactQueries = [{ userId }, { phone: userPhone }];
     if (userEmail) contactQueries.push({ email: userEmail });
-    const contactMessages = await ContactMessage.find({
-      $or: contactQueries,
-    }).sort({ createdAt: -1 });
 
-    const eventConfig = await EventConfig.findOne().select(
-      'programName slogan venue location eventDate eventTime registrationOpen'
-    );
+    const [
+      registrations,
+      sevaBookings,
+      volunteerApps,
+      communityServices,
+      contactMessages,
+      eventConfig,
+    ] = await Promise.all([
+      Registration.find({
+        $or: [{ userId }, { contactNumber: userPhone }],
+      }).sort({ createdAt: -1 }),
+      SevaBooking.find({
+        $or: [{ userId }, { phone: userPhone }],
+      }).sort({ createdAt: -1 }),
+      Volunteer.find({ $or: volunteerQueries }).sort({ createdAt: -1 }),
+      CommunityService.find({ userId }).sort({ createdAt: -1 }),
+      ContactMessage.find({ $or: contactQueries }).sort({ createdAt: -1 }),
+      EventConfig.findOne().select(
+        'programName slogan venue location eventDate eventTime registrationOpen'
+      ),
+    ]);
 
-    // Build unified activity items for timeline
     const activities = [
       ...registrations.map((r) => ({
         id: r._id,

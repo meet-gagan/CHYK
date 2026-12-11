@@ -22,23 +22,14 @@ export const ScrollingAnnouncementBanner = ({
   linkUrl: propLink,
 }) => {
   const [data, setData] = useState({
-    isEnabled: propIsEnabled !== undefined ? propIsEnabled : true,
-    englishContent: propEnglish || DEFAULT_EN,
-    teluguContent: propTelugu || DEFAULT_TE,
-    linkUrl: propLink || '/magha-masam-poojalu',
+    isEnabled: true,
+    englishContent: DEFAULT_EN,
+    teluguContent: DEFAULT_TE,
+    linkUrl: '/magha-masam-poojalu',
   });
 
   useEffect(() => {
-    // If props are explicitly supplied, respect them
-    if (propIsEnabled !== undefined) {
-      setData({
-        isEnabled: propIsEnabled,
-        englishContent: propEnglish || DEFAULT_EN,
-        teluguContent: propTelugu || DEFAULT_TE,
-        linkUrl: propLink || '/magha-masam-poojalu',
-      });
-      return;
-    }
+    if (propIsEnabled !== undefined) return;
 
     const fetchBanner = () => {
       webContentService
@@ -75,23 +66,32 @@ export const ScrollingAnnouncementBanner = ({
       window.removeEventListener('cms_updated', handleCmsUpdate);
       window.removeEventListener('storage', handleCmsUpdate);
     };
-  }, [propIsEnabled, propEnglish, propTelugu, propLink]);
+  }, [propIsEnabled]);
 
-  // If disabled by administrator, do not render
-  if (!data.isEnabled) {
+  const activeData =
+    propIsEnabled !== undefined
+      ? {
+          isEnabled: propIsEnabled,
+          englishContent: propEnglish || DEFAULT_EN,
+          teluguContent: propTelugu || DEFAULT_TE,
+          linkUrl: propLink || '/magha-masam-poojalu',
+        }
+      : data;
+
+  if (!activeData.isEnabled) {
     return null;
   }
 
-  const enText = data.englishContent || DEFAULT_EN;
-  const teText = data.teluguContent || DEFAULT_TE;
+  const enText = activeData.englishContent || DEFAULT_EN;
+  const teText = activeData.teluguContent || DEFAULT_TE;
   const targetLink =
-    data.linkUrl &&
-    data.linkUrl !== '#' &&
-    !data.linkUrl.includes('shantamalleshwara') &&
-    !data.linkUrl.includes('sswt') &&
-    !data.linkUrl.includes('ssmt') &&
-    !data.linkUrl.includes('maha-shivaratri')
-      ? data.linkUrl
+    activeData.linkUrl &&
+    activeData.linkUrl !== '#' &&
+    !activeData.linkUrl.includes('shantamalleshwara') &&
+    !activeData.linkUrl.includes('sswt') &&
+    !activeData.linkUrl.includes('ssmt') &&
+    !activeData.linkUrl.includes('maha-shivaratri')
+      ? activeData.linkUrl
       : '/magha-masam-poojalu';
 
   const renderUnits = (prefix = 'seq') => {

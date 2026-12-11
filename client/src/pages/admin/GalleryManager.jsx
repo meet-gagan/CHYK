@@ -1,11 +1,10 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { galleryService } from '../../services/api';
 import {
   Folder,
   FolderPlus,
   Image as ImageIcon,
   Video as VideoIcon,
-  Plus,
   Trash2,
   Edit2,
   RefreshCw,
@@ -20,18 +19,31 @@ import {
   ArrowUp,
   ArrowDown,
   Layers,
-  FileText,
   Upload,
   Globe,
   Lock,
 } from 'lucide-react';
 
+const autoSlug = (name) =>
+  (name || '')
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9\s-]/g, '')
+    .replace(/\s+/g, '-')
+    .replace(/-+/g, '-')
+    .replace(/^-+|-+$/g, '');
+
+const getYouTubeEmbedUrl = (url) => {
+  const match = (url || '').match(
+    /(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/
+  );
+  return match ? `https://www.youtube.com/embed/${match[1]}` : url;
+};
+
 export const GalleryManager = () => {
-  // Navigation State: 'FOLDERS' or 'MEDIA'
   const [currentView, setCurrentView] = useState('FOLDERS');
   const [selectedFolder, setSelectedFolder] = useState(null);
 
-  // Data States
   const [folders, setFolders] = useState([]);
   const [folderMedia, setFolderMedia] = useState([]);
   const [stats, setStats] = useState({
@@ -44,16 +56,13 @@ export const GalleryManager = () => {
   const [loadingFolders, setLoadingFolders] = useState(true);
   const [loadingMedia, setLoadingMedia] = useState(false);
 
-  // Filters
   const [folderSearch, setFolderSearch] = useState('');
   const [folderStatusFilter, setFolderStatusFilter] = useState('ALL');
   const [mediaSearch, setMediaSearch] = useState('');
   const [mediaTypeFilter, setMediaTypeFilter] = useState('ALL');
 
-  // Status message
   const [notice, setNotice] = useState({ type: null, text: '' });
 
-  // Modals
   const [showCreateFolderModal, setShowCreateFolderModal] = useState(false);
   const [showEditFolderModal, setShowEditFolderModal] = useState(false);
   const [showDeleteFolderModal, setShowDeleteFolderModal] = useState(false);
@@ -70,7 +79,6 @@ export const GalleryManager = () => {
   const [editingMedia, setEditingMedia] = useState(null);
   const [deletingMedia, setDeletingMedia] = useState(null);
 
-  // Forms
   const [folderForm, setFolderForm] = useState({
     name: '',
     slug: '',
@@ -112,43 +120,39 @@ export const GalleryManager = () => {
   });
 
   const [submitting, setSubmitting] = useState(false);
+  const noticeTimerRef = useRef(null);
 
-  const showNotification = (type, text) => {
+  const showNotification = useCallback((type, text) => {
     setNotice({ type, text });
-    setTimeout(() => {
+    if (noticeTimerRef.current) clearTimeout(noticeTimerRef.current);
+    noticeTimerRef.current = setTimeout(() => {
       setNotice({ type: null, text: '' });
     }, 5000);
-  };
+  }, []);
 
-  // Helper to generate slug from name
-  const autoSlug = (name) => {
-    return (name || '')
-      .toLowerCase()
-      .trim()
-      .replace(/[^a-z0-9\s-]/g, '')
-      .replace(/\s+/g, '-')
-      .replace(/-+/g, '-')
-      .replace(/^-+|-+$/g, '');
-  };
-
-  // LOAD DATA
-
-  const loadFolders = async () => {
-    setLoadingFolders(true);
-    try {
-      const res = await galleryService.getAdminFolders();
-      if (res.data?.success) {
-        setFolders(res.data.data || []);
-        if (res.data.stats) {
-          setStats(res.data.stats);
+  const fetchFolders = useCallback(() => {
+    return galleryService
+      .getAdminFolders()
+      .then((res) => {
+        if (res.data?.success) {
+          setFolders(res.data.data || []);
+          if (res.data.stats) {
+            setStats(res.data.stats);
+          }
         }
-      }
-    } catch (err) {
-      console.error('Failed to load gallery folders:', err);
-      showNotification('error', 'Failed to load gallery folders. Please try again.');
-    } finally {
-      setLoadingFolders(false);
-    }
+      })
+      .catch((err) => {
+        console.error('Failed to load gallery folders:', err);
+        showNotification('error', 'Failed to load gallery folders. Please try again.');
+      })
+      .finally(() => {
+        setLoadingFolders(false);
+      });
+  }, [showNotification]);
+
+  const loadFolders = () => {
+    setLoadingFolders(true);
+    return fetchFolders();
   };
 
   const loadFolderMedia = async (folderId) => {
@@ -170,10 +174,11 @@ export const GalleryManager = () => {
   };
 
   useEffect(() => {
-    loadFolders();
-  }, []);
-
-  // FOLDER HANDLERS
+    fetchFolders();
+    return () => {
+      if (noticeTimerRef.current) clearTimeout(noticeTimerRef.current);
+    };
+  }, [fetchFolders]);
 
   const handleOpenCreateFolder = () => {
     setFolderForm({
@@ -323,14 +328,11 @@ export const GalleryManager = () => {
     }
   };
 
-  // Open Media Manager for a folder
   const handleOpenFolderMedia = (folder) => {
     setSelectedFolder(folder);
     setCurrentView('MEDIA');
     loadFolderMedia(folder._id);
   };
-
-  // MEDIA HANDLERS
 
   const handleImageUploadSubmit = async (e) => {
     e.preventDefault();
@@ -487,7 +489,6 @@ export const GalleryManager = () => {
     }
   };
 
-  // Move item up or down in display order
   const handleMoveMedia = async (index, direction) => {
     const targetIndex = direction === 'up' ? index - 1 : index + 1;
     if (targetIndex < 0 || targetIndex >= folderMedia.length) return;
@@ -497,7 +498,7 @@ export const GalleryManager = () => {
     newMediaList[index] = newMediaList[targetIndex];
     newMediaList[targetIndex] = temp;
 
-    // Optimistic update
+    // Optimistic reorder; revert if backend update fails
     setFolderMedia(newMediaList);
 
     const orderedIds = newMediaList.map((m) => m._id);
@@ -511,7 +512,7 @@ export const GalleryManager = () => {
     }
   };
 
-  // FILTERING
+  const isMediaFiltered = Boolean(mediaSearch.trim()) || mediaTypeFilter !== 'ALL';
 
   const filteredFolders = folders.filter((f) => {
     const matchesSearch =
@@ -1028,7 +1029,8 @@ export const GalleryManager = () => {
                             className="relative z-10 max-h-full max-w-full object-contain"
                             loading="lazy"
                             onError={(e) => {
-                              e.target.src = '/assets/images/temple-seva-shiva-kalyanam.jpg';
+                              e.currentTarget.onerror = null;
+                              e.currentTarget.src = '/assets/images/temple-seva-shiva-kalyanam.jpg';
                             }}
                           />
                         </>
@@ -1096,17 +1098,17 @@ export const GalleryManager = () => {
                       <div className="flex items-center gap-0.5">
                         <button
                           onClick={() => handleMoveMedia(index, 'up')}
-                          disabled={index === 0}
+                          disabled={isMediaFiltered || index === 0}
                           className="p-1.5 rounded-lg bg-[var(--bg-secondary)] border border-[var(--border-color)] text-[var(--text-muted)] hover:text-white disabled:opacity-30 disabled:cursor-not-allowed"
-                          title="Move up"
+                          title={isMediaFiltered ? 'Clear filters to reorder' : 'Move up'}
                         >
                           <ArrowUp className="w-3.5 h-3.5" />
                         </button>
                         <button
                           onClick={() => handleMoveMedia(index, 'down')}
-                          disabled={index === folderMedia.length - 1}
+                          disabled={isMediaFiltered || index === folderMedia.length - 1}
                           className="p-1.5 rounded-lg bg-[var(--bg-secondary)] border border-[var(--border-color)] text-[var(--text-muted)] hover:text-white disabled:opacity-30 disabled:cursor-not-allowed"
-                          title="Move down"
+                          title={isMediaFiltered ? 'Clear filters to reorder' : 'Move down'}
                         >
                           <ArrowDown className="w-3.5 h-3.5" />
                         </button>
@@ -1924,7 +1926,7 @@ export const GalleryManager = () => {
               {previewItem.mediaType === 'video' ? (
                 previewItem.url.includes('youtube.com') || previewItem.url.includes('youtu.be') ? (
                   <iframe
-                    src={previewItem.url.replace('watch?v=', 'embed/')}
+                    src={getYouTubeEmbedUrl(previewItem.url)}
                     title={previewItem.title}
                     className="w-full h-[55vh] rounded-2xl"
                     allowFullScreen

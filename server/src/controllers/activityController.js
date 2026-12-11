@@ -1,7 +1,6 @@
 import Activity from '../models/Activity.js';
 import Media from '../models/Media.js';
 import { uploadToR2, deleteFromR2 } from '../config/r2.js';
-import { seedInitialData } from '../utils/seedData.js';
 
 import fs from 'fs';
 import path from 'path';
@@ -16,7 +15,7 @@ const loadDiskCache = () => {
     if (fs.existsSync(ACTIVITY_CACHE_FILE)) {
       return JSON.parse(fs.readFileSync(ACTIVITY_CACHE_FILE, 'utf8'));
     }
-  } catch (_) {}
+  } catch {}
   return null;
 };
 
@@ -25,7 +24,7 @@ const saveDiskCache = (data) => {
     const dir = path.dirname(ACTIVITY_CACHE_FILE);
     if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
     fs.writeFileSync(ACTIVITY_CACHE_FILE, JSON.stringify(data), 'utf8');
-  } catch (_) {}
+  } catch {}
 };
 
 let cachedActivities = loadDiskCache();
@@ -37,7 +36,7 @@ export const invalidateActivitiesCache = () => {
   lastActivitiesCacheTime = 0;
   try {
     if (fs.existsSync(ACTIVITY_CACHE_FILE)) fs.unlinkSync(ACTIVITY_CACHE_FILE);
-  } catch (_) {}
+  } catch {}
 };
 
 export const getActivities = async (req, res) => {
@@ -115,13 +114,14 @@ export const createActivity = async (req, res) => {
       publicId = r2Res.public_id;
     }
 
+    const parsedOrder = Number(order);
     const activity = new Activity({
       title,
       category,
       description,
       imageUrl,
       publicId,
-      order: order ? Number(order) : 0,
+      order: order !== undefined && order !== '' && Number.isFinite(parsedOrder) ? parsedOrder : 0,
       active: true,
     });
 
@@ -165,7 +165,6 @@ export const deleteActivity = async (req, res) => {
     }
 
     try {
-      const Media = (await import('../models/Media.js')).default;
       await Media.deleteMany({
         $or: [
           { publicId: activity.publicId },
@@ -173,7 +172,7 @@ export const deleteActivity = async (req, res) => {
           { title: activity.title },
         ],
       });
-    } catch (_) {}
+    } catch {}
 
     res.json({ success: true, message: 'Activity deleted permanently' });
   } catch (err) {

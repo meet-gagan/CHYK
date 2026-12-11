@@ -12,9 +12,7 @@
     );
 }
 
-/* =========================================
-   STICKY JOURNEY
-========================================= */
+/* Sticky journey */
 
 .journey-sticky {
   position: sticky;
@@ -26,9 +24,7 @@
   overflow: hidden;
 }
 
-/* =========================================
-   HEADER
-========================================= */
+/* Header */
 
 .journey-header {
   position: absolute;
@@ -85,9 +81,7 @@
   line-height: 1.6;
 }
 
-/* =========================================
-   SVG
-========================================= */
+/* SVG */
 
 .journey-svg {
   position: absolute;
@@ -101,9 +95,7 @@
   overflow: visible;
 }
 
-/* =========================================
-   ROAD SHADOW
-========================================= */
+/* Road shadow */
 
 .road-shadow {
   fill: none;
@@ -117,9 +109,7 @@
   filter: blur(12px);
 }
 
-/* =========================================
-   ROAD
-========================================= */
+/* Road */
 
 .road {
   fill: none;
@@ -133,9 +123,7 @@
   stroke-linejoin: round;
 }
 
-/* =========================================
-   ROAD CENTER
-========================================= */
+/* Road center */
 
 .road-center {
   fill: none;
@@ -149,9 +137,7 @@
   stroke-dasharray: 45 45;
 }
 
-/* =========================================
-   MILESTONE
-========================================= */
+/* Milestone */
 
 .milestone {
   opacity: 0.3;
@@ -220,9 +206,7 @@
   stroke-linejoin: round;
 }
 
-/* =========================================
-   BUS
-========================================= */
+/* Bus */
 
 .bus {
   pointer-events: none;
@@ -233,13 +217,9 @@
     transform 0.08s linear;
 }
 
-/* bus shadow */
-
 .bus-shadow {
   fill: rgba(0, 0, 0, 0.2);
 }
-
-/* bus body */
 
 .bus-body {
   fill: #f45125;
@@ -249,13 +229,9 @@
   stroke-width: 4;
 }
 
-/* front */
-
 .bus-front {
   fill: #ff7a45;
 }
-
-/* windows */
 
 .bus-window {
   fill: #dcecf4;
@@ -265,13 +241,9 @@
   stroke-width: 2;
 }
 
-/* lower body */
-
 .bus-lower {
   fill: #f7c936;
 }
-
-/* wheels */
 
 .bus-wheel {
   fill: #111827;
@@ -281,9 +253,7 @@
   stroke-width: 3;
 }
 
-/* =========================================
-   ACTIVE MILESTONE CONTENT
-========================================= */
+/* Active milestone content */
 
 .active-milestone-content {
   position: absolute;
@@ -341,9 +311,7 @@
   line-height: 1.5;
 }
 
-/* =========================================
-   FINAL DESTINATION
-========================================= */
+/* Final destination */
 
 .final-destination {
   position: absolute;
@@ -411,9 +379,7 @@
   }
 }
 
-/* =========================================
-   MOBILE
-========================================= */
+/* Mobile */
 
 @media (max-width: 768px) {
 

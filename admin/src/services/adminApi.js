@@ -5,6 +5,13 @@ const normalizeApiBaseUrl = (rawUrl) => {
 
   if (
     typeof window !== 'undefined' &&
+    (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')
+  ) {
+    return 'http://localhost:5000/api';
+  }
+
+  if (
+    typeof window !== 'undefined' &&
     (window.location.hostname.includes('vercel.app') || window.location.hostname.includes('netlify.app'))
   ) {
     if (!url || url === '/api' || url.includes('localhost') || url.includes('127.0.0.1') || url.includes('chinmaya-mission-adoni')) {
@@ -12,11 +19,18 @@ const normalizeApiBaseUrl = (rawUrl) => {
     }
   }
 
-  if (import.meta.env.PROD && (!url || url.includes('localhost') || url.includes('chinmaya-mission-adoni-1ofh'))) {
+  if (
+    import.meta.env.PROD &&
+    (!url ||
+      url === '/api' ||
+      url.includes('localhost') ||
+      url.includes('127.0.0.1') ||
+      url.includes('chinmaya-mission-adoni'))
+  ) {
     return 'https://chyk.onrender.com/api';
   }
 
-  if (!url) return 'http://localhost:5000/api';
+  if (!url) return 'https://chyk.onrender.com/api';
   url = url.replace(/\/+$/, '');
   if (!url.endsWith('/api')) {
     url = `${url}/api`;
@@ -66,7 +80,6 @@ export const clearStoredAdminSession = () => {
   } catch {}
 };
 
-// Create Isolated Admin API Client
 const adminApi = axios.create({
   baseURL: API_BASE_URL,
   headers: {
@@ -75,7 +88,6 @@ const adminApi = axios.create({
   },
 });
 
-// Request Interceptor: Attach Admin Bearer Token
 adminApi.interceptors.request.use(
   (config) => {
     const token = getStoredAdminToken();
@@ -92,7 +104,6 @@ adminApi.interceptors.request.use(
   (error) => Promise.reject(error)
 );
 
-// Response Interceptor: Handle 401s specifically for Admin Panel
 adminApi.interceptors.response.use(
   (response) => response,
   (error) => {
@@ -196,10 +207,11 @@ export const adminHomepageService = {
 };
 
 export const adminFooterService = {
-  getAdminFooter: () => adminApi.get('/footer/admin'),
-  createFooter: (data) => adminApi.post('/footer/admin', data),
-  updateFooter: (data) => adminApi.put('/footer/admin', data),
-  deleteFooter: (id) => adminApi.delete(`/footer/admin/${id || 'default'}`),
+  getAdminFooter: (website = 'chinmaya') => adminApi.get('/footer/admin', { params: { website, _t: Date.now() } }),
+  getAllAdminFooters: () => adminApi.get('/footer/admin/all', { params: { _t: Date.now() } }),
+  createFooter: (data, website = 'chinmaya') => adminApi.post('/footer/admin', { ...data, website: website || data?.website || 'chinmaya' }),
+  updateFooter: (data, website = 'chinmaya') => adminApi.put('/footer/admin', { ...data, website: website || data?.website || 'chinmaya' }),
+  deleteFooter: (id, website) => adminApi.delete(`/footer/admin/${id || 'default'}`, { params: website ? { website } : undefined }),
 };
 
 export const adminMediaService = {

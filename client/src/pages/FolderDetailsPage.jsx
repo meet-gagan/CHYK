@@ -4,6 +4,13 @@ import { galleryService } from '../services/api';
 import { GALLERY_IMAGES } from './GalleryPage';
 import './GalleryPage.css';
 
+const getYouTubeId = (url = '') => {
+  const match = url.match(
+    /(?:youtu\.be\/|youtube\.com\/(?:embed\/|v\/|shorts\/|watch\?v=|watch\?.+&v=))([\w-]{11})/
+  );
+  return match?.[1] || null;
+};
+
 const GalleryMediaCardThumbnail = ({ item, isVideo }) => {
   const [thumbError, setThumbError] = useState(false);
   const videoRef = useRef(null);
@@ -18,7 +25,7 @@ const GalleryMediaCardThumbnail = ({ item, isVideo }) => {
       if (e.target.currentTime === 0) {
         e.target.currentTime = 0.001;
       }
-    } catch (_) {}
+    } catch {}
   };
 
   if (isVideo) {
@@ -33,13 +40,11 @@ const GalleryMediaCardThumbnail = ({ item, isVideo }) => {
       );
     }
 
-    const ytMatch = videoUrl.match(
-      /(?:youtu\.be\/|youtube\.com\/(?:embed\/|v\/|watch\?v=|watch\?.+&v=))([\w-]{11})/
-    );
-    if (ytMatch?.[1]) {
+    const ytId = getYouTubeId(videoUrl);
+    if (ytId) {
       return (
         <img
-          src={`https://img.youtube.com/vi/${ytMatch[1]}/hqdefault.jpg`}
+          src={`https://img.youtube.com/vi/${ytId}/hqdefault.jpg`}
           alt={item.title}
           loading="lazy"
           onError={() => setThumbError(true)}
@@ -84,13 +89,9 @@ export const FolderDetailsPage = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
-  // Lightbox Modal state for Images
   const [activeLightboxIndex, setActiveLightboxIndex] = useState(null);
-
-  // Video Modal state
   const [activeVideoItem, setActiveVideoItem] = useState(null);
 
-  // Fetch Folder & Media
   useEffect(() => {
     let isMounted = true;
     const fetchFolderData = async () => {
@@ -156,8 +157,6 @@ export const FolderDetailsPage = () => {
     }
   }, [folder]);
 
-  // Dynamic Categories from media
-  // Image items only for the Lightbox carousel
   const imageItems = useMemo(() => {
     return mediaItems.filter((m) => {
       const isVid =
@@ -168,10 +167,9 @@ export const FolderDetailsPage = () => {
     });
   }, [mediaItems]);
 
-  // Keyboard navigation for Lightbox
   useEffect(() => {
     const handleKeyDown = (e) => {
-      if (activeLightboxIndex === null) return;
+      if (activeLightboxIndex === null || imageItems.length === 0) return;
       if (e.key === 'Escape') {
         setActiveLightboxIndex(null);
       } else if (e.key === 'ArrowRight') {
@@ -184,7 +182,6 @@ export const FolderDetailsPage = () => {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [activeLightboxIndex, imageItems]);
 
-  // Lock background scroll when lightbox or video modal is open
   useEffect(() => {
     if (activeLightboxIndex !== null || activeVideoItem !== null) {
       document.body.style.overflow = 'hidden';
@@ -408,9 +405,12 @@ export const FolderDetailsPage = () => {
             <div className="bg-black flex items-center justify-center aspect-video w-full">
               {(() => {
                 const vidUrl = activeVideoItem.url || activeVideoItem.media_url || '';
-                return vidUrl.includes('youtube.com') || vidUrl.includes('youtu.be') ? (
+                const ytId = getYouTubeId(vidUrl);
+                const isYouTube = Boolean(ytId) || vidUrl.includes('youtube.com') || vidUrl.includes('youtu.be');
+                const embedSrc = ytId ? `https://www.youtube.com/embed/${ytId}` : vidUrl.replace('watch?v=', 'embed/');
+                return isYouTube ? (
                   <iframe
-                    src={vidUrl.replace('watch?v=', 'embed/')}
+                    src={embedSrc}
                     title={activeVideoItem.title}
                     className="w-full h-full"
                     allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"

@@ -16,8 +16,7 @@ export const VideosPage = () => {
   const [isFullscreen, setIsFullscreen] = useState(false);
   const modalRef = useRef(null);
 
-  // Fetch videos from API
-  const fetchVideos = async () => {
+  const fetchVideos = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
@@ -33,23 +32,45 @@ export const VideosPage = () => {
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
 
   useEffect(() => {
     document.title = 'Udaan | Anti-Drug Movement Mini-Marathon Run 2027';
-    fetchVideos();
+    let cancelled = false;
+    (async () => {
+      try {
+        const res = await videoService.getVideos();
+        if (!cancelled) {
+          if (res.data?.success && Array.isArray(res.data.data)) {
+            setVideos(res.data.data);
+          } else {
+            setVideos([]);
+          }
+        }
+      } catch (err) {
+        console.error('Failed to load marathon videos:', err);
+        if (!cancelled) {
+          setError('Unable to load videos right now. Please try again.');
+        }
+      } finally {
+        if (!cancelled) {
+          setLoading(false);
+        }
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
-  // Close player safely (exiting fullscreen if active)
-  const closePlayer = () => {
+  const closePlayer = useCallback(() => {
     if (document.fullscreenElement) {
       document.exitFullscreen().catch(() => {});
     }
     setIsFullscreen(false);
     setActiveVideo(null);
-  };
+  }, []);
 
-  // Toggle fullscreen mode
   const toggleFullscreen = () => {
     if (!document.fullscreenElement && !isFullscreen) {
       if (modalRef.current?.requestFullscreen) {
@@ -67,7 +88,6 @@ export const VideosPage = () => {
     }
   };
 
-  // Listen for native browser fullscreen changes
   useEffect(() => {
     const handleFsChange = () => {
       setIsFullscreen(!!document.fullscreenElement);
@@ -80,30 +100,23 @@ export const VideosPage = () => {
     };
   }, []);
 
-  // Handle escape key to close video playback modal
-  const handleKeyDown = useCallback(
-    (e) => {
-      if (e.key === 'Escape' && activeVideo) {
+  useEffect(() => {
+    if (!activeVideo) {
+      document.body.style.overflow = '';
+      return undefined;
+    }
+    document.body.style.overflow = 'hidden';
+    const handleKeyDown = (e) => {
+      if (e.key === 'Escape') {
         closePlayer();
       }
-    },
-    [activeVideo]
-  );
-
-  useEffect(() => {
-    if (activeVideo) {
-      document.body.style.overflow = 'hidden';
-      window.addEventListener('keydown', handleKeyDown);
-    } else {
-      document.body.style.overflow = '';
-      window.removeEventListener('keydown', handleKeyDown);
-    }
-
+    };
+    window.addEventListener('keydown', handleKeyDown);
     return () => {
       document.body.style.overflow = '';
       window.removeEventListener('keydown', handleKeyDown);
     };
-  }, [activeVideo, handleKeyDown]);
+  }, [activeVideo, closePlayer]);
 
   return (
     <div className="min-h-screen bg-[var(--bg-primary,#FFFDF9)] py-8 sm:py-12 lg:py-16 px-4 sm:px-6 lg:px-8">

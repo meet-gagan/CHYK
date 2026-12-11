@@ -1,13 +1,11 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { adminService } from '../../services/api';
 import {
   Users,
   Award,
   Building,
-  Calendar,
   RefreshCw,
   Eye,
-  Shield,
   TrendingUp,
 } from 'lucide-react';
 import { RegistrationDetailsModal } from '../../components/admin/RegistrationDetailsModal';
@@ -18,24 +16,31 @@ export const DashboardStatsPage = () => {
   const [error, setError] = useState(null);
   const [viewingRegistration, setViewingRegistration] = useState(null);
 
-  const fetchStats = async () => {
+  const loadStats = useCallback(() => {
+    adminService
+      .getStats()
+      .then((res) => {
+        if (res.data?.success) {
+          setStats(res.data.data);
+        }
+      })
+      .catch((err) => {
+        setError(err.response?.data?.message || 'Failed to load dashboard statistics.');
+      })
+      .finally(() => {
+        setLoading(false);
+      });
+  }, []);
+
+  const fetchStats = () => {
     setLoading(true);
     setError(null);
-    try {
-      const res = await adminService.getStats();
-      if (res.data?.success) {
-        setStats(res.data.data);
-      }
-    } catch (err) {
-      setError(err.response?.data?.message || 'Failed to load dashboard statistics.');
-    } finally {
-      setLoading(false);
-    }
+    loadStats();
   };
 
   useEffect(() => {
-    fetchStats();
-  }, []);
+    loadStats();
+  }, [loadStats]);
 
   return (
     <div className="space-y-8 animate-in fade-in">
@@ -48,7 +53,7 @@ export const DashboardStatsPage = () => {
             ADMIN DASHBOARD
           </h2>
           <p className="text-xs text-[var(--text-muted)] font-medium">
-            Live metrics and operations for Anti-Drug Marathon Run 2026
+            Live metrics and operations for Anti-Drug Marathon Run 2027
           </p>
         </div>
 

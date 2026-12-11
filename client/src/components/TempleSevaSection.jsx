@@ -3,7 +3,6 @@ import { useLocation } from 'react-router-dom';
 import { createPortal } from 'react-dom';
 import {
   X,
-  Heart,
   User,
   Calendar,
   Phone,
@@ -16,13 +15,8 @@ import {
   CheckCircle2,
   Edit3,
   QrCode,
-  Printer,
   ShieldCheck,
-  UploadCloud,
-  FileCheck,
-  Trash2,
   Check,
-  Smartphone,
   AlertTriangle,
 } from 'lucide-react';
 import { sevaBookingService } from '../services/api';
@@ -30,12 +24,10 @@ import { useAuth } from '../context/AuthContext';
 import { AuthModal } from './auth/AuthModal';
 import './TempleSevaSection.css';
 
-// Supabase Configuration from existing temple app
 const SUPABASE_URL = 'https://eybtrqwqaprfefwlgled.supabase.co';
 const SUPABASE_ANON_KEY =
   'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImV5YnRycXdxYXByZmVmd2xnbGVkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODg3MjA2NTAsImV4cCI6MjEwNDI5NjY1MH0.MFMPHC6B7le4adURWeHujyM4-EY5p1lKtn-CEsVWseE';
 
-// Utilities
 function todayStr() {
   const d = new Date();
   const y = d.getFullYear();
@@ -59,30 +51,69 @@ export const getMinSevaDate = () => {
   return `${y}-${m}-${day}`;
 };
 
-function isFutureDate(s) {
-  return Boolean(s && s >= getMinSevaDate());
-}
-
-function sanitizePhone(v) {
-  return (v || '').replace(/[^0-9]/g, '').slice(0, 10);
-}
-
-function isValidEmail(v) {
-  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test((v || '').trim());
-}
-
 function genRefId(prefix = 'SMT') {
   const t = Date.now().toString(36).toUpperCase();
   const r = Math.random().toString(36).slice(2, 6).toUpperCase();
   return `${prefix}-${t.slice(-5)}-${r}`;
 }
 
-// Local Storage Booking Sync
+function formatReceiptDate(value) {
+  return new Date(value).toLocaleDateString('en-IN', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+  });
+}
+
+function resolveDefaultOption(service) {
+  if (!service) return null;
+  if (service.selectedOption) {
+    return service.selectedOption;
+  }
+  if (service.options && service.options.length > 0) {
+    if (service.selectedOptionName) {
+      const targetClean = service.selectedOptionName.trim().toLowerCase();
+      const exactMatch = service.options.find(
+        (opt) => (opt.name || '').trim().toLowerCase() === targetClean
+      );
+      if (exactMatch) {
+        return exactMatch;
+      }
+    }
+
+    const targetName = (service.selectedOptionName || service.name || service.title || '')
+      .replace('|', ' ')
+      .trim()
+      .toLowerCase();
+    const match =
+      service.options.find((opt) => (opt.name || '').trim().toLowerCase() === targetName) ||
+      service.options.find((opt) => (opt.name || '').trim().toLowerCase().includes(targetName));
+    return match || service.options[0];
+  }
+  return {
+    name: (service.name || service.title || 'Sacred Seva').replace('|', ' '),
+    price: service.fixedAmount || 0,
+  };
+}
+
+function isMahaShivaratriTarget(hashStr, searchStr) {
+  const hash = (hashStr || '').replace('#', '').toLowerCase();
+  const searchParams = new URLSearchParams(searchStr || '');
+  const highlightParam = (searchParams.get('highlight') || '').toLowerCase();
+  return (
+    hash === 'maha-shivaratri' ||
+    hash === 'maha_shivaratri' ||
+    hash === 'mahashivaratri' ||
+    highlightParam === 'maha-shivaratri' ||
+    highlightParam === 'maha_shivaratri'
+  );
+}
+
 function getStoredBookings() {
   try {
     const raw = localStorage.getItem('temple_seva_bookings');
     return raw ? JSON.parse(raw) : [];
-  } catch (e) {
+  } catch {
     return [];
   }
 }
@@ -97,7 +128,6 @@ function storeBooking(booking) {
   }
 }
 
-// Save to Supabase (REST API)
 async function savePujaToSupabase(booking) {
   try {
     const headers = {
@@ -107,7 +137,6 @@ async function savePujaToSupabase(booking) {
       Prefer: 'return=representation',
     };
 
-    // Devotee upsert
     await fetch(`${SUPABASE_URL}/rest/v1/devotees?on_conflict=phone`, {
       method: 'POST',
       headers: { ...headers, Prefer: 'return=representation,resolution=merge-duplicates' },
@@ -121,7 +150,6 @@ async function savePujaToSupabase(booking) {
       }),
     }).catch(() => null);
 
-    // Puja booking insert
     const res = await fetch(`${SUPABASE_URL}/rest/v1/puja_bookings`, {
       method: 'POST',
       headers,
@@ -276,77 +304,32 @@ export const POOJA_SERVICES = [
   },
 ];
 
-export function UnifiedBookingModal({ service, onClose, onBookingSuccess }) {
+function UnifiedBookingModalContent({ service, onClose, onBookingSuccess }) {
   const { normalUser, isUserAuthenticated } = useAuth();
   const [step, setStep] = useState('form'); // 'form' | 'review' | 'proof' | 'confirmed'
   const [authModalOpen, setAuthModalOpen] = useState(false);
-  const [selectedOption, setSelectedOption] = useState(null);
+  const [selectedOption, setSelectedOption] = useState(() => resolveDefaultOption(service));
+  const [minSevaDate] = useState(() => getMinSevaDate());
   const [formData, setFormData] = useState({
-    name: normalUser?.fullName || '',
-    phoneNumber: normalUser?.phone || '',
-    email: normalUser?.email || '',
+    name: null,
+    phoneNumber: null,
+    email: null,
     dob: '',
     gotram: '',
     nakshatra: '',
     address: '',
-    // Payment proof fields
     utrId: '',
     screenshot: '',
-    screenshotPreview: '',
-    screenshotSize: '',
   });
   const [errors, setErrors] = useState({});
   const [bookingReceipt, setBookingReceipt] = useState(null);
+  const [draftMeta, setDraftMeta] = useState(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  // Auto-populate / sync with authenticated devotee profile
-  useEffect(() => {
-    if (normalUser) {
-      setFormData((prev) => ({
-        ...prev,
-        name: prev.name || normalUser.fullName || '',
-        phoneNumber: prev.phoneNumber || normalUser.phone || '',
-        email: prev.email || normalUser.email || '',
-      }));
-    }
-  }, [normalUser]);
+  const resolvedName = formData.name ?? normalUser?.fullName ?? '';
+  const resolvedPhone = formData.phoneNumber ?? normalUser?.phone ?? '';
+  const resolvedEmail = formData.email ?? normalUser?.email ?? '';
 
-  // Initialize selected option
-  useEffect(() => {
-    if (!service) return;
-    if (service.selectedOption) {
-      setSelectedOption(service.selectedOption);
-      return;
-    }
-    if (service.options && service.options.length > 0) {
-      if (service.selectedOptionName) {
-        const targetClean = service.selectedOptionName.trim().toLowerCase();
-        const exactMatch = service.options.find(
-          (opt) => (opt.name || '').trim().toLowerCase() === targetClean
-        );
-        if (exactMatch) {
-          setSelectedOption(exactMatch);
-          return;
-        }
-      }
-
-      const targetName = (service.selectedOptionName || service.name || service.title || '')
-        .replace('|', ' ')
-        .trim()
-        .toLowerCase();
-      const match =
-        service.options.find((opt) => (opt.name || '').trim().toLowerCase() === targetName) ||
-        service.options.find((opt) => (opt.name || '').trim().toLowerCase().includes(targetName));
-      setSelectedOption(match || service.options[0]);
-    } else {
-      setSelectedOption({
-        name: (service.name || service.title || 'Sacred Seva').replace('|', ' '),
-        price: service.fixedAmount || 0,
-      });
-    }
-  }, [service]);
-
-  // Lock body scroll and set up escape key listener
   useEffect(() => {
     document.body.style.overflow = 'hidden';
     const handleKeyDown = (e) => {
@@ -361,8 +344,6 @@ export function UnifiedBookingModal({ service, onClose, onBookingSuccess }) {
     };
   }, [onClose]);
 
-  if (!service) return null;
-
   const currentAmount = selectedOption ? selectedOption.price : service.fixedAmount || 0;
   const serviceDisplayName = (service.name || service.title || 'Sacred Seva').replace('|', ' ');
 
@@ -372,37 +353,33 @@ export function UnifiedBookingModal({ service, onClose, onBookingSuccess }) {
     if (errors[name]) {
       setErrors((prev) => ({ ...prev, [name]: '' }));
     }
-    if (name === 'dob' && value) {
-      const minDate = getMinSevaDate();
-      if (value < minDate) {
-        setErrors((prev) => ({
-          ...prev,
-          dob: 'Bookings must be made at least 2 days in advance. Past dates, today, and tomorrow are unavailable.',
-        }));
-      }
+    if (name === 'dob' && value && value < minSevaDate) {
+      setErrors((prev) => ({
+        ...prev,
+        dob: 'Bookings must be made at least 2 days in advance. Past dates, today, and tomorrow are unavailable.',
+      }));
     }
   };
 
   const validate = () => {
     const newErrors = {};
-    if (!formData.name.trim()) {
+    if (!resolvedName.trim()) {
       newErrors.name = 'Please enter your full name';
     }
-    if (!formData.phoneNumber.trim()) {
+    if (!resolvedPhone.trim()) {
       newErrors.phoneNumber = 'Please enter your phone number';
-    } else if (!/^[0-9+-\s()]{7,15}$/.test(formData.phoneNumber.trim())) {
+    } else if (!/^[0-9+\s()-]{7,15}$/.test(resolvedPhone.trim())) {
       newErrors.phoneNumber = 'Please enter a valid phone number';
     }
-    if (!formData.email.trim()) {
+    if (!resolvedEmail.trim()) {
       newErrors.email = 'Please enter your email ID';
-    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email.trim())) {
+    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(resolvedEmail.trim())) {
       newErrors.email = 'Please enter a valid email address';
     }
 
-    const minDate = getMinSevaDate();
     if (!formData.dob) {
       newErrors.dob = 'Please select a Seva Date (at least 2 days in advance)';
-    } else if (formData.dob < minDate) {
+    } else if (formData.dob < minSevaDate) {
       newErrors.dob = 'Bookings must be made at least 2 days in advance. Past dates, today, and tomorrow are unavailable.';
     }
 
@@ -413,6 +390,13 @@ export function UnifiedBookingModal({ service, onClose, onBookingSuccess }) {
   const handleReviewClick = (e) => {
     e.preventDefault();
     if (validate()) {
+      const now = new Date();
+      setDraftMeta((prev) =>
+        prev || {
+          refId: genRefId(service.refIdPrefix || 'SMT'),
+          dateStr: formatReceiptDate(now),
+        }
+      );
       if (!isUserAuthenticated) {
         setAuthModalOpen(true);
         return;
@@ -421,75 +405,24 @@ export function UnifiedBookingModal({ service, onClose, onBookingSuccess }) {
     }
   };
 
-  const handlePrint = () => {
-    window.print();
-  };
-
-  // "Done / I Have Paid" → go to proof step
   const handleDonePaymentClick = () => {
     setStep('proof');
   };
 
-  // File Upload Handler with FileReader preview
-  const handleFileChange = (e) => {
-    const file = e.target.files && e.target.files[0];
-    if (!file) return;
-
-    if (!file.type.startsWith('image/') && file.type !== 'application/pdf') {
-      setErrors((prev) => ({
-        ...prev,
-        screenshot: 'Please upload an image (PNG, JPG, JPEG) or PDF receipt',
-      }));
-      return;
-    }
-
-    if (file.size > 5 * 1024 * 1024) {
-      setErrors((prev) => ({
-        ...prev,
-        screenshot: 'File size should be less than 5MB',
-      }));
-      return;
-    }
-
-    const reader = new FileReader();
-    reader.onload = () => {
-      setFormData((prev) => ({
-        ...prev,
-        screenshot: file.name,
-        screenshotPreview: reader.result,
-        screenshotSize: (file.size / 1024).toFixed(1) + ' KB',
-      }));
-      setErrors((prev) => ({ ...prev, screenshot: '' }));
-    };
-    reader.readAsDataURL(file);
-  };
-
-  const handleRemoveScreenshot = () => {
-    setFormData((prev) => ({
-      ...prev,
-      screenshot: '',
-      screenshotPreview: '',
-      screenshotSize: '',
-    }));
-  };
-
-  const validateProof = () => {
-    const newErrors = {};
-
-    setErrors(newErrors);
-    return Object.keys(newErrors).length === 0;
-  };
-
-  // Final submission with proof and MongoDB persistence
   const handleSubmitProof = async (e) => {
     e.preventDefault();
-    if (!validateProof()) return;
+    if (isSubmitting) return;
 
     setIsSubmitting(true);
-    setErrors((prev) => ({ ...prev, general: '' }));
+    setErrors({});
 
+    const now = Date.now();
     const prefix = service.refIdPrefix || 'SMT';
     const refId = genRefId(prefix);
+    const trimmedName = resolvedName.trim();
+    const trimmedPhone = resolvedPhone.trim();
+    const trimmedEmail = resolvedEmail.trim();
+
     const bookingData = {
       refId,
       bookingType: 'SEVA_BOOKING',
@@ -499,19 +432,19 @@ export function UnifiedBookingModal({ service, onClose, onBookingSuccess }) {
       pujaType: service.pujaType || 'seva',
       templeName: service.templeName || 'Shri Shantamalleshwara Swami Temple',
       amount: currentAmount,
-      name: formData.name.trim(),
-      devoteeName: formData.name.trim(),
+      name: trimmedName,
+      devoteeName: trimmedName,
       gotra: formData.gotram.trim(),
       gotram: formData.gotram.trim(),
       nakshetra: formData.nakshatra.trim(),
       nakshatra: formData.nakshatra.trim(),
-      phone: formData.phoneNumber.trim(),
-      email: formData.email.trim(),
+      phone: trimmedPhone,
+      email: trimmedEmail,
       date: formData.dob || todayStr(),
       address: formData.address.trim(),
-      utrId: formData.utrId?.trim() || `WA-${Date.now().toString(36).toUpperCase()}`,
+      utrId: formData.utrId?.trim() || `WA-${now.toString(36).toUpperCase()}`,
       screenshotName: formData.screenshot || 'Sent via WhatsApp/Email',
-      createdAt: new Date().toISOString(),
+      createdAt: new Date(now).toISOString(),
       status: 'Payment Proof Submitted (Verification Pending)',
       userId: normalUser?._id || undefined,
     };
@@ -525,15 +458,18 @@ export function UnifiedBookingModal({ service, onClose, onBookingSuccess }) {
         const existing = JSON.parse(localStorage.getItem('devotee_donations_history') || '[]');
         existing.unshift({
           ...formData,
+          name: trimmedName,
+          phoneNumber: trimmedPhone,
+          email: trimmedEmail,
           sevaName: savedDoc.pujaName || savedDoc.sevaName,
           templeName: savedDoc.templeName,
           amount: currentAmount,
-          refId: savedDoc.bookingId || refId,
-          utrId: formData.utrId.trim(),
-          submittedAt: new Date().toISOString(),
+          refId: savedDoc.bookingId || savedDoc.refId || refId,
+          utrId: savedDoc.utrId || bookingData.utrId,
+          submittedAt: new Date(now).toISOString(),
         });
         localStorage.setItem('devotee_donations_history', JSON.stringify(existing.slice(0, 50)));
-      } catch (_) {}
+      } catch {}
 
       savePujaToSupabase(bookingData).catch((err) => console.warn('Supabase sync:', err));
 
@@ -555,7 +491,6 @@ export function UnifiedBookingModal({ service, onClose, onBookingSuccess }) {
     }
   };
 
-  // Dynamic values for single-page print receipt
   const activeTempleName =
     bookingReceipt?.templeName ||
     service?.templeName ||
@@ -565,17 +500,19 @@ export function UnifiedBookingModal({ service, onClose, onBookingSuccess }) {
 
   const printRefId =
     bookingReceipt?.refId ||
-    `${service?.refIdPrefix || 'SMT'}-${Date.now().toString(36).slice(-5).toUpperCase()}`;
+    bookingReceipt?.bookingId ||
+    draftMeta?.refId ||
+    `${service?.refIdPrefix || 'SMT'}-PENDING`;
 
   const printPujaName =
     bookingReceipt?.pujaName ||
+    bookingReceipt?.sevaName ||
     (selectedOption ? selectedOption.name : serviceDisplayName);
 
-  const printDateStr = new Date().toLocaleDateString('en-IN', {
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-  });
+  const receiptTimestamp = bookingReceipt?.createdAt || bookingReceipt?.submittedAt;
+  const printDateStr = receiptTimestamp
+    ? formatReceiptDate(receiptTimestamp)
+    : draftMeta?.dateStr || 'Pending';
 
   const printDobStr = formData.dob
     ? new Date(formData.dob).toLocaleDateString('en-IN', {
@@ -842,7 +779,7 @@ export function UnifiedBookingModal({ service, onClose, onBookingSuccess }) {
                           color: '#0f172a',
                         }}
                       >
-                        {formData.name || '—'}
+                        {resolvedName || '—'}
                       </td>
                       <td
                         style={{
@@ -870,7 +807,7 @@ export function UnifiedBookingModal({ service, onClose, onBookingSuccess }) {
                         Phone Number:
                       </td>
                       <td style={{ padding: '3.5px 6px', fontWeight: '700', color: '#0f172a' }}>
-                        {formData.phoneNumber || '—'}
+                        {resolvedPhone || '—'}
                       </td>
                       <td style={{ padding: '3.5px 6px', color: '#64748b', fontWeight: '600' }}>
                         Seva Date:
@@ -884,7 +821,7 @@ export function UnifiedBookingModal({ service, onClose, onBookingSuccess }) {
                         Email Address:
                       </td>
                       <td colSpan="3" style={{ padding: '3.5px 6px', fontWeight: '600', color: '#0f172a' }}>
-                        {formData.email || '—'}
+                        {resolvedEmail || '—'}
                       </td>
                     </tr>
                     <tr>
@@ -1186,7 +1123,7 @@ export function UnifiedBookingModal({ service, onClose, onBookingSuccess }) {
                     <input
                       type="text"
                       name="name"
-                      value={formData.name}
+                      value={resolvedName}
                       onChange={handleChange}
                       placeholder="Enter your full name"
                       className={`w-full pl-10 pr-3.5 py-2.5 text-sm bg-slate-50 border rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-[var(--orange)] focus:border-transparent transition-all ${
@@ -1207,7 +1144,7 @@ export function UnifiedBookingModal({ service, onClose, onBookingSuccess }) {
                     <input
                       type="tel"
                       name="phoneNumber"
-                      value={formData.phoneNumber}
+                      value={resolvedPhone}
                       onChange={handleChange}
                       placeholder="10-digit number"
                       className={`w-full pl-10 pr-3.5 py-2.5 text-sm bg-slate-50 border rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-[var(--orange)] focus:border-transparent transition-all ${
@@ -1230,7 +1167,7 @@ export function UnifiedBookingModal({ service, onClose, onBookingSuccess }) {
                     <input
                       type="email"
                       name="email"
-                      value={formData.email}
+                      value={resolvedEmail}
                       onChange={handleChange}
                       placeholder="name@example.com"
                       className={`w-full pl-10 pr-3.5 py-2.5 text-sm bg-slate-50 border rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-[var(--orange)] focus:border-transparent transition-all ${
@@ -1253,7 +1190,7 @@ export function UnifiedBookingModal({ service, onClose, onBookingSuccess }) {
                     <input
                       type="date"
                       name="dob"
-                      min={getMinSevaDate()}
+                      min={minSevaDate}
                       value={formData.dob}
                       onChange={handleChange}
                       required
@@ -1368,7 +1305,7 @@ export function UnifiedBookingModal({ service, onClose, onBookingSuccess }) {
                       Devotee Name
                     </span>
                     <span className="font-bold text-[#0A192F] text-base">
-                      {formData.name || '—'}
+                      {resolvedName || '—'}
                     </span>
                   </div>
 
@@ -1377,7 +1314,7 @@ export function UnifiedBookingModal({ service, onClose, onBookingSuccess }) {
                       Phone Number
                     </span>
                     <span className="font-semibold text-slate-800">
-                      {formData.phoneNumber || '—'}
+                      {resolvedPhone || '—'}
                     </span>
                   </div>
 
@@ -1386,7 +1323,7 @@ export function UnifiedBookingModal({ service, onClose, onBookingSuccess }) {
                       Email Address
                     </span>
                     <span className="font-semibold text-slate-800">
-                      {formData.email || '—'}
+                      {resolvedEmail || '—'}
                     </span>
                   </div>
 
@@ -1510,7 +1447,7 @@ export function UnifiedBookingModal({ service, onClose, onBookingSuccess }) {
                       Devotee Name
                     </span>
                     <span className="font-bold text-[#0A192F] truncate block">
-                      {formData.name || '—'}
+                      {resolvedName || '—'}
                     </span>
                   </div>
 
@@ -1519,7 +1456,7 @@ export function UnifiedBookingModal({ service, onClose, onBookingSuccess }) {
                       Phone Number
                     </span>
                     <span className="font-semibold text-slate-800">
-                      {formData.phoneNumber || '—'}
+                      {resolvedPhone || '—'}
                     </span>
                   </div>
 
@@ -1597,9 +1534,12 @@ export function UnifiedBookingModal({ service, onClose, onBookingSuccess }) {
                   Seva Booking &amp; Payment Proof Submitted!
                 </h4>
                 <p className="text-sm text-slate-600 leading-relaxed">
-                  Hari Om, <strong>{formData.name}</strong>. Thank you for booking{' '}
-                  <strong className="text-[#0A192F]">{bookingReceipt?.pujaName}</strong> at{' '}
-                  <strong>{bookingReceipt?.templeName}</strong>. Your sacred details and payment proof have been recorded.
+                  Hari Om, <strong>{resolvedName}</strong>. Thank you for booking{' '}
+                  <strong className="text-[#0A192F]">
+                    {bookingReceipt?.pujaName || bookingReceipt?.sevaName || printPujaName}
+                  </strong>{' '}
+                  at <strong>{bookingReceipt?.templeName || activeTempleName}</strong>. Your sacred
+                  details and payment proof have been recorded.
                 </p>
               </div>
 
@@ -1607,11 +1547,15 @@ export function UnifiedBookingModal({ service, onClose, onBookingSuccess }) {
                 <div className="bg-slate-50 p-5 rounded-2xl border border-slate-200 max-w-md mx-auto text-xs text-slate-700 space-y-2.5 shadow-sm text-left">
                   <div className="flex justify-between border-b border-slate-200 pb-2">
                     <span className="text-slate-500 font-semibold uppercase tracking-wider text-[11px]">Booking Reference</span>
-                    <span className="font-mono font-bold text-[var(--orange)] text-xs">{bookingReceipt.refId}</span>
+                    <span className="font-mono font-bold text-[var(--orange)] text-xs">
+                      {bookingReceipt.refId || bookingReceipt.bookingId}
+                    </span>
                   </div>
                   <div className="flex justify-between">
                     <span className="text-slate-500 font-medium">Seva Offering:</span>
-                    <span className="font-bold text-[#0A192F]">{bookingReceipt.pujaName}</span>
+                    <span className="font-bold text-[#0A192F]">
+                      {bookingReceipt.pujaName || bookingReceipt.sevaName}
+                    </span>
                   </div>
                   <div className="flex justify-between">
                     <span className="text-slate-500 font-medium">Amount:</span>
@@ -1623,12 +1567,16 @@ export function UnifiedBookingModal({ service, onClose, onBookingSuccess }) {
                   </div>
                   <div className="flex justify-between">
                     <span className="text-slate-500 font-medium">Devotee Name:</span>
-                    <span className="font-medium text-slate-800">{bookingReceipt.name}</span>
+                    <span className="font-medium text-slate-800">
+                      {bookingReceipt.name || bookingReceipt.devoteeName || resolvedName}
+                    </span>
                   </div>
-                  {bookingReceipt.nakshetra && (
+                  {(bookingReceipt.nakshetra || bookingReceipt.nakshatra) && (
                     <div className="flex justify-between">
                       <span className="text-slate-500 font-medium">Nakshatra:</span>
-                      <span className="font-medium text-slate-800">{bookingReceipt.nakshetra}</span>
+                      <span className="font-medium text-slate-800">
+                        {bookingReceipt.nakshetra || bookingReceipt.nakshatra}
+                      </span>
                     </div>
                   )}
                   {(bookingReceipt.date || formData.dob) && (
@@ -1673,11 +1621,18 @@ export function UnifiedBookingModal({ service, onClose, onBookingSuccess }) {
         if (user) {
           setFormData((prev) => ({
             ...prev,
-            name: prev.name || user.fullName || '',
-            phoneNumber: prev.phoneNumber || user.phone || '',
-            email: prev.email || user.email || '',
+            name: prev.name ?? user.fullName ?? '',
+            phoneNumber: prev.phoneNumber ?? user.phone ?? '',
+            email: prev.email ?? user.email ?? '',
           }));
         }
+        const now = new Date();
+        setDraftMeta((prev) =>
+          prev || {
+            refId: genRefId(service.refIdPrefix || 'SMT'),
+            dateStr: formatReceiptDate(now),
+          }
+        );
         setStep('review');
       }}
       title="Devotee Sign In Required"
@@ -1687,39 +1642,49 @@ export function UnifiedBookingModal({ service, onClose, onBookingSuccess }) {
   );
 }
 
-// Devotee Bookings Drawer / Modal
-export function MyBookingsModal({ open, onClose }) {
+export function UnifiedBookingModal({ service, onClose, onBookingSuccess }) {
+  if (!service) return null;
+  const modalKey = `${service.id || service.name || service.title || 'seva'}-${service.selectedOptionName || service.selectedOption?.name || ''}`;
+
+  return (
+    <UnifiedBookingModalContent
+      key={modalKey}
+      service={service}
+      onClose={onClose}
+      onBookingSuccess={onBookingSuccess}
+    />
+  );
+}
+
+function MyBookingsModalContent({ onClose }) {
   const { isUserAuthenticated } = useAuth();
-  const [bookings, setBookings] = useState([]);
-  const [loading, setLoading] = useState(false);
+  const [bookings, setBookings] = useState(() => getStoredBookings());
 
   useEffect(() => {
-    if (!open) return;
-    const local = getStoredBookings();
-    setBookings(local);
+    if (!isUserAuthenticated) return;
+    let cancelled = false;
+    sevaBookingService
+      .getMyBookings()
+      .then((res) => {
+        if (cancelled) return;
+        if (res.data?.data && Array.isArray(res.data.data)) {
+          const local = getStoredBookings();
+          const serverBookings = res.data.data;
+          const combinedMap = new Map();
+          serverBookings.forEach((b) => combinedMap.set(b.bookingId || b.refId, b));
+          local.forEach((b) => {
+            const id = b.bookingId || b.refId;
+            if (id && !combinedMap.has(id)) combinedMap.set(id, b);
+          });
+          setBookings(Array.from(combinedMap.values()));
+        }
+      })
+      .catch(() => {});
 
-    if (isUserAuthenticated) {
-      setLoading(true);
-      sevaBookingService
-        .getMyBookings()
-        .then((res) => {
-          if (res.data?.data && Array.isArray(res.data.data)) {
-            const serverBookings = res.data.data;
-            const combinedMap = new Map();
-            serverBookings.forEach((b) => combinedMap.set(b.bookingId || b.refId, b));
-            local.forEach((b) => {
-              const id = b.bookingId || b.refId;
-              if (id && !combinedMap.has(id)) combinedMap.set(id, b);
-            });
-            setBookings(Array.from(combinedMap.values()));
-          }
-        })
-        .catch(() => {})
-        .finally(() => setLoading(false));
-    }
-  }, [open, isUserAuthenticated]);
-
-  if (!open) return null;
+    return () => {
+      cancelled = true;
+    };
+  }, [isUserAuthenticated]);
 
   const clearAll = () => {
     if (window.confirm('Clear all stored booking records from this browser?')) {
@@ -1808,7 +1773,7 @@ export function MyBookingsModal({ open, onClose }) {
             >
               {bookings.map((b, idx) => (
                 <div
-                  key={idx}
+                  key={b.bookingId || b.refId || idx}
                   style={{
                     background: 'rgba(255, 122, 46, 0.04)',
                     border: '1px solid var(--seva-line-soft)',
@@ -1832,7 +1797,7 @@ export function MyBookingsModal({ open, onClose }) {
                         fontSize: 16,
                       }}
                     >
-                      {b.pujaName}
+                      {b.pujaName || b.sevaName}
                     </span>
                     <span
                       style={{
@@ -1841,7 +1806,7 @@ export function MyBookingsModal({ open, onClose }) {
                         color: 'var(--seva-ivory-faint)',
                       }}
                     >
-                      {b.refId}
+                      {b.refId || b.bookingId}
                     </span>
                   </div>
                   <div
@@ -1853,7 +1818,7 @@ export function MyBookingsModal({ open, onClose }) {
                     }}
                   >
                     <span>
-                      Devotee: {b.name} {b.gotra ? `(${b.gotra} gotra)` : ''}
+                      Devotee: {b.name || b.devoteeName} {b.gotra || b.gotram ? `(${b.gotra || b.gotram} gotra)` : ''}
                     </span>
                     <span>Date: {b.date}</span>
                   </div>
@@ -1866,7 +1831,7 @@ export function MyBookingsModal({ open, onClose }) {
                       marginTop: 4,
                     }}
                   >
-                    <span>Nakshatra: {b.nakshetra}</span>
+                    <span>Nakshatra: {b.nakshetra || b.nakshatra || '—'}</span>
                     <span style={{ color: '#2ecc71' }}>✓ Direct Confirmed</span>
                   </div>
                 </div>
@@ -1889,10 +1854,15 @@ export function MyBookingsModal({ open, onClose }) {
   );
 }
 
+export function MyBookingsModal({ open, onClose }) {
+  if (!open) return null;
+  return <MyBookingsModalContent onClose={onClose} />;
+}
+
 export const TempleSevaSection = () => {
   const location = useLocation();
   const [activeService, setActiveService] = useState(null);
-  const [bookingsCount, setBookingsCount] = useState(0);
+  const [bookingsCount, setBookingsCount] = useState(() => getStoredBookings().length);
   const [myBookingsOpen, setMyBookingsOpen] = useState(false);
   const [highlightedId, setHighlightedId] = useState(null);
 
@@ -1901,57 +1871,53 @@ export const TempleSevaSection = () => {
   };
 
   useEffect(() => {
-    refreshCount();
-  }, []);
+    let timer1;
+    let timer2;
 
-  useEffect(() => {
-    const checkHighlight = () => {
-      const hash = (window.location.hash || location.hash || '').replace('#', '').toLowerCase();
-      const searchParams = new URLSearchParams(window.location.search || location.search || '');
-      const highlightParam = (searchParams.get('highlight') || '').toLowerCase();
+    const scrollToMahaShivaratri = () => {
+      clearTimeout(timer1);
+      clearTimeout(timer2);
 
-      if (
-        hash === 'maha-shivaratri' ||
-        hash === 'maha_shivaratri' ||
-        hash === 'mahashivaratri' ||
-        highlightParam === 'maha-shivaratri' ||
-        highlightParam === 'maha_shivaratri'
-      ) {
-        setHighlightedId('maha-shivaratri');
+      const scrollToCard = () => {
+        const card =
+          document.getElementById('maha-shivaratri') ||
+          document.querySelector('[data-service-id="maha-shivaratri"]');
+        if (card) {
+          card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+      };
 
-        const scrollTimer1 = setTimeout(() => {
-          const card =
-            document.getElementById('maha-shivaratri') ||
-            document.querySelector('[data-service-id="maha-shivaratri"]');
-          if (card) {
-            card.scrollIntoView({ behavior: 'smooth', block: 'center' });
-          }
-        }, 150);
+      timer1 = setTimeout(scrollToCard, 150);
+      timer2 = setTimeout(scrollToCard, 450);
+    };
 
-        const scrollTimer2 = setTimeout(() => {
-          const card =
-            document.getElementById('maha-shivaratri') ||
-            document.querySelector('[data-service-id="maha-shivaratri"]');
-          if (card) {
-            card.scrollIntoView({ behavior: 'smooth', block: 'center' });
-          }
-        }, 450);
+    const activeHash = window.location.hash || location.hash;
+    const activeSearch = window.location.search || location.search;
+    if (isMahaShivaratriTarget(activeHash, activeSearch)) {
+      scrollToMahaShivaratri();
+    }
 
-        return () => {
-          clearTimeout(scrollTimer1);
-          clearTimeout(scrollTimer2);
-        };
+    const handleHashChange = () => {
+      const isTarget = isMahaShivaratriTarget(window.location.hash, window.location.search);
+      setHighlightedId(isTarget ? 'maha-shivaratri' : null);
+      if (isTarget) {
+        scrollToMahaShivaratri();
       }
     };
 
-    checkHighlight();
-    window.addEventListener('hashchange', checkHighlight);
-    return () => window.removeEventListener('hashchange', checkHighlight);
+    window.addEventListener('hashchange', handleHashChange);
+    return () => {
+      clearTimeout(timer1);
+      clearTimeout(timer2);
+      window.removeEventListener('hashchange', handleHashChange);
+    };
   }, [location.hash, location.search]);
 
   const handleBookClick = (p) => {
     setActiveService(p);
   };
+
+  const isTargetUrl = isMahaShivaratriTarget(location.hash, location.search);
 
   return (
     <div className="temple-seva-wrapper">
@@ -1986,9 +1952,7 @@ export const TempleSevaSection = () => {
             {POOJA_SERVICES.map((p) => {
               const isShivaratri = p.id === 'maha-shivaratri';
               const isHighlighted =
-                isShivaratri &&
-                (highlightedId === 'maha-shivaratri' ||
-                  (location.hash && location.hash.toLowerCase().includes('maha-shivaratri')));
+                isShivaratri && (highlightedId === 'maha-shivaratri' || isTargetUrl);
 
               return (
                 <div

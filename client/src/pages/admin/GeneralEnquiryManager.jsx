@@ -1,18 +1,15 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { generalEnquiryService } from '../../services/api';
 import {
   HelpCircle,
   Search,
-  Filter,
   RefreshCw,
   Download,
   Mail,
   Phone,
   Calendar,
   CheckCircle,
-  Clock,
   Trash2,
-  ExternalLink,
   MessageCircle,
   Sparkles,
   User,
@@ -23,6 +20,61 @@ import {
   Send,
   BookOpen,
 } from 'lucide-react';
+
+const escapeCsvField = (value) =>
+  `"${String(value ?? '').replace(/"/g, '""').replace(/\r?\n/g, ' ')}"`;
+
+const exportEnquiriesToCsv = (items) => {
+  const header =
+    'Enquiry ID,Date & Time,Name,Email ID,Mobile Number,What would you like to know more about?,Status,Notes';
+  const rows = items.map((item) =>
+    [
+      item._id,
+      item.createdAt ? new Date(item.createdAt).toLocaleString() : '',
+      item.name || '',
+      item.email || '',
+      item.mobileNumber || '',
+      item.learningGoal || '',
+      item.status || 'NEW',
+      item.notes || '',
+    ]
+      .map(escapeCsvField)
+      .join(',')
+  );
+
+  const blob = new Blob([`${[header, ...rows].join('\n')}\n`], {
+    type: 'text/csv;charset=utf-8;',
+  });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.setAttribute('download', `General_Enquiries_${new Date().toISOString().slice(0, 10)}.csv`);
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  URL.revokeObjectURL(url);
+};
+
+const filterAndSortEnquiries = (enquiries, searchTerm, statusFilter, sortOrder) => {
+  const q = searchTerm.trim().toLowerCase();
+  return enquiries
+    .filter((e) => {
+      const matchesSearch =
+        !q ||
+        (e.name && e.name.toLowerCase().includes(q)) ||
+        (e.email && e.email.toLowerCase().includes(q)) ||
+        (e.mobileNumber && e.mobileNumber.toLowerCase().includes(q)) ||
+        (e.learningGoal && e.learningGoal.toLowerCase().includes(q));
+
+      const matchesStatus = statusFilter === 'ALL' || e.status === statusFilter;
+      return matchesSearch && matchesStatus;
+    })
+    .sort((a, b) => {
+      const dateA = new Date(a.createdAt).getTime();
+      const dateB = new Date(b.createdAt).getTime();
+      return sortOrder === 'NEWEST' ? dateB - dateA : dateA - dateB;
+    });
+};
 
 export const GeneralEnquiryManager = () => {
   const [enquiries, setEnquiries] = useState([]);
@@ -35,34 +87,45 @@ export const GeneralEnquiryManager = () => {
   const [actionLoadingId, setActionLoadingId] = useState(null);
   const [deleteConfirmId, setDeleteConfirmId] = useState(null);
   const [notification, setNotification] = useState(null);
+  const noticeTimerRef = useRef(null);
 
-  const fetchEnquiries = async (isManual = false) => {
+  const showNotification = useCallback((type, message) => {
+    setNotification({ type, message });
+    if (noticeTimerRef.current) clearTimeout(noticeTimerRef.current);
+    noticeTimerRef.current = setTimeout(() => {
+      setNotification(null);
+    }, 4000);
+  }, []);
+
+  const loadEnquiries = useCallback(() => {
+    generalEnquiryService
+      .getEnquiriesAdmin()
+      .then((res) => {
+        if (res.data?.success) {
+          setEnquiries(res.data.data || []);
+        }
+      })
+      .catch((err) => {
+        showNotification('error', err.response?.data?.message || 'Failed to load general enquiries');
+      })
+      .finally(() => {
+        setLoading(false);
+        setRefreshing(false);
+      });
+  }, [showNotification]);
+
+  const fetchEnquiries = (isManual = false) => {
     if (isManual) setRefreshing(true);
     else setLoading(true);
-
-    try {
-      const res = await generalEnquiryService.getEnquiriesAdmin();
-      if (res.data?.success) {
-        setEnquiries(res.data.data || []);
-      }
-    } catch (err) {
-      showNotification('error', err.response?.data?.message || 'Failed to load general enquiries');
-    } finally {
-      setLoading(false);
-      setRefreshing(false);
-    }
+    loadEnquiries();
   };
 
   useEffect(() => {
-    fetchEnquiries();
-  }, []);
-
-  const showNotification = (type, message) => {
-    setNotification({ type, message });
-    setTimeout(() => {
-      setNotification(null);
-    }, 4000);
-  };
+    loadEnquiries();
+    return () => {
+      if (noticeTimerRef.current) clearTimeout(noticeTimerRef.current);
+    };
+  }, [loadEnquiries]);
 
   const handleStatusChange = async (id, newStatus) => {
     setActionLoadingId(id);
@@ -103,33 +166,6 @@ export const GeneralEnquiryManager = () => {
     }
   };
 
-  // Export to CSV
-  const handleExportCSV = () => {
-    if (filteredEnquiries.length === 0) {
-      showNotification('error', 'No general enquiries to export');
-      return;
-    }
-
-    let csv = 'Enquiry ID,Date & Time,Name,Email ID,Mobile Number,What would you like to know more about?,Status,Notes\n';
-    filteredEnquiries.forEach((item) => {
-      const cleanGoal = (item.learningGoal || '').replace(/"/g, '""').replace(/\n/g, ' ');
-      const cleanNotes = (item.notes || '').replace(/"/g, '""').replace(/\n/g, ' ');
-      csv += `"${item._id}","${new Date(item.createdAt).toLocaleString()}","${item.name || ''}","${item.email || ''}","${item.mobileNumber || ''}","${cleanGoal}","${item.status || 'NEW'}","${cleanNotes}"\n`;
-    });
-
-    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.setAttribute('download', `General_Enquiries_${new Date().toISOString().slice(0, 10)}.csv`);
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    URL.revokeObjectURL(url);
-    showNotification('success', 'Exported general enquiries to CSV');
-  };
-
-  // KPIs
   const stats = useMemo(() => {
     const total = enquiries.length;
     const newCount = enquiries.filter((e) => e.status === 'NEW').length;
@@ -138,30 +174,23 @@ export const GeneralEnquiryManager = () => {
     return { total, newCount, readCount, respondedCount };
   }, [enquiries]);
 
-  // Filtered & Sorted Enquiries
-  const filteredEnquiries = useMemo(() => {
-    return enquiries
-      .filter((e) => {
-        const q = searchTerm.trim().toLowerCase();
-        const matchesSearch =
-          !q ||
-          (e.name && e.name.toLowerCase().includes(q)) ||
-          (e.email && e.email.toLowerCase().includes(q)) ||
-          (e.mobileNumber && e.mobileNumber.toLowerCase().includes(q)) ||
-          (e.learningGoal && e.learningGoal.toLowerCase().includes(q));
+  const filteredEnquiries = filterAndSortEnquiries(
+    enquiries,
+    searchTerm,
+    statusFilter,
+    sortOrder
+  );
 
-        const matchesStatus = statusFilter === 'ALL' || e.status === statusFilter;
+  const handleExportCSV = () => {
+    if (filteredEnquiries.length === 0) {
+      showNotification('error', 'No general enquiries to export');
+      return;
+    }
 
-        return matchesSearch && matchesStatus;
-      })
-      .sort((a, b) => {
-        const dateA = new Date(a.createdAt).getTime();
-        const dateB = new Date(b.createdAt).getTime();
-        return sortOrder === 'NEWEST' ? dateB - dateA : dateA - dateB;
-      });
-  }, [enquiries, searchTerm, statusFilter, sortOrder]);
+    exportEnquiriesToCsv(filteredEnquiries);
+    showNotification('success', 'Exported general enquiries to CSV');
+  };
 
-  // Clean raw phone for whatsapp link
   const getWhatsAppLink = (phone, name) => {
     if (!phone) return '#';
     const cleanDigits = phone.replace(/[^0-9]/g, '');

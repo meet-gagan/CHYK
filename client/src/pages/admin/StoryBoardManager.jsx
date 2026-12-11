@@ -1,12 +1,10 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import {
   MessageSquareQuote,
   CheckCircle,
-  XCircle,
   Clock,
   Trash2,
   Search,
-  Filter,
   RefreshCw,
   User,
   Phone,
@@ -14,12 +12,6 @@ import {
   Calendar,
   AlertCircle,
   Lock,
-  Sparkles,
-  ShieldAlert,
-  Send,
-  Eye,
-  X,
-  FileText,
   CheckCheck,
 } from 'lucide-react';
 import { thoughtAdminService } from '../../services/api';
@@ -35,8 +27,7 @@ const COLOR_STYLES = {
 };
 
 export const StoryBoardManager = () => {
-  // Moderation state
-  const [activeTab, setActiveTab] = useState('PENDING'); // 'PENDING' | 'APPROVED'
+  const [activeTab, setActiveTab] = useState('PENDING');
   const [thoughts, setThoughts] = useState([]);
   const [stats, setStats] = useState({ total: 0, pending: 0, approved: 0 });
   const [loading, setLoading] = useState(true);
@@ -44,61 +35,73 @@ export const StoryBoardManager = () => {
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedColorFilter, setSelectedColorFilter] = useState('ALL');
 
-  // Action in progress state
   const [actionLoadingId, setActionLoadingId] = useState(null);
   const [rejectDialogItem, setRejectDialogItem] = useState(null);
   const [notification, setNotification] = useState(null);
 
-  // Auto-dismiss notification after 4s
   useEffect(() => {
     if (!notification) return;
     const timer = setTimeout(() => setNotification(null), 4000);
     return () => clearTimeout(timer);
   }, [notification]);
 
-  const showNotification = (type, message) => {
+  const showNotification = useCallback((type, message) => {
     setNotification({ type, message });
-  };
+  }, []);
 
-  // Fetch thoughts and stats
-  const fetchData = async (isManual = false) => {
-    if (isManual) setRefreshing(true);
-    else setLoading(true);
-
-    try {
-      const [statsRes, thoughtsRes] = await Promise.all([
-        thoughtAdminService.getStats(),
-        thoughtAdminService.getThoughts({ status: activeTab, limit: 100 }),
-      ]);
-
-      if (statsRes.data?.success) {
-        setStats(statsRes.data.data);
-      }
-
-      if (thoughtsRes.data?.success) {
-        setThoughts(thoughtsRes.data.data || []);
-      }
-    } catch (err) {
-      console.error('Error fetching admin thoughts:', err);
-      showNotification('error', err.response?.data?.message || 'Failed to load story board data.');
-    } finally {
-      setLoading(false);
-      setRefreshing(false);
-    }
-  };
+  const loadData = useCallback((isActive = () => true) => {
+    return Promise.all([
+      thoughtAdminService.getStats(),
+      thoughtAdminService.getThoughts({ status: activeTab, limit: 100 }),
+    ])
+      .then(([statsRes, thoughtsRes]) => {
+        if (!isActive()) return;
+        if (statsRes.data?.success) {
+          setStats(statsRes.data.data);
+        }
+        if (thoughtsRes.data?.success) {
+          setThoughts(thoughtsRes.data.data || []);
+        }
+      })
+      .catch((err) => {
+        console.error('Error fetching admin thoughts:', err);
+        if (isActive()) {
+          showNotification('error', err.response?.data?.message || 'Failed to load story board data.');
+        }
+      })
+      .finally(() => {
+        if (isActive()) {
+          setLoading(false);
+          setRefreshing(false);
+        }
+      });
+  }, [activeTab, showNotification]);
 
   useEffect(() => {
-    fetchData();
-  }, [activeTab]);
+    let active = true;
+    loadData(() => active);
+    return () => {
+      active = false;
+    };
+  }, [loadData]);
 
-  // Handle Approve
+  const handleTabChange = (tab) => {
+    if (tab === activeTab) return;
+    setLoading(true);
+    setActiveTab(tab);
+  };
+
+  const handleRefresh = () => {
+    setRefreshing(true);
+    loadData();
+  };
+
   const handleApprove = async (thought) => {
     setActionLoadingId(thought._id);
     try {
       const res = await thoughtAdminService.approveThought(thought._id);
       if (res.data?.success) {
         showNotification('success', 'Thought approved and published successfully.');
-        // Remove from current view if viewing pending
         setThoughts((prev) => prev.filter((t) => t._id !== thought._id));
         setStats((prev) => ({
           ...prev,
@@ -114,7 +117,6 @@ export const StoryBoardManager = () => {
     }
   };
 
-  // Handle Reject & Delete Confirmation
   const handleConfirmReject = async () => {
     if (!rejectDialogItem) return;
     const targetId = rejectDialogItem._id;
@@ -141,7 +143,6 @@ export const StoryBoardManager = () => {
     }
   };
 
-  // Format date helper
   const formatDate = (isoString) => {
     if (!isoString) return 'N/A';
     try {
@@ -158,7 +159,6 @@ export const StoryBoardManager = () => {
     }
   };
 
-  // Filtered thoughts
   const filteredThoughts = useMemo(() => {
     return thoughts.filter((t) => {
       const q = searchTerm.trim().toLowerCase();
@@ -214,7 +214,7 @@ export const StoryBoardManager = () => {
         </div>
 
         <button
-          onClick={() => fetchData(true)}
+          onClick={handleRefresh}
           disabled={refreshing}
           className="btn-secondary self-start md:self-center text-xs py-2.5 px-4 flex items-center gap-2"
         >
@@ -275,7 +275,7 @@ export const StoryBoardManager = () => {
         
         <div className="flex items-center gap-2 border-b border-[var(--border-color)] pb-3">
           <button
-            onClick={() => setActiveTab('PENDING')}
+            onClick={() => handleTabChange('PENDING')}
             className={`px-4 py-2.5 rounded-xl text-xs font-extrabold transition-all flex items-center gap-2 cursor-pointer ${
               activeTab === 'PENDING'
                 ? 'bg-amber-500 text-white shadow-md'
@@ -290,7 +290,7 @@ export const StoryBoardManager = () => {
           </button>
 
           <button
-            onClick={() => setActiveTab('APPROVED')}
+            onClick={() => handleTabChange('APPROVED')}
             className={`px-4 py-2.5 rounded-xl text-xs font-extrabold transition-all flex items-center gap-2 cursor-pointer ${
               activeTab === 'APPROVED'
                 ? 'bg-emerald-600 text-white shadow-md'

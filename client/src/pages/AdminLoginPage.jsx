@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { useNavigate, useSearchParams, Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { Shield, Lock, Mail, KeyRound, Eye, EyeOff, AlertTriangle } from 'lucide-react';
@@ -8,18 +8,18 @@ export const AdminLoginPage = () => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
-  const [error, setError] = useState(null);
+  const [error, setError] = useState(undefined);
   const { loginAdmin, loading } = useAuth();
   const navigate = useNavigate();
 
   const redirectUrl = searchParams.get('redirect') || '/admin/dashboard';
   const hasAccessDenied = searchParams.get('error') === 'access_denied';
-
-  useEffect(() => {
-    if (hasAccessDenied) {
-      setError('Access denied: Administrator permissions are required to view the Admin Control Panel.');
-    }
-  }, [hasAccessDenied]);
+  const displayError =
+    error !== undefined
+      ? error
+      : hasAccessDenied
+        ? 'Access denied: Administrator permissions are required to view the Admin Control Panel.'
+        : null;
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -52,10 +52,10 @@ export const AdminLoginPage = () => {
           </p>
         </div>
 
-        {error && (
+        {displayError && (
           <div className="p-4 rounded-2xl bg-red-500/15 border border-red-500/30 text-red-500 text-xs font-bold text-center flex items-center gap-2">
             <AlertTriangle className="w-4 h-4 shrink-0" />
-            <span>{error}</span>
+            <span>{displayError}</span>
           </div>
         )}
 

@@ -3,7 +3,7 @@ import multer from 'multer';
 // All uploads stay in memory; Cloudflare R2 handles persistence
 const storage = multer.memoryStorage();
 
-// ── Accepted MIME types ───────────────────────────────────────────────────────
+// Accepted MIME types
 const IMAGE_TYPES = [
   'image/jpeg',
   'image/jpg',
@@ -50,19 +50,17 @@ const documentFilter = (req, file, cb) => {
 
 const anyFileFilter = (req, file, cb) => cb(null, true);
 
-// ── Exported middleware ───────────────────────────────────────────────────────
-
 /** Single image upload (up to 20 MB) — used by media, activities, banners, CMS */
 export const uploadSingleImage = multer({
   storage,
-  limits: { fileSize: 20 * 1024 * 1024 }, // 20 MB
+  limits: { fileSize: 20 * 1024 * 1024 },
   fileFilter: imageFilter,
 }).single('image');
 
 /** Single image OR video upload (up to 100 MB) — used by homepage hero / CMS video */
 export const uploadSingleMedia = multer({
   storage,
-  limits: { fileSize: 100 * 1024 * 1024 }, // 100 MB
+  limits: { fileSize: 100 * 1024 * 1024 },
   fileFilter: imageOrVideoFilter,
 }).single('file');
 
@@ -82,13 +80,13 @@ export const uploadMultipleMedia = multer({
 /** Spreadsheet / PDF upload (up to 15 MB) — used by bulk registration import */
 export const uploadSpreadsheet = multer({
   storage,
-  limits: { fileSize: 15 * 1024 * 1024 }, // 15 MB
+  limits: { fileSize: 15 * 1024 * 1024 },
   fileFilter: documentFilter,
 }).single('file');
 
 /** Generic single-file upload with no type restriction (up to 100 MB) */
 export const uploadAnyFile = multer({
   storage,
-  limits: { fileSize: 100 * 1024 * 1024 }, // 100 MB
+  limits: { fileSize: 100 * 1024 * 1024 },
   fileFilter: anyFileFilter,
 }).single('file');

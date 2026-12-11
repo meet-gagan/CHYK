@@ -1,28 +1,20 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { sevaBookingService } from '../../services/api';
 import {
   Landmark,
   Search,
-  Filter,
   RefreshCw,
   Mail,
   Phone,
-  Calendar,
   CheckCircle,
   Clock,
   Trash2,
-  ExternalLink,
-  Sparkles,
-  User,
   AlertCircle,
   AlertTriangle,
   Eye,
   X,
   FileSpreadsheet,
   Check,
-  ShieldCheck,
-  CreditCard,
-  Building,
   MessageCircle,
   Copy,
   Ticket,
@@ -34,29 +26,86 @@ export const SevaBookingsManager = () => {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
+  const [appliedSearch, setAppliedSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('ALL');
-  
-  // 3 Primary Categories requested by Admin
-  // 1) Chinmaya Sanjeevaraya Seva Bookings
-  // 2) Shri Shantha Malleshwara Seva Bookings
-  // 3) Supports Our Mission
+  // Categories: SANJEEVARAYA, SHANTAMALLESHWARA, SUPPORT_OUR_MISSION
   const [categoryFilter, setCategoryFilter] = useState('SANJEEVARAYA');
-  
+
   const [selectedBooking, setSelectedBooking] = useState(null);
   const [actionLoadingId, setActionLoadingId] = useState(null);
   const [deleteConfirmId, setDeleteConfirmId] = useState(null);
   const [notification, setNotification] = useState(null);
-  const [copiedId, setCopiedId] = useState(null);
   const [stats, setStats] = useState({ totalRecords: 0, totalAmount: 0 });
 
-  // Bulk Selection & Deletion State
   const [selectedBookingIds, setSelectedBookingIds] = useState([]);
   const [showBulkDeleteModal, setShowBulkDeleteModal] = useState(false);
   const [bulkDeleting, setBulkDeleting] = useState(false);
 
+  const showNotification = useCallback((type, message) => {
+    setNotification({ type, message });
+    setTimeout(() => {
+      setNotification(null);
+    }, 4000);
+  }, []);
+
+  const loadBookings = useCallback((isActive = () => true) => {
+    return sevaBookingService
+      .getAllAdmin({
+        search: appliedSearch,
+        status: statusFilter,
+        temple: categoryFilter,
+      })
+      .then((res) => {
+        if (isActive() && res.data?.success) {
+          setBookings(res.data.data.bookings || []);
+          if (res.data.data.stats) {
+            setStats(res.data.data.stats);
+          }
+        }
+      })
+      .catch((err) => {
+        if (isActive()) {
+          showNotification('error', err.response?.data?.message || 'Failed to load bookings from database.');
+        }
+      })
+      .finally(() => {
+        if (isActive()) {
+          setLoading(false);
+          setRefreshing(false);
+        }
+      });
+  }, [appliedSearch, statusFilter, categoryFilter, showNotification]);
+
   useEffect(() => {
+    let active = true;
+    loadBookings(() => active);
+    return () => {
+      active = false;
+    };
+  }, [loadBookings]);
+
+  const handleCategoryChange = (nextCategory) => {
+    if (nextCategory === categoryFilter) return;
     setSelectedBookingIds([]);
-  }, [categoryFilter, statusFilter, searchTerm]);
+    setLoading(true);
+    setCategoryFilter(nextCategory);
+  };
+
+  const handleStatusFilterChange = (nextStatus) => {
+    if (nextStatus === statusFilter) return;
+    setSelectedBookingIds([]);
+    setLoading(true);
+    setStatusFilter(nextStatus);
+  };
+
+  const handleRefresh = () => {
+    setRefreshing(true);
+    if (appliedSearch !== searchTerm) {
+      setAppliedSearch(searchTerm);
+    } else {
+      loadBookings();
+    }
+  };
 
   const isAllSelected =
     bookings.length > 0 &&
@@ -100,56 +149,24 @@ export const SevaBookingsManager = () => {
     }
   };
 
-  const fetchBookings = async (isManual = false) => {
-    if (isManual) setRefreshing(true);
-    else setLoading(true);
-
-    try {
-      const res = await sevaBookingService.getAllAdmin({
-        search: searchTerm,
-        status: statusFilter,
-        temple: categoryFilter,
-      });
-
-      if (res.data?.success) {
-        setBookings(res.data.data.bookings || []);
-        if (res.data.data.stats) {
-          setStats(res.data.data.stats);
-        }
-      }
-    } catch (err) {
-      showNotification('error', err.response?.data?.message || 'Failed to load bookings from database.');
-    } finally {
-      setLoading(false);
-      setRefreshing(false);
-    }
-  };
-
-  useEffect(() => {
-    fetchBookings();
-  }, [categoryFilter, statusFilter]);
-
-  const showNotification = (type, message) => {
-    setNotification({ type, message });
-    setTimeout(() => {
-      setNotification(null);
-    }, 4000);
-  };
-
   const handleSearchSubmit = (e) => {
     e.preventDefault();
-    fetchBookings();
+    setSelectedBookingIds([]);
+    if (appliedSearch === searchTerm) {
+      setLoading(true);
+      loadBookings();
+    } else {
+      setLoading(true);
+      setAppliedSearch(searchTerm);
+    }
   };
 
   const handleCopyPass = (passId) => {
     if (!passId) return;
     navigator.clipboard.writeText(passId);
-    setCopiedId(passId);
     showNotification('success', `Pass ID ${passId} copied to clipboard!`);
-    setTimeout(() => setCopiedId(null), 2500);
   };
 
-  // WhatsApp Redirect Handler: Redirects to devotee WhatsApp & mentions Booking Pass ID
   const handleWhatsAppRedirect = (booking) => {
     const rawPhone = booking.phone || booking.phoneNumber || '';
     const cleanPhone = rawPhone.replace(/\D/g, '');
@@ -224,35 +241,37 @@ _Chinmaya Mission, Adoni_`;
     }
   };
 
-  // CSV Export for filtered bookings
   const handleExportCSV = () => {
     if (bookings.length === 0) {
       showNotification('error', 'No bookings to export.');
       return;
     }
 
+    const esc = (val) => String(val ?? '').replace(/"/g, '""');
     const headers = ['Booking Pass ID', 'Date', 'Devotee Name', 'Email', 'Phone', 'Seva Booked', 'Temple / Cause', 'Amount', 'UTR ID', 'Status'];
     const rows = bookings.map((b) => [
-      `"${b.bookingId || b.refId || ''}"`,
+      `"${esc(b.bookingId || b.refId)}"`,
       `"${new Date(b.createdAt).toLocaleDateString('en-IN')}"`,
-      `"${(b.devoteeName || b.name || '').replace(/"/g, '""')}"`,
-      `"${b.email || ''}"`,
-      `"${b.phone || ''}"`,
-      `"${(b.sevaName || '').replace(/"/g, '""')}"`,
-      `"${(b.templeName || '').replace(/"/g, '""')}"`,
+      `"${esc(b.devoteeName || b.name)}"`,
+      `"${esc(b.email)}"`,
+      `"${esc(b.phone)}"`,
+      `"${esc(b.sevaName)}"`,
+      `"${esc(b.templeName)}"`,
       `"${b.amount || 0}"`,
-      `"${b.utrId || ''}"`,
-      `"${b.status || ''}"`,
+      `"${esc(b.utrId)}"`,
+      `"${esc(b.status)}"`,
     ]);
 
-    const csvContent = 'data:text/csv;charset=utf-8,' + [headers.join(','), ...rows.map((e) => e.join(','))].join('\n');
-    const encodedUri = encodeURI(csvContent);
+    const csv = [headers.join(','), ...rows.map((e) => e.join(','))].join('\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
-    link.setAttribute('href', encodedUri);
+    link.setAttribute('href', url);
     link.setAttribute('download', `bookings_${categoryFilter.toLowerCase()}_${new Date().toISOString().slice(0, 10)}.csv`);
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
+    URL.revokeObjectURL(url);
   };
 
   const getCategoryTitle = () => {
@@ -320,7 +339,7 @@ _Chinmaya Mission, Adoni_`;
             </button>
 
             <button
-              onClick={() => fetchBookings(true)}
+              onClick={handleRefresh}
               disabled={refreshing}
               className="px-4 py-2.5 rounded-xl bg-[var(--bg-tertiary)] border border-[var(--border-color)] text-xs font-extrabold text-[var(--text-primary)] hover:border-[var(--orange)] flex items-center gap-2 transition-all cursor-pointer"
             >
@@ -341,7 +360,7 @@ _Chinmaya Mission, Adoni_`;
               <div className="relative max-w-xl">
                 <select
                   value={categoryFilter}
-                  onChange={(e) => setCategoryFilter(e.target.value)}
+                  onChange={(e) => handleCategoryChange(e.target.value)}
                   className="w-full appearance-none py-3 pl-4 pr-10 rounded-xl bg-white text-slate-900 border-2 border-[var(--orange)] font-extrabold text-sm sm:text-base shadow-sm focus:outline-none focus:ring-2 focus:ring-[var(--orange)] cursor-pointer"
                 >
                   <option value="SANJEEVARAYA">1) Chinmaya Sanjeevaraya Seva Bookings</option>
@@ -363,7 +382,7 @@ _Chinmaya Mission, Adoni_`;
                 <button
                   key={cat.id}
                   type="button"
-                  onClick={() => setCategoryFilter(cat.id)}
+                  onClick={() => handleCategoryChange(cat.id)}
                   className={`px-3.5 py-2 rounded-xl text-xs font-extrabold transition-all cursor-pointer ${
                     categoryFilter === cat.id
                       ? 'bg-[var(--orange)] text-white shadow-md'
@@ -423,7 +442,10 @@ _Chinmaya Mission, Adoni_`;
             <input
               type="text"
               value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
+              onChange={(e) => {
+                setSearchTerm(e.target.value);
+                setSelectedBookingIds([]);
+              }}
               placeholder="Search by Devotee Name, Email, Phone, Pass ID..."
               className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-[var(--bg-primary)] border border-[var(--border-color)] text-[var(--text-primary)] font-semibold text-xs focus:outline-none focus:border-[var(--orange)]"
             />
@@ -439,7 +461,7 @@ _Chinmaya Mission, Adoni_`;
         <div className="flex flex-wrap items-center gap-2 w-full md:w-auto">
           <select
             value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value)}
+            onChange={(e) => handleStatusFilterChange(e.target.value)}
             className="py-2.5 px-3 rounded-xl bg-[var(--bg-primary)] border border-[var(--border-color)] font-bold text-[var(--text-primary)] cursor-pointer text-xs"
           >
             <option value="ALL">All Statuses</option>

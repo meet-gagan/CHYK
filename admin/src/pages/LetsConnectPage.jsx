@@ -1,14 +1,11 @@
 import React, { useEffect, useState } from 'react';
 import { adminContactService } from '../services/adminApi';
 import {
-  MessageSquare,
   Trash2,
   CheckCircle,
   AlertTriangle,
   RefreshCw,
   Clock,
-  Mail,
-  Phone,
   User,
   Check,
 } from 'lucide-react';
@@ -43,7 +40,7 @@ export const LetsConnectPage = () => {
       if (res.data?.success) {
         fetchMessages();
       }
-    } catch (err) {
+    } catch {
       alert('Failed to update status');
     }
   };
@@ -60,7 +57,7 @@ export const LetsConnectPage = () => {
         });
         fetchMessages();
       }
-    } catch (err) {
+    } catch {
       alert('Failed to delete inquiry');
     }
   };

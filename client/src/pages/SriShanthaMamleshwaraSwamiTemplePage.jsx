@@ -1,5 +1,4 @@
 import React, { useEffect, useState } from 'react';
-import { useLocation } from 'react-router-dom';
 import { webContentService, mediaService } from '../services/api';
 import { TempleSevaSection } from '../components/TempleSevaSection';
 import {
@@ -12,16 +11,12 @@ import {
 export const SriShanthaMamleshwaraSwamiTemplePage = () => {
   const [pageData, setPageData] = useState(() => {
     try {
-      localStorage.removeItem('cached_cms_shantamalleshwara_temple');
-      localStorage.removeItem('cached_cms_shantamalleshwara_temple_v2');
       const cached = localStorage.getItem('cached_cms_shantamalleshwara_temple_v3');
       return cached ? JSON.parse(cached) : null;
     } catch {
       return null;
     }
   });
-
-  const location = useLocation();
 
   const [nityaPoojaluData, setNityaPoojaluData] = useState({
     title: 'Nitya Poojalu',
@@ -43,7 +38,11 @@ export const SriShanthaMamleshwaraSwamiTemplePage = () => {
       window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
     }
 
-    // Fetch dynamic Nitya Poojalu media asset if configured or edited by Admin
+    try {
+      localStorage.removeItem('cached_cms_shantamalleshwara_temple');
+      localStorage.removeItem('cached_cms_shantamalleshwara_temple_v2');
+    } catch {}
+
     mediaService
       .getPublicMedia({ category: 'Nitya Poojalu' })
       .then((res) => {

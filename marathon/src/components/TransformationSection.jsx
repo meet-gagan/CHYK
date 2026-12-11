@@ -1,7 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Link } from 'react-router-dom';
 import {
-  ArrowRight,
   ShieldAlert,
   Sparkles,
   HeartPulse,
@@ -61,6 +59,7 @@ export const TransformationSection = ({ content }) => {
     if (isDisabled) return;
     const isModalOpen = Boolean(selectedTrait || selectedPositiveTrait);
     if (isModalOpen) {
+      const prevOverflow = document.body.style.overflow;
       document.body.style.overflow = 'hidden';
       const handleKeyDown = (e) => {
         if (e.key === 'Escape') {
@@ -70,7 +69,7 @@ export const TransformationSection = ({ content }) => {
       };
       window.addEventListener('keydown', handleKeyDown);
       return () => {
-        document.body.style.overflow = '';
+        document.body.style.overflow = prevOverflow;
         window.removeEventListener('keydown', handleKeyDown);
       };
     }

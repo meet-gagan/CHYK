@@ -5,7 +5,20 @@
 export const calculateAgeFromDob = (dob) => {
   if (!dob) return null;
   try {
-    const birthDate = new Date(dob);
+    let birthDate;
+    if (typeof dob === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(dob.trim())) {
+      const [year, month, day] = dob.trim().split('-').map(Number);
+      birthDate = new Date(year, month - 1, day);
+      if (
+        birthDate.getFullYear() !== year ||
+        birthDate.getMonth() !== month - 1 ||
+        birthDate.getDate() !== day
+      ) {
+        return null;
+      }
+    } else {
+      birthDate = new Date(dob);
+    }
     if (isNaN(birthDate.getTime())) return null;
     const today = new Date();
     let age = today.getFullYear() - birthDate.getFullYear();

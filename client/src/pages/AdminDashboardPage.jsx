@@ -1,14 +1,10 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import {
   adminService,
   eventService,
-  bannerService,
-  activityService,
-  faqService,
   registrationService,
-  contentService,
 } from '../services/api';
 import { HomePageManager } from './admin/HomePageManager';
 import { FooterManager } from './admin/FooterManager';
@@ -35,12 +31,8 @@ import {
   Globe,
   MessageSquareQuote,
   Users,
-  Building,
-  Calendar,
   FileSpreadsheet,
-  Upload,
   Search,
-  Filter,
   Download,
   Settings,
   Image as ImageIcon,
@@ -49,7 +41,6 @@ import {
   HelpCircle,
   KeyRound,
   CheckCircle,
-  XCircle,
   RefreshCw,
   LogOut,
   Award,
@@ -57,9 +48,7 @@ import {
   Trash2,
   Eye,
   EyeOff,
-  Shirt,
   Pencil,
-  GraduationCap,
   MessageSquare,
   UserCheck,
   HeartHandshake,
@@ -68,45 +57,75 @@ import {
   Scale,
 } from 'lucide-react';
 
+const formatDateTimeLocal = (value, fallback) => {
+  if (!value) return fallback;
+  const d = new Date(value);
+  if (Number.isNaN(d.getTime())) return fallback;
+  const pad = (n) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+};
+
+const resolveTabFromUrl = (defaultTab) => {
+  if (defaultTab) return defaultTab;
+  const path = typeof window !== 'undefined' ? window.location.pathname : '';
+  if (path.includes('/admin/users')) return 'USERS';
+  if (path.includes('/admin/story-board') || path.includes('/admin/storyboard')) return 'STORY_BOARD';
+  if (path.includes('/admin/profile')) return 'ADMIN_PROFILE';
+  if (path.includes('/admin/registrations')) return 'REGISTRATIONS';
+  if (path.includes('/admin/event-config')) return 'EVENT_CONFIG';
+  if (path.includes('/admin/marathon-images') || path.includes('/admin/marathon')) return 'MARATHON_IMAGES';
+  if (path.includes('/admin/videos') || path.includes('/admin/youtube') || path.includes('/admin/udaan')) return 'VIDEOS';
+  if (path.includes('/admin/change-password')) return 'PASSWORD';
+  if (path.includes('/admin/general-enquiry') || path.includes('/admin/general-enquiries') || path.includes('/admin/enquiries')) return 'GENERAL_ENQUIRY';
+  if (path.includes('/admin/lets-connect')) return 'LETS_CONNECT';
+  if (path.includes('/admin/volunteering')) return 'VOLUNTEERING';
+  if (path.includes('/admin/gallery')) return 'GALLERY';
+  if (path.includes('/admin/images')) return 'IMAGES';
+  if (path.includes('/admin/update-content') || path.includes('/admin/content')) return 'UPDATE_CONTENT';
+  if (path.includes('/admin/footer')) return 'FOOTER_CMS';
+  if (path.includes('/admin/home')) return 'HOME_PAGE';
+  if (path.includes('/admin/terms-privacy') || path.includes('/admin/terms') || path.includes('/admin/privacy') || path.includes('/admin/tc-and-pp')) return 'TERMS_PRIVACY';
+  if (path.includes('/admin/bookings') || path.includes('/admin/seva-bookings') || path.includes('/admin/donations')) return 'BOOKINGS';
+  return 'STATS';
+};
+
+const formatFileSize = (bytes) => {
+  if (!bytes) return null;
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+};
+
+const escapeCsv = (value) => `"${String(value ?? '').replace(/"/g, '""')}"`;
+
+const downloadCsvFile = (prefix, header, rows) => {
+  const lines = [header, ...rows.map((row) => row.map(escapeCsv).join(','))];
+  const blob = new Blob([`${lines.join('\n')}\n`], { type: 'text/csv' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `${prefix}_${Date.now()}.csv`;
+  a.click();
+  URL.revokeObjectURL(url);
+};
+
 export const AdminDashboardPage = ({ defaultTab }) => {
   const navigate = useNavigate();
-  const { adminUser, user, isAdmin, logoutAdmin, logout } = useAuth();
-  const getTabFromUrl = () => {
-    if (defaultTab) return defaultTab;
-    const path = typeof window !== 'undefined' ? window.location.pathname : '';
-    if (path.includes('/admin/users')) return 'USERS';
-    if (path.includes('/admin/story-board') || path.includes('/admin/storyboard')) return 'STORY_BOARD';
-    if (path.includes('/admin/profile')) return 'ADMIN_PROFILE';
-    if (path.includes('/admin/registrations')) return 'REGISTRATIONS';
-    if (path.includes('/admin/event-config')) return 'EVENT_CONFIG';
-    if (path.includes('/admin/marathon-images') || path.includes('/admin/marathon')) return 'MARATHON_IMAGES';
-    if (path.includes('/admin/videos') || path.includes('/admin/youtube') || path.includes('/admin/udaan')) return 'VIDEOS';
-    if (path.includes('/admin/change-password')) return 'PASSWORD';
-    if (path.includes('/admin/general-enquiry') || path.includes('/admin/general-enquiries') || path.includes('/admin/enquiries')) return 'GENERAL_ENQUIRY';
-    if (path.includes('/admin/lets-connect')) return 'LETS_CONNECT';
-    if (path.includes('/admin/volunteering')) return 'VOLUNTEERING';
-    if (path.includes('/admin/gallery')) return 'GALLERY';
-    if (path.includes('/admin/images')) return 'IMAGES';
-    if (path.includes('/admin/update-content') || path.includes('/admin/content')) return 'UPDATE_CONTENT';
-    if (path.includes('/admin/footer')) return 'FOOTER_CMS';
-    if (path.includes('/admin/home')) return 'HOME_PAGE';
-    if (path.includes('/admin/terms-privacy') || path.includes('/admin/terms') || path.includes('/admin/privacy') || path.includes('/admin/tc-and-pp')) return 'TERMS_PRIVACY';
-    if (path.includes('/admin/bookings') || path.includes('/admin/seva-bookings') || path.includes('/admin/donations')) return 'BOOKINGS';
-    return 'STATS';
-  };
+  const { adminUser, isAdmin, logoutAdmin, logout } = useAuth();
 
-  const [activeTab, setActiveTab] = useState(getTabFromUrl);
+  const [tabSelection, setTabSelection] = useState(() => ({
+    tab: resolveTabFromUrl(defaultTab),
+    forDefaultTab: defaultTab,
+  }));
+  const activeTab =
+    defaultTab && tabSelection.forDefaultTab !== defaultTab
+      ? defaultTab
+      : tabSelection.tab;
 
-  useEffect(() => {
-    if (defaultTab) {
-      setActiveTab(defaultTab);
-    }
-  }, [defaultTab]);
   const [stats, setStats] = useState(null);
   const [loadingStats, setLoadingStats] = useState(true);
 
-  // Registrations Tab State
-  const [regType, setRegType] = useState('ALL'); // ALL | INDIVIDUAL | SCHOOL_COLLEGE | BATCHES
+  const [regType, setRegType] = useState('ALL');
   const [registrations, setRegistrations] = useState([]);
   const [regPagination, setRegPagination] = useState({ page: 1, pages: 1, total: 0 });
   const [searchTerm, setSearchTerm] = useState('');
@@ -115,19 +134,190 @@ export const AdminDashboardPage = ({ defaultTab }) => {
   const [filterStandard, setFilterStandard] = useState('ALL');
   const [institutions, setInstitutions] = useState([]);
   const [summaryData, setSummaryData] = useState(null);
-  const [loadingSummary, setLoadingSummary] = useState(false);
-  const [loadingRegistrations, setLoadingRegistrations] = useState(false);
+  const [loadingSummary, setLoadingSummary] = useState(
+    () => resolveTabFromUrl(defaultTab) === 'REGISTRATIONS'
+  );
+  const [loadingRegistrations, setLoadingRegistrations] = useState(
+    () => resolveTabFromUrl(defaultTab) === 'REGISTRATIONS'
+  );
   const [viewingRegistration, setViewingRegistration] = useState(null);
   const [editingRegistration, setEditingRegistration] = useState(null);
 
-  // Bulk Delete Registrations State
   const [selectedRegIds, setSelectedRegIds] = useState([]);
   const [showBulkDeleteRegModal, setShowBulkDeleteRegModal] = useState(false);
   const [bulkDeletingReg, setBulkDeletingReg] = useState(false);
 
+  const [batches, setBatches] = useState([]);
+  const [selectedBatchStudents, setSelectedBatchStudents] = useState(null);
+
+  const [eventForm, setEventForm] = useState({
+    programName: '',
+    slogan: '',
+    venue: '',
+    eventDate: '',
+    registrationEndDate: '2027-01-30T23:59',
+    registrationOpen: true,
+  });
+  const [configSaving, setConfigSaving] = useState(false);
+
+  const [pwdForm, setPwdForm] = useState({ currentPassword: '', newPassword: '', confirmPassword: '' });
+  const [pwdStatus, setPwdStatus] = useState({ success: false, error: null, message: '' });
+  const [pwdSaving, setPwdSaving] = useState(false);
+  const [showCurrentPwd, setShowCurrentPwd] = useState(false);
+  const [showNewPwd, setShowNewPwd] = useState(false);
+  const [showConfirmPwd, setShowConfirmPwd] = useState(false);
+
+  const fetchDashboardStats = useCallback(() => {
+    adminService
+      .getStats()
+      .then((res) => {
+        if (res.data?.success) setStats(res.data.data);
+      })
+      .catch(() => {})
+      .finally(() => setLoadingStats(false));
+  }, []);
+
+  const loadDashboardStats = useCallback(() => {
+    setLoadingStats(true);
+    fetchDashboardStats();
+  }, [fetchDashboardStats]);
+
+  const loadInstitutionsList = useCallback(() => {
+    registrationService
+      .getInstitutions()
+      .then((res) => {
+        if (res.data?.success) setInstitutions(res.data.data);
+      })
+      .catch(() => {});
+  }, []);
+
+  const fetchRegistrations = useCallback(() => {
+    adminService
+      .getRegistrations({
+        type: regType === 'ALL' ? undefined : regType,
+        search: searchTerm,
+        standard: filterStandard !== 'ALL' ? filterStandard : undefined,
+        institution: filterInstitution !== 'ALL' ? filterInstitution : undefined,
+        size: filterSize !== 'ALL' ? filterSize : undefined,
+        page: regPagination.page,
+      })
+      .then((res) => {
+        if (res.data?.success) {
+          setRegistrations(res.data.data.items);
+          setRegPagination(res.data.data.pagination);
+        }
+      })
+      .catch(() => {})
+      .finally(() => setLoadingRegistrations(false));
+  }, [regType, searchTerm, filterStandard, filterInstitution, filterSize, regPagination.page]);
+
+  const loadRegistrations = useCallback(() => {
+    setLoadingRegistrations(true);
+    fetchRegistrations();
+  }, [fetchRegistrations]);
+
+  const fetchRegistrationSummary = useCallback(() => {
+    adminService
+      .getRegistrationSummary()
+      .then((res) => {
+        if (res.data?.success) {
+          setSummaryData(res.data.data);
+        }
+      })
+      .catch(() => {})
+      .finally(() => setLoadingSummary(false));
+  }, []);
+
+  const loadRegistrationSummary = useCallback(() => {
+    setLoadingSummary(true);
+    fetchRegistrationSummary();
+  }, [fetchRegistrationSummary]);
+
+  const loadBatches = useCallback(() => {
+    adminService
+      .getBatches()
+      .then((res) => {
+        if (res.data?.success) setBatches(res.data.data);
+      })
+      .catch(() => {});
+  }, []);
+
   useEffect(() => {
+    if (!isAdmin) {
+      navigate('/admin/login');
+      return;
+    }
+
+    fetchDashboardStats();
+    loadInstitutionsList();
+  }, [isAdmin, navigate, fetchDashboardStats, loadInstitutionsList]);
+
+  useEffect(() => {
+    if (activeTab === 'REGISTRATIONS') {
+      if (regType === 'BATCHES') {
+        loadBatches();
+      } else {
+        fetchRegistrations();
+      }
+      fetchRegistrationSummary();
+    }
+  }, [activeTab, regType, fetchRegistrations, loadBatches, fetchRegistrationSummary]);
+
+  useEffect(() => {
+    if (activeTab === 'EVENT_CONFIG') {
+      eventService
+        .getConfig()
+        .then((res) => {
+          if (res.data?.success) {
+            const cfg = res.data.data;
+            setEventForm({
+              programName: cfg.programName,
+              slogan: cfg.slogan,
+              venue: cfg.venue,
+              eventDate: formatDateTimeLocal(cfg.eventDate, ''),
+              registrationEndDate: formatDateTimeLocal(cfg.registrationEndDate, '2027-01-30T23:59'),
+              registrationOpen: cfg.registrationOpen,
+            });
+          }
+        })
+        .catch(() => {});
+    }
+  }, [activeTab]);
+
+  const handleSelectTab = (tabId) => {
+    setTabSelection({ tab: tabId, forDefaultTab: defaultTab });
+    if (tabId === 'REGISTRATIONS') {
+      setLoadingSummary(true);
+      if (regType !== 'BATCHES') {
+        setLoadingRegistrations(true);
+      }
+    }
+  };
+
+  const handleRegTypeChange = (nextType) => {
+    if (nextType === regType) return;
     setSelectedRegIds([]);
-  }, [regType, searchTerm, filterInstitution, filterSize, filterStandard, regPagination.page]);
+    setRegType(nextType);
+    if (nextType !== 'BATCHES') {
+      setLoadingRegistrations(true);
+      setRegPagination((prev) => ({ ...prev, page: 1 }));
+    }
+  };
+
+  const handleFilterChange = (setter, value) => {
+    setter(value);
+    setSelectedRegIds([]);
+    if (regType !== 'BATCHES') {
+      setLoadingRegistrations(true);
+      setRegPagination((prev) => ({ ...prev, page: 1 }));
+    }
+  };
+
+  const handlePageChange = (nextPage) => {
+    setSelectedRegIds([]);
+    setLoadingRegistrations(true);
+    setRegPagination((prev) => ({ ...prev, page: nextPage }));
+  };
 
   const isAllRegSelected =
     registrations.length > 0 &&
@@ -170,98 +360,6 @@ export const AdminDashboardPage = ({ defaultTab }) => {
     }
   };
 
-  // Batches Tab State
-  const [batches, setBatches] = useState([]);
-  const [selectedBatchStudents, setSelectedBatchStudents] = useState(null);
-
-  // Event Config Tab State
-  const [eventForm, setEventForm] = useState({
-    programName: '',
-    slogan: '',
-    venue: '',
-    eventDate: '',
-    registrationEndDate: '2026-11-30T23:59',
-    registrationOpen: true,
-  });
-  const [configSaving, setConfigSaving] = useState(false);
-
-  // Password State
-  const [pwdForm, setPwdForm] = useState({ currentPassword: '', newPassword: '', confirmPassword: '' });
-  const [pwdStatus, setPwdStatus] = useState({ success: false, error: null, message: '' });
-  const [pwdSaving, setPwdSaving] = useState(false);
-  const [showCurrentPwd, setShowCurrentPwd] = useState(false);
-  const [showNewPwd, setShowNewPwd] = useState(false);
-  const [showConfirmPwd, setShowConfirmPwd] = useState(false);
-
-  useEffect(() => {
-    if (!isAdmin) {
-      navigate('/admin/login');
-      return;
-    }
-
-    loadDashboardStats();
-    loadInstitutionsList();
-  }, [isAdmin]);
-
-  const loadDashboardStats = () => {
-    setLoadingStats(true);
-    adminService.getStats().then((res) => {
-      if (res.data?.success) setStats(res.data.data);
-    }).catch(() => { }).finally(() => setLoadingStats(false));
-  };
-
-  const loadInstitutionsList = () => {
-    registrationService.getInstitutions().then((res) => {
-      if (res.data?.success) setInstitutions(res.data.data);
-    }).catch(() => { });
-  };
-
-  // Fetch Registrations or Bulk Batches
-  useEffect(() => {
-    if (activeTab === 'REGISTRATIONS') {
-      if (regType === 'BATCHES') {
-        loadBatches();
-      } else {
-        loadRegistrations();
-      }
-      loadRegistrationSummary();
-    }
-  }, [activeTab, regType, searchTerm, filterStandard, filterInstitution, filterSize, regPagination.page]);
-
-  const loadRegistrations = () => {
-    setLoadingRegistrations(true);
-    adminService
-      .getRegistrations({
-        type: regType === 'ALL' ? undefined : regType,
-        search: searchTerm,
-        standard: filterStandard !== 'ALL' ? filterStandard : undefined,
-        institution: filterInstitution !== 'ALL' ? filterInstitution : undefined,
-        size: filterSize !== 'ALL' ? filterSize : undefined,
-        page: regPagination.page,
-      })
-      .then((res) => {
-        if (res.data?.success) {
-          setRegistrations(res.data.data.items);
-          setRegPagination(res.data.data.pagination);
-        }
-      })
-      .catch(() => { })
-      .finally(() => setLoadingRegistrations(false));
-  };
-
-  const loadRegistrationSummary = () => {
-    setLoadingSummary(true);
-    adminService
-      .getRegistrationSummary()
-      .then((res) => {
-        if (res.data?.success) {
-          setSummaryData(res.data.data);
-        }
-      })
-      .catch(() => { })
-      .finally(() => setLoadingSummary(false));
-  };
-
   const handleDeleteRegistration = async (id, name) => {
     if (
       !window.confirm(
@@ -289,59 +387,19 @@ export const AdminDashboardPage = ({ defaultTab }) => {
     loadRegistrationSummary();
   };
 
-  const loadBatches = () => {
-    adminService
-      .getBatches()
-      .then((res) => {
-        if (res.data?.success) setBatches(res.data.data);
-      })
-      .catch(() => { });
-  };
-
-  // Fetch Event Config
-  useEffect(() => {
-    if (activeTab === 'EVENT_CONFIG') {
-      eventService.getConfig().then((res) => {
-        if (res.data?.success) {
-          const cfg = res.data.data;
-          setEventForm({
-            programName: cfg.programName,
-            slogan: cfg.slogan,
-            venue: cfg.venue,
-            eventDate: cfg.eventDate ? new Date(cfg.eventDate).toISOString().substring(0, 16) : '',
-            registrationEndDate: cfg.registrationEndDate
-              ? new Date(cfg.registrationEndDate).toISOString().substring(0, 16)
-              : '2026-11-30T23:59',
-            registrationOpen: cfg.registrationOpen,
-          });
-        }
-      }).catch(() => { });
-    }
-  }, [activeTab]);
-
-  // Save Event Config
   const handleSaveEventConfig = async (e) => {
     e.preventDefault();
     setConfigSaving(true);
     try {
       await eventService.updateConfig(eventForm);
       alert('Event Configuration updated successfully!');
-    } catch (err) {
+    } catch {
       alert('Failed to update event configuration');
     } finally {
       setConfigSaving(false);
     }
   };
 
-  // File Size Formatter Helper
-  const formatFileSize = (bytes) => {
-    if (!bytes) return null;
-    if (bytes < 1024) return `${bytes} B`;
-    if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
-    return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
-  };
-
-  // Download Batch Spreadsheet File
   const handleDownloadBatchSheet = async (batch) => {
     try {
       const res = await adminService.downloadBatchSpreadsheet(batch.batchId);
@@ -362,7 +420,6 @@ export const AdminDashboardPage = ({ defaultTab }) => {
     }
   };
 
-  // Delete Bulk Batch
   const handleDeleteBatch = async (batchId, instName) => {
     if (!window.confirm(`Are you sure you want to delete the batch for "${instName || batchId}"? This will also remove all student records under this batch.`)) {
       return;
@@ -374,42 +431,49 @@ export const AdminDashboardPage = ({ defaultTab }) => {
         loadBatches();
         loadDashboardStats();
       }
-    } catch (err) {
+    } catch {
       alert('Failed to delete batch.');
     }
   };
 
-  // Export CSV Helper
   const exportRegistrationsCSV = () => {
     if (regType !== 'BATCHES') {
       if (registrations.length === 0) {
         alert('No registration records to export.');
         return;
       }
-      let csv = 'Registration ID,Student Name,Age,Standard / Class,Profession,Contact Number,School / College,T-Shirt Size,Type,Date\n';
-      registrations.forEach((r) => {
-        csv += `"${r.registrationId}","${r.fullName}","${r.age ?? 'N/A'}","${r.standard ?? 'N/A'}","${r.profession ?? 'N/A'}","${r.contactNumber}","${r.institutionName}","${r.tShirtSize}","${r.registrationType}","${new Date(r.createdAt).toISOString()}"\n`;
-      });
-      const blob = new Blob([csv], { type: 'text/csv' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `Registrations_${regType}_${Date.now()}.csv`;
-      a.click();
-      URL.revokeObjectURL(url);
+      downloadCsvFile(
+        `Registrations_${regType}`,
+        'Registration ID,Student Name,Age,Standard / Class,Profession,Contact Number,School / College,T-Shirt Size,Type,Date',
+        registrations.map((r) => [
+          r.registrationId,
+          r.fullName,
+          r.age ?? 'N/A',
+          r.standard ?? 'N/A',
+          r.profession ?? 'N/A',
+          r.contactNumber,
+          r.institutionName,
+          r.tShirtSize,
+          r.registrationType,
+          r.createdAt ? new Date(r.createdAt).toISOString() : '',
+        ])
+      );
     } else {
       if (batches.length === 0) return;
-      let csv = 'Batch ID,Institution Name,Institution Type,Contact Person,Phone,Total Students,Uploaded File,Submission Date\n';
-      batches.forEach((b) => {
-        csv += `"${b.batchId}","${b.institutionName}","${b.institutionType || 'N/A'}","${b.contactPersonName}","${b.phone}","${b.totalStudents}","${b.fileName || 'N/A'}","${new Date(b.createdAt).toISOString()}"\n`;
-      });
-      const blob = new Blob([csv], { type: 'text/csv' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `School_College_Batches_${Date.now()}.csv`;
-      a.click();
-      URL.revokeObjectURL(url);
+      downloadCsvFile(
+        'School_College_Batches',
+        'Batch ID,Institution Name,Institution Type,Contact Person,Phone,Total Students,Uploaded File,Submission Date',
+        batches.map((b) => [
+          b.batchId,
+          b.institutionName,
+          b.institutionType || 'N/A',
+          b.contactPersonName,
+          b.phone,
+          b.totalStudents,
+          b.fileName || 'N/A',
+          b.createdAt ? new Date(b.createdAt).toISOString() : '',
+        ])
+      );
     }
   };
 
@@ -502,7 +566,7 @@ export const AdminDashboardPage = ({ defaultTab }) => {
           return (
             <button
               key={tabItem.id}
-              onClick={() => setActiveTab(tabItem.id)}
+              onClick={() => handleSelectTab(tabItem.id)}
               className={`px-4 py-2.5 rounded-xl text-xs font-extrabold transition-all flex items-center gap-2 ${activeTab === tabItem.id
                 ? 'bg-[var(--cyan)] text-white shadow-lg'
                 : 'text-[var(--text-primary)] hover:bg-[var(--bg-primary)]'
@@ -680,10 +744,7 @@ export const AdminDashboardPage = ({ defaultTab }) => {
           <div className="flex flex-col sm:flex-row items-center justify-between gap-4 pt-4 border-t border-[var(--border-color)]">
             <div className="flex flex-wrap items-center gap-2 p-1.5 rounded-2xl bg-[var(--bg-tertiary)] border border-[var(--border-color)]">
               <button
-                onClick={() => {
-                  setRegType('ALL');
-                  setRegPagination((prev) => ({ ...prev, page: 1 }));
-                }}
+                onClick={() => handleRegTypeChange('ALL')}
                 className={`px-4 py-2 rounded-xl text-xs font-black tracking-wider transition-all ${regType === 'ALL'
                   ? 'bg-[var(--orange)] text-white shadow-md'
                   : 'text-[var(--text-primary)] hover:text-[var(--orange)]'
@@ -693,10 +754,7 @@ export const AdminDashboardPage = ({ defaultTab }) => {
               </button>
 
               <button
-                onClick={() => {
-                  setRegType('INDIVIDUAL');
-                  setRegPagination((prev) => ({ ...prev, page: 1 }));
-                }}
+                onClick={() => handleRegTypeChange('INDIVIDUAL')}
                 className={`px-4 py-2 rounded-xl text-xs font-black tracking-wider transition-all ${regType === 'INDIVIDUAL'
                   ? 'bg-[var(--orange)] text-white shadow-md'
                   : 'text-[var(--text-primary)] hover:text-[var(--orange)]'
@@ -706,10 +764,7 @@ export const AdminDashboardPage = ({ defaultTab }) => {
               </button>
 
               <button
-                onClick={() => {
-                  setRegType('SCHOOL_COLLEGE');
-                  setRegPagination((prev) => ({ ...prev, page: 1 }));
-                }}
+                onClick={() => handleRegTypeChange('SCHOOL_COLLEGE')}
                 className={`px-4 py-2 rounded-xl text-xs font-black tracking-wider transition-all ${regType === 'SCHOOL_COLLEGE'
                   ? 'bg-[var(--cyan)] text-white shadow-md'
                   : 'text-[var(--text-primary)] hover:text-[var(--cyan)]'
@@ -719,7 +774,7 @@ export const AdminDashboardPage = ({ defaultTab }) => {
               </button>
 
               <button
-                onClick={() => setRegType('BATCHES')}
+                onClick={() => handleRegTypeChange('BATCHES')}
                 className={`px-4 py-2 rounded-xl text-xs font-black tracking-wider transition-all ${regType === 'BATCHES'
                   ? 'bg-emerald-600 text-white shadow-md'
                   : 'text-[var(--text-primary)] hover:text-emerald-500'
@@ -747,10 +802,7 @@ export const AdminDashboardPage = ({ defaultTab }) => {
                   <input
                     type="text"
                     value={searchTerm}
-                    onChange={(e) => {
-                      setSearchTerm(e.target.value);
-                      setRegPagination((prev) => ({ ...prev, page: 1 }));
-                    }}
+                    onChange={(e) => handleFilterChange(setSearchTerm, e.target.value)}
                     placeholder="Search ID, student name, phone, school..."
                     className="w-full pl-10 pr-4 py-2.5 rounded-xl text-xs bg-[var(--bg-primary)] border border-[var(--border-color)] text-[var(--text-primary)] focus:outline-none focus:border-[var(--orange)]"
                   />
@@ -758,10 +810,7 @@ export const AdminDashboardPage = ({ defaultTab }) => {
 
                 <select
                   value={filterStandard}
-                  onChange={(e) => {
-                    setFilterStandard(e.target.value);
-                    setRegPagination((prev) => ({ ...prev, page: 1 }));
-                  }}
+                  onChange={(e) => handleFilterChange(setFilterStandard, e.target.value)}
                   className="py-2.5 px-3 rounded-xl text-xs bg-[var(--bg-primary)] border border-[var(--border-color)] text-[var(--text-primary)] font-bold focus:outline-none focus:border-[var(--orange)]"
                 >
                   <option value="ALL">ALL CLASSES / STANDARDS</option>
@@ -780,10 +829,7 @@ export const AdminDashboardPage = ({ defaultTab }) => {
 
                 <select
                   value={filterInstitution}
-                  onChange={(e) => {
-                    setFilterInstitution(e.target.value);
-                    setRegPagination((prev) => ({ ...prev, page: 1 }));
-                  }}
+                  onChange={(e) => handleFilterChange(setFilterInstitution, e.target.value)}
                   className="py-2.5 px-3 rounded-xl text-xs bg-[var(--bg-primary)] border border-[var(--border-color)] text-[var(--text-primary)] font-bold focus:outline-none focus:border-[var(--orange)]"
                 >
                   <option value="ALL">ALL SCHOOLS / COLLEGES</option>
@@ -794,10 +840,7 @@ export const AdminDashboardPage = ({ defaultTab }) => {
 
                 <select
                   value={filterSize}
-                  onChange={(e) => {
-                    setFilterSize(e.target.value);
-                    setRegPagination((prev) => ({ ...prev, page: 1 }));
-                  }}
+                  onChange={(e) => handleFilterChange(setFilterSize, e.target.value)}
                   className="py-2.5 px-3 rounded-xl text-xs bg-[var(--bg-primary)] border border-[var(--border-color)] text-[var(--text-primary)] font-bold focus:outline-none focus:border-[var(--orange)]"
                 >
                   <option value="ALL">ALL T-SHIRT SIZES</option>
@@ -938,7 +981,7 @@ export const AdminDashboardPage = ({ defaultTab }) => {
                                   <Pencil className="w-3.5 h-3.5" />
                                 </button>
                                 <button
-                                  onClick={() => handleDeleteRegistration(item.registrationId, item.fullName)}
+                                  onClick={() => handleDeleteRegistration(item.registrationId || item._id, item.fullName)}
                                   title="Delete Registration"
                                   className="p-1.5 rounded-lg border border-red-500/30 text-red-500 hover:bg-red-500/10 transition-colors"
                                 >
@@ -968,14 +1011,14 @@ export const AdminDashboardPage = ({ defaultTab }) => {
                   <div className="flex gap-2">
                     <button
                       disabled={regPagination.page === 1}
-                      onClick={() => setRegPagination({ ...regPagination, page: regPagination.page - 1 })}
+                      onClick={() => handlePageChange(regPagination.page - 1)}
                       className="px-3.5 py-1.5 rounded-xl border border-[var(--border-color)] font-bold disabled:opacity-40 hover:bg-[var(--bg-tertiary)]"
                     >
                       Prev
                     </button>
                     <button
                       disabled={regPagination.page === regPagination.pages}
-                      onClick={() => setRegPagination({ ...regPagination, page: regPagination.page + 1 })}
+                      onClick={() => handlePageChange(regPagination.page + 1)}
                       className="px-3.5 py-1.5 rounded-xl border border-[var(--border-color)] font-bold disabled:opacity-40 hover:bg-[var(--bg-tertiary)]"
                     >
                       Next
@@ -1076,9 +1119,12 @@ export const AdminDashboardPage = ({ defaultTab }) => {
                               </button>
                               <button
                                 onClick={() => {
-                                  adminService.getBatchStudents(batch.batchId).then((r) => {
-                                    if (r.data?.success) setSelectedBatchStudents(r.data.data);
-                                  });
+                                  adminService
+                                    .getBatchStudents(batch.batchId)
+                                    .then((r) => {
+                                      if (r.data?.success) setSelectedBatchStudents(r.data.data);
+                                    })
+                                    .catch(() => alert('Failed to load batch student records.'));
                                 }}
                                 title="View enrolled students"
                                 className="btn-secondary py-1.5 px-2.5 text-[11px] font-extrabold border-[var(--cyan)]/40 text-[var(--cyan)] hover:bg-[var(--cyan)]/10 flex items-center gap-1"
@@ -1274,14 +1320,25 @@ export const AdminDashboardPage = ({ defaultTab }) => {
             </div>
 
             <div>
-              <label className="block font-bold mb-1 text-[var(--text-primary)] uppercase">Last Day of Registration (30/11/2026)</label>
+              <label className="block font-bold mb-1 text-[var(--text-primary)] uppercase">Last Day of Registration</label>
               <input
                 type="datetime-local"
                 value={eventForm.registrationEndDate}
                 onChange={(e) => setEventForm({ ...eventForm, registrationEndDate: e.target.value })}
                 className="w-full py-3 px-4 rounded-xl bg-[var(--bg-primary)] border border-[var(--border-color)] text-[var(--text-primary)]"
               />
-              <span className="text-[10px] text-[var(--text-muted)] mt-1 block">Registration closes on: 30 November 2026 (30/11/2026)</span>
+              <span className="text-[10px] text-[var(--text-muted)] mt-1 block">
+                Registration closes on:{' '}
+                {eventForm.registrationEndDate
+                  ? new Date(eventForm.registrationEndDate).toLocaleString('en-IN', {
+                      day: 'numeric',
+                      month: 'long',
+                      year: 'numeric',
+                      hour: '2-digit',
+                      minute: '2-digit',
+                    })
+                  : '30 January 2027'}
+              </span>
             </div>
 
             <div className="p-4 rounded-2xl bg-[var(--bg-tertiary)] border border-[var(--border-color)] flex items-center justify-between">

@@ -74,16 +74,25 @@ export const Navbar = () => {
     if (path.startsWith('/#')) {
       return location.hash === path.substring(1);
     }
+    if (path === '/about') {
+      return ['/about', '/about-us', '/about-the-marathon', '/about-the-mini-marathon'].includes(location.pathname);
+    }
+    if (path === '/your-thoughts') {
+      return ['/your-thoughts', '/story-board', '/storyboard'].includes(location.pathname);
+    }
     if (path === '/udaan') {
       return location.pathname === '/udaan' || location.pathname === '/videos';
     }
     if (path === '/faqs') {
       return location.pathname === '/faqs' || location.pathname === '/faq';
     }
+    if (path === '/wellness-centers') {
+      return location.pathname === '/wellness-centers' || location.pathname === '/wellness';
+    }
     return location.pathname === path;
   };
 
-  const firstName = (normalUser?.fullName || normalUser?.full_name || 'Account').split(' ')[0];
+  const firstName = (normalUser?.fullName || normalUser?.full_name || '').trim().split(' ')[0] || 'Account';
 
   return (
     <header className="fixed top-0 left-0 right-0 z-50 w-full bg-white text-[#1F2937] border-b border-slate-200 transition-colors duration-200">

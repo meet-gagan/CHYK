@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import { webContentService } from '../services/api';
 import { ManagingCommittee } from '../components/ManagingCommittee';
@@ -10,7 +10,6 @@ import {
   Sparkles,
   User,
   Flame,
-  ArrowRight,
 } from 'lucide-react';
 
 const MEMBERS_DATA = [
@@ -75,7 +74,6 @@ export const WhoAreWePage = () => {
   const [selectedMember, setSelectedMember] = useState(null);
   const showcaseRef = useRef(null);
 
-  // Set document title
   useEffect(() => {
     document.title = 'Who We Are | Chinmaya Mission';
     window.scrollTo({ top: 0, left: 0, behavior: 'smooth' });
@@ -95,10 +93,8 @@ export const WhoAreWePage = () => {
 
   const f = pageData?.fieldsMap || {};
 
-  // Handle member selection (click on pic or card)
   const handleSelectMember = (member) => {
     setSelectedMember(member);
-    // Smoothly scroll to the expanded view
     setTimeout(() => {
       if (showcaseRef.current) {
         showcaseRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -106,35 +102,40 @@ export const WhoAreWePage = () => {
     }, 50);
   };
 
-  const handleCloseShowcase = () => {
+  const handleCloseShowcase = useCallback(() => {
     setSelectedMember(null);
-  };
+  }, []);
 
-  const handleNextMember = () => {
-    if (!selectedMember) return;
-    const currentIndex = MEMBERS_DATA.findIndex((m) => m.id === selectedMember.id);
-    const nextIndex = (currentIndex + 1) % MEMBERS_DATA.length;
-    setSelectedMember(MEMBERS_DATA[nextIndex]);
-  };
+  const handleNextMember = useCallback(() => {
+    setSelectedMember((prev) => {
+      if (!prev) return prev;
+      const currentIndex = MEMBERS_DATA.findIndex((m) => m.id === prev.id);
+      const nextIndex = (currentIndex + 1) % MEMBERS_DATA.length;
+      return MEMBERS_DATA[nextIndex];
+    });
+  }, []);
 
-  const handlePrevMember = () => {
-    if (!selectedMember) return;
-    const currentIndex = MEMBERS_DATA.findIndex((m) => m.id === selectedMember.id);
-    const prevIndex = (currentIndex - 1 + MEMBERS_DATA.length) % MEMBERS_DATA.length;
-    setSelectedMember(MEMBERS_DATA[prevIndex]);
-  };
+  const handlePrevMember = useCallback(() => {
+    setSelectedMember((prev) => {
+      if (!prev) return prev;
+      const currentIndex = MEMBERS_DATA.findIndex((m) => m.id === prev.id);
+      const prevIndex = (currentIndex - 1 + MEMBERS_DATA.length) % MEMBERS_DATA.length;
+      return MEMBERS_DATA[prevIndex];
+    });
+  }, []);
 
-  // Keyboard navigation for accessibility
+  const isShowcaseOpen = Boolean(selectedMember);
+
   useEffect(() => {
+    if (!isShowcaseOpen) return;
     const handleKeyDown = (e) => {
-      if (!selectedMember) return;
       if (e.key === 'Escape') handleCloseShowcase();
       if (e.key === 'ArrowRight') handleNextMember();
       if (e.key === 'ArrowLeft') handlePrevMember();
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [selectedMember]);
+  }, [isShowcaseOpen, handleCloseShowcase, handleNextMember, handlePrevMember]);
 
   const formatOverview = (text) => {
     if (!text) return 'Carrying forward the vision of Pujya Gurudev Swami Chinmayananda\nwith the guidance of the worldwide head and dedicated local leadership in Adoni.';
@@ -224,7 +225,6 @@ export const WhoAreWePage = () => {
             <div className="rounded-2xl sm:rounded-3xl overflow-hidden border border-[#E7DFD3] shadow-[0_4px_24px_rgba(20,50,35,0.08)] bg-white">
               <div className="relative w-full bg-[#18231C] overflow-hidden group">
                 {selectedMember.isPortraitPlaceholder ? (
-                  // Portrait Placeholder view for Brahmachari Narayana Chaitanya
                   <div className="w-full h-80 sm:h-96 md:h-[420px] bg-[#EADBCC] flex flex-col items-center justify-center text-[#554B3E]">
                     <div className="w-24 h-24 rounded-full bg-white/70 flex items-center justify-center mb-3 shadow-sm border border-[#554B3E]/10">
                       <User className="w-12 h-12 text-[#554B3E]" />
@@ -237,7 +237,6 @@ export const WhoAreWePage = () => {
                     </p>
                   </div>
                 ) : (
-                  // Full Photo view: ALWAYS 100% VISIBLE, NEVER CUT OFF, PERFECTLY CLEAR
                   <div className="relative w-full h-[380px] sm:h-[460px] md:h-[520px] bg-[#0E1A13] overflow-hidden flex items-center justify-center">
                     <img
                       src={selectedMember.largeImage}
@@ -305,7 +304,6 @@ export const WhoAreWePage = () => {
                         </span>
                       </div>
                     ) : (
-                      // Image Thumbnail
                       <div className="w-24 h-28 sm:w-32 sm:h-36 rounded-xl sm:rounded-2xl overflow-hidden bg-slate-100 border border-slate-200/80 shadow-sm relative">
                         <img
                           src={member.thumbImage}

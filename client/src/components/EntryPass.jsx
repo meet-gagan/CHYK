@@ -20,11 +20,10 @@ export const EntryPass = ({ registration, eventConfig, id = 'official-entry-pass
         day: 'numeric',
         month: 'long',
       })
-    : 'Sunday, 24 January';
+    : 'Sunday, 31 January';
 
   const displayLocation = eventConfig?.venue || 'Chinmaya Mission';
 
-  // Format institution / type string
   const institutionName = (registration.institutionName || '').trim();
   const institutionType = (registration.institutionType || '').trim();
   let institutionDisplay = 'N/A';
@@ -39,9 +38,9 @@ export const EntryPass = ({ registration, eventConfig, id = 'official-entry-pass
     institutionDisplay = 'INDIVIDUAL';
   }
 
-  // Format contact number with "+91  XXXXXXXXXX" spacing matching reference
+  // Two spaces after +91 match the printed entry pass layout
   const formattedPhone = registration.contactNumber
-    ? `+91  ${registration.contactNumber.replace(/^\+?91/, '').trim()}`
+    ? `+91  ${String(registration.contactNumber).replace(/^\+?91/, '').trim()}`
     : '—';
 
   return (
@@ -97,7 +96,7 @@ export const EntryPass = ({ registration, eventConfig, id = 'official-entry-pass
 
       <div style={{ textAlign: 'center', margin: '14px 0' }}>
         <h1 style={{ fontSize: '20px', fontWeight: 900, color: '#0f172a', letterSpacing: '0.03em', textTransform: 'uppercase', margin: 0, lineHeight: 1.2 }}>
-          ANTI-DRUG <span style={{ whiteSpace: 'nowrap', display: 'inline-block' }}>MINI&#8209;MARATHON</span> 2026
+          ANTI-DRUG <span style={{ whiteSpace: 'nowrap', display: 'inline-block' }}>MINI&#8209;MARATHON</span> 2027
         </h1>
         <p style={{ fontSize: '11px', fontWeight: 800, color: '#ea580c', letterSpacing: '0.2em', textTransform: 'uppercase', margin: '4px 0 0 0' }}>
           ENTRY PASS

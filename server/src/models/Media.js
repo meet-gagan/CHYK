@@ -30,7 +30,7 @@ const mediaSchema = new mongoose.Schema(
     altText: {
       type: String,
       required: true,
-      default: 'Anti-Drug Movement Marathon 2026 Asset',
+      default: 'Anti-Drug Movement Marathon 2027 Asset',
       trim: true,
     },
     url: {
@@ -117,7 +117,6 @@ const mediaSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
-// High-performance indexing for admin media library filtering & searching
 mediaSchema.index({ category: 1, status: 1, createdAt: -1 });
 mediaSchema.index({ page: 1, section: 1 });
 

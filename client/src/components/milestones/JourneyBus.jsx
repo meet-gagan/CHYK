@@ -2,7 +2,7 @@ import React from 'react';
 
 /**
  * JourneyBus Component (Straight Travel Coach)
- * Travels strictly along the straight vertical central highway.
+ * Travels along the straight vertical central highway.
  * Casts headlights forward down the road, and displays the active destination year badge.
  * 
  * @param {object} props
@@ -11,7 +11,7 @@ import React from 'react';
  * @param {string} [props.className] - Additional classes
  */
 export const JourneyBus = ({
-  isMoving = false,
+  isMoving: _isMoving = false,
   currentYear = '1992',
   className = '',
 }) => {

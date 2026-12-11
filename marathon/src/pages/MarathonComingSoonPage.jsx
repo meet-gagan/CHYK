@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   Flame,
   Calendar,
@@ -6,48 +6,104 @@ import {
   MapPin,
   Sparkles,
 } from 'lucide-react';
+import { eventService } from '../services/api';
+
+const DEFAULT_EVENT_TARGET_DATE = '2027-01-31T06:00:00.000+05:30';
+const DEFAULT_DISPLAY_DATE = 'Sunday, 31 Jan 2027';
+
+const calculateTimeLeft = (targetDate = DEFAULT_EVENT_TARGET_DATE) => {
+  const parsed = Date.parse(targetDate);
+  const eventTime = Number.isNaN(parsed) ? Date.parse(DEFAULT_EVENT_TARGET_DATE) : parsed;
+  const difference = eventTime - Date.now();
+
+  if (difference <= 0) {
+    return { days: 0, hours: 0, minutes: 0, seconds: 0 };
+  }
+
+  return {
+    days: Math.floor(difference / (1000 * 60 * 60 * 24)),
+    hours: Math.floor((difference / (1000 * 60 * 60)) % 24),
+    minutes: Math.floor((difference / 1000 / 60) % 60),
+    seconds: Math.floor((difference / 1000) % 60),
+  };
+};
+
+const formatDisplayDate = (rawDate) => {
+  if (!rawDate) return DEFAULT_DISPLAY_DATE;
+  const d = new Date(rawDate);
+  if (Number.isNaN(d.getTime())) return DEFAULT_DISPLAY_DATE;
+  if (d.getUTCFullYear() <= 2026 || (d.getUTCFullYear() === 2027 && d.getUTCMonth() === 0 && d.getUTCDate() === 24)) {
+    return DEFAULT_DISPLAY_DATE;
+  }
+  return d.toLocaleDateString('en-IN', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    timeZone: 'Asia/Kolkata',
+  });
+};
+
+const AMBIENT_PARTICLES = Array.from({ length: 32 }, (_, i) => ({
+  id: i,
+  left: `${(((i * 37 + 11) % 97) + 1.5).toFixed(1)}%`,
+  top: `${(((i * 53 + 7) % 83) + 1.0).toFixed(1)}%`,
+  opacity: (0.2 + ((i * 19) % 60) / 100).toFixed(2),
+  size: i % 5 === 0 ? 4 : 2,
+}));
 
 export const MarathonComingSoonPage = () => {
-  const targetDate = '2027-01-31T06:00:00.000+05:30';
-
-  const calculateTimeLeft = () => {
-    const eventTime = Date.parse(targetDate);
-    const difference = eventTime - new Date().getTime();
-
-    if (difference <= 0) {
-      return { days: 0, hours: 0, minutes: 0, seconds: 0 };
-    }
-
-    return {
-      days: Math.floor(difference / (1000 * 60 * 60 * 24)),
-      hours: Math.floor((difference / (1000 * 60 * 60)) % 24),
-      minutes: Math.floor((difference / 1000 / 60) % 60),
-      seconds: Math.floor((difference / 1000) % 60),
-    };
-  };
-
-  const [timeLeft, setTimeLeft] = useState(calculateTimeLeft());
+  const [targetDate, setTargetDate] = useState(DEFAULT_EVENT_TARGET_DATE);
+  const [displayDate, setDisplayDate] = useState(DEFAULT_DISPLAY_DATE);
+  const [eventTimeLabel, setEventTimeLabel] = useState('6:00 AM Flag-off');
+  const [slogan, setSlogan] = useState('WE RISE • WE RUN • WE RESIST');
+  const [timeLeft, setTimeLeft] = useState(() => calculateTimeLeft(DEFAULT_EVENT_TARGET_DATE));
 
   useEffect(() => {
     document.title = 'Coming Soon | Anti-Drug Movement Mini-Marathon Run 2027 - Adoni';
-    const timer = setInterval(() => {
-      setTimeLeft(calculateTimeLeft());
-    }, 1000);
-    return () => clearInterval(timer);
+
+    eventService
+      .getConfig()
+      .then((res) => {
+        const cfg = res.data?.data;
+        if (!cfg) return;
+        const parsed = cfg.eventDate ? new Date(cfg.eventDate) : null;
+        const isStaleDate =
+          !parsed ||
+          Number.isNaN(parsed.getTime()) ||
+          parsed.getUTCFullYear() <= 2026 ||
+          (parsed.getUTCFullYear() === 2027 && parsed.getUTCMonth() === 0 && parsed.getUTCDate() === 24);
+        const resolvedDate = isStaleDate ? DEFAULT_EVENT_TARGET_DATE : cfg.eventDate;
+        setTargetDate(resolvedDate);
+        setDisplayDate(formatDisplayDate(resolvedDate));
+        if (cfg.slogan && !/YOUR LIFE/i.test(cfg.slogan)) {
+          setSlogan(cfg.slogan.replace(/\.\s*/g, ' • ').replace(/\s*•\s*$/, ''));
+        }
+        if (cfg.eventTime) {
+          setEventTimeLabel(
+            cfg.eventTime.toLowerCase().includes('flag')
+              ? cfg.eventTime
+              : `${cfg.eventTime.replace(/\s*onwards/i, '')} Flag-off`
+          );
+        }
+      })
+      .catch(() => {});
   }, []);
+
+  useEffect(() => {
+    const immediate = setTimeout(() => {
+      setTimeLeft(calculateTimeLeft(targetDate));
+    }, 0);
+    const timer = setInterval(() => {
+      setTimeLeft(calculateTimeLeft(targetDate));
+    }, 1000);
+    return () => {
+      clearTimeout(immediate);
+      clearInterval(timer);
+    };
+  }, [targetDate]);
 
   const formatUnit = (num) => String(num).padStart(2, '0');
-
-  // Random ambient glowing particle stars
-  const particles = useMemo(() => {
-    return Array.from({ length: 32 }, (_, i) => ({
-      id: i,
-      left: `${(Math.random() * 100).toFixed(1)}%`,
-      top: `${(Math.random() * 85).toFixed(1)}%`,
-      opacity: (0.2 + Math.random() * 0.6).toFixed(2),
-      size: Math.random() > 0.8 ? 4 : 2,
-    }));
-  }, []);
 
   return (
     <div className="min-h-screen w-full bg-[#07162D] text-white selection:bg-[#F0441D] selection:text-white relative overflow-hidden flex flex-col justify-between font-sans">
@@ -56,7 +112,7 @@ export const MarathonComingSoonPage = () => {
       <div className="absolute top-[40%] left-[-10%] w-[400px] h-[400px] bg-[#FFD12D]/10 rounded-full blur-[120px] pointer-events-none" />
 
       <div className="absolute inset-0 pointer-events-none" aria-hidden="true">
-        {particles.map((p) => (
+        {AMBIENT_PARTICLES.map((p) => (
           <span
             key={p.id}
             className="absolute rounded-full bg-[#FFD12D] animate-pulse"
@@ -90,7 +146,7 @@ export const MarathonComingSoonPage = () => {
       <main className="relative z-10 w-full max-w-4xl mx-auto px-4 sm:px-6 py-10 sm:py-16 text-center space-y-8 my-auto">
         <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-[#F0441D]/20 border border-[#F0441D]/40 text-[#F0441D] text-xs font-black tracking-widest uppercase shadow-lg">
           <Sparkles className="w-3.5 h-3.5 animate-pulse" />
-          <span>WE RISE • WE RUN • WE RESIST</span>
+          <span>{slogan}</span>
         </div>
 
         <div className="space-y-3">
@@ -110,11 +166,11 @@ export const MarathonComingSoonPage = () => {
           <div className="flex items-center justify-between border-b border-white/10 pb-3 text-xs font-extrabold uppercase tracking-wider text-slate-300">
             <span className="flex items-center gap-1.5 text-[#06B6D4]">
               <Calendar className="w-4 h-4" />
-              <span>Sunday, 31 Jan 2027</span>
+              <span>{displayDate}</span>
             </span>
             <span className="flex items-center gap-1.5 text-[#FFD12D]">
               <Clock className="w-4 h-4" />
-              <span>6:00 AM Flag-off</span>
+              <span>{eventTimeLabel}</span>
             </span>
           </div>
 

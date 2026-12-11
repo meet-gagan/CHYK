@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import {
   adminService,
   registrationService,
@@ -8,17 +8,12 @@ import { ClassSummary } from '../../components/admin/ClassSummary';
 import { RegistrationDetailsModal } from '../../components/admin/RegistrationDetailsModal';
 import { RegistrationEditModal } from '../../components/admin/RegistrationEditModal';
 import {
-  Award,
-  Users,
-  Building,
   Search,
-  Filter,
   Download,
   Trash2,
   Eye,
   Pencil,
   RefreshCw,
-  FileSpreadsheet,
   ChevronLeft,
   ChevronRight,
   RotateCw,
@@ -26,35 +21,113 @@ import {
 } from 'lucide-react';
 
 export const RegistrationsManager = () => {
-  const [regType, setRegType] = useState('ALL'); // ALL | INDIVIDUAL | SCHOOL_COLLEGE | BATCHES
+  const [regType, setRegType] = useState('ALL');
   const [registrations, setRegistrations] = useState([]);
   const [regPagination, setRegPagination] = useState({ page: 1, pages: 1, total: 0 });
   const [searchTerm, setSearchTerm] = useState('');
   const [filterInstitution, setFilterInstitution] = useState('ALL');
   const [filterSize, setFilterSize] = useState('ALL');
-  const [filterStandard, setFilterStandard] = useState('ALL');
   const [institutions, setInstitutions] = useState([]);
   const [summaryData, setSummaryData] = useState(null);
-  const [loadingSummary, setLoadingSummary] = useState(false);
-  const [loadingRegistrations, setLoadingRegistrations] = useState(false);
+  const [loadingSummary, setLoadingSummary] = useState(true);
+  const [loadingRegistrations, setLoadingRegistrations] = useState(true);
   const [viewingRegistration, setViewingRegistration] = useState(null);
   const [editingRegistration, setEditingRegistration] = useState(null);
 
-  // Batches Tab State
   const [batches, setBatches] = useState([]);
   const [loadingBatches, setLoadingBatches] = useState(false);
 
-  // Action feedback
   const [feedback, setFeedback] = useState({ type: null, message: '' });
 
-  // Bulk Delete Registrations State
   const [selectedRegIds, setSelectedRegIds] = useState([]);
   const [showBulkDeleteRegModal, setShowBulkDeleteRegModal] = useState(false);
   const [bulkDeletingReg, setBulkDeletingReg] = useState(false);
 
+  const fetchRegistrations = useCallback(() => {
+    return adminService
+      .getRegistrations({
+        type: regType === 'ALL' ? undefined : regType,
+        search: searchTerm,
+        institution: filterInstitution !== 'ALL' ? filterInstitution : undefined,
+        size: filterSize !== 'ALL' ? filterSize : undefined,
+        page: regPagination.page,
+      })
+      .then((res) => {
+        if (res.data?.success) {
+          setRegistrations(res.data.data.items);
+          setRegPagination(res.data.data.pagination);
+        }
+      })
+      .catch((err) => {
+        setFeedback({
+          type: 'error',
+          message: err.response?.data?.message || 'Failed to load registrations.',
+        });
+      })
+      .finally(() => setLoadingRegistrations(false));
+  }, [regType, searchTerm, filterInstitution, filterSize, regPagination.page]);
+
+  const fetchRegistrationSummary = useCallback(() => {
+    return adminService
+      .getRegistrationSummary()
+      .then((res) => {
+        if (res.data?.success) {
+          setSummaryData(res.data.data);
+        }
+      })
+      .catch(() => {})
+      .finally(() => setLoadingSummary(false));
+  }, []);
+
+  const fetchBatches = useCallback(() => {
+    return adminService
+      .getBatches()
+      .then((res) => {
+        if (res.data?.success) setBatches(res.data.data);
+      })
+      .catch(() => {})
+      .finally(() => setLoadingBatches(false));
+  }, []);
+
+  const loadRegistrations = useCallback(() => {
+    setLoadingRegistrations(true);
+    return fetchRegistrations();
+  }, [fetchRegistrations]);
+
+  const loadRegistrationSummary = useCallback(() => {
+    setLoadingSummary(true);
+    return fetchRegistrationSummary();
+  }, [fetchRegistrationSummary]);
+
+  const loadBatches = useCallback(() => {
+    setLoadingBatches(true);
+    return fetchBatches();
+  }, [fetchBatches]);
+
   useEffect(() => {
-    setSelectedRegIds([]);
-  }, [regType, searchTerm, filterStandard, filterInstitution, filterSize, regPagination.page]);
+    let active = true;
+    registrationService
+      .getInstitutions()
+      .then((res) => {
+        if (active && res.data?.success) setInstitutions(res.data.data);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    fetchRegistrationSummary();
+  }, [fetchRegistrationSummary]);
+
+  useEffect(() => {
+    if (regType === 'BATCHES') {
+      fetchBatches();
+    } else {
+      fetchRegistrations();
+    }
+  }, [regType, fetchBatches, fetchRegistrations]);
 
   const isAllRegSelected =
     registrations.length > 0 &&
@@ -100,78 +173,6 @@ export const RegistrationsManager = () => {
     } finally {
       setBulkDeletingReg(false);
     }
-  };
-
-  useEffect(() => {
-    loadInstitutionsList();
-  }, []);
-
-  const loadInstitutionsList = () => {
-    registrationService
-      .getInstitutions()
-      .then((res) => {
-        if (res.data?.success) setInstitutions(res.data.data);
-      })
-      .catch(() => {});
-  };
-
-  useEffect(() => {
-    if (regType === 'BATCHES') {
-      loadBatches();
-    } else {
-      loadRegistrations();
-    }
-    loadRegistrationSummary();
-  }, [regType, searchTerm, filterStandard, filterInstitution, filterSize, regPagination.page]);
-
-  const loadRegistrations = () => {
-    setLoadingRegistrations(true);
-    adminService
-      .getRegistrations({
-        type: regType === 'ALL' ? undefined : regType,
-        search: searchTerm,
-        standard: filterStandard !== 'ALL' ? filterStandard : undefined,
-        institution: filterInstitution !== 'ALL' ? filterInstitution : undefined,
-        size: filterSize !== 'ALL' ? filterSize : undefined,
-        page: regPagination.page,
-      })
-      .then((res) => {
-        if (res.data?.success) {
-          setRegistrations(res.data.data.items);
-          setRegPagination(res.data.data.pagination);
-        }
-      })
-      .catch((err) => {
-        setFeedback({
-          type: 'error',
-          message: err.response?.data?.message || 'Failed to load registrations.',
-        });
-      })
-      .finally(() => setLoadingRegistrations(false));
-  };
-
-  const loadRegistrationSummary = () => {
-    setLoadingSummary(true);
-    adminService
-      .getRegistrationSummary()
-      .then((res) => {
-        if (res.data?.success) {
-          setSummaryData(res.data.data);
-        }
-      })
-      .catch(() => {})
-      .finally(() => setLoadingSummary(false));
-  };
-
-  const loadBatches = () => {
-    setLoadingBatches(true);
-    adminService
-      .getBatches()
-      .then((res) => {
-        if (res.data?.success) setBatches(res.data.data);
-      })
-      .catch(() => {})
-      .finally(() => setLoadingBatches(false));
   };
 
   const handleDeleteRegistration = async (id, name) => {
@@ -223,7 +224,7 @@ export const RegistrationsManager = () => {
       a.click();
       document.body.removeChild(a);
       window.URL.revokeObjectURL(url);
-    } catch (err) {
+    } catch {
       alert('Failed to download spreadsheet file for this batch.');
     }
   };
@@ -246,7 +247,7 @@ export const RegistrationsManager = () => {
         loadBatches();
         loadRegistrationSummary();
       }
-    } catch (err) {
+    } catch {
       setFeedback({
         type: 'error',
         message: 'Failed to delete batch.',
@@ -263,7 +264,7 @@ export const RegistrationsManager = () => {
           message: res.data.message || 'Google Sheets sync completed!',
         });
       }
-    } catch (err) {
+    } catch {
       setFeedback({
         type: 'error',
         message: 'Failed to sync record to Google Sheets.',
@@ -272,6 +273,7 @@ export const RegistrationsManager = () => {
   };
 
   const exportRegistrationsCSV = () => {
+    const esc = (val) => String(val ?? '').replace(/"/g, '""');
     if (regType !== 'BATCHES') {
       if (registrations.length === 0) {
         alert('No registration records to export.');
@@ -279,9 +281,9 @@ export const RegistrationsManager = () => {
       }
       let csv = 'Registration ID,Student Name,Age,Standard / Class,Profession,Contact Number,School / College,T-Shirt Size,Type,Date\n';
       registrations.forEach((r) => {
-        csv += `"${r.registrationId}","${r.fullName}","${r.age ?? 'N/A'}","${r.standard ?? 'N/A'}","${r.profession ?? 'N/A'}","${r.contactNumber}","${r.institutionName}","${r.tShirtSize}","${r.registrationType}","${new Date(r.createdAt).toISOString()}"\n`;
+        csv += `"${esc(r.registrationId)}","${esc(r.fullName)}","${r.age ?? 'N/A'}","${esc(r.standard ?? 'N/A')}","${esc(r.profession ?? 'N/A')}","${esc(r.contactNumber)}","${esc(r.institutionName)}","${esc(r.tShirtSize)}","${esc(r.registrationType)}","${new Date(r.createdAt).toISOString()}"\n`;
       });
-      const blob = new Blob([csv], { type: 'text/csv' });
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
@@ -292,9 +294,9 @@ export const RegistrationsManager = () => {
       if (batches.length === 0) return;
       let csv = 'Batch ID,Institution Name,Institution Type,Contact Person,Phone,Total Students,Uploaded File,Submission Date\n';
       batches.forEach((b) => {
-        csv += `"${b.batchId}","${b.institutionName}","${b.institutionType || 'N/A'}","${b.contactPersonName}","${b.phone}","${b.totalStudents}","${b.fileName || 'N/A'}","${new Date(b.createdAt).toISOString()}"\n`;
+        csv += `"${esc(b.batchId)}","${esc(b.institutionName)}","${esc(b.institutionType || 'N/A')}","${esc(b.contactPersonName)}","${esc(b.phone)}","${b.totalStudents}","${esc(b.fileName || 'N/A')}","${new Date(b.createdAt).toISOString()}"\n`;
       });
-      const blob = new Blob([csv], { type: 'text/csv' });
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
@@ -382,6 +384,9 @@ export const RegistrationsManager = () => {
           <button
             key={tab.id}
             onClick={() => {
+              setSelectedRegIds([]);
+              if (tab.id === 'BATCHES') setLoadingBatches(true);
+              else setLoadingRegistrations(true);
               setRegType(tab.id);
               setRegPagination((p) => ({ ...p, page: 1 }));
             }}
@@ -404,6 +409,8 @@ export const RegistrationsManager = () => {
               type="text"
               value={searchTerm}
               onChange={(e) => {
+                setSelectedRegIds([]);
+                if (regType !== 'BATCHES') setLoadingRegistrations(true);
                 setSearchTerm(e.target.value);
                 setRegPagination((p) => ({ ...p, page: 1 }));
               }}
@@ -416,6 +423,8 @@ export const RegistrationsManager = () => {
             <select
               value={filterInstitution}
               onChange={(e) => {
+                setSelectedRegIds([]);
+                if (regType !== 'BATCHES') setLoadingRegistrations(true);
                 setFilterInstitution(e.target.value);
                 setRegPagination((p) => ({ ...p, page: 1 }));
               }}
@@ -434,6 +443,8 @@ export const RegistrationsManager = () => {
             <select
               value={filterSize}
               onChange={(e) => {
+                setSelectedRegIds([]);
+                if (regType !== 'BATCHES') setLoadingRegistrations(true);
                 setFilterSize(e.target.value);
                 setRegPagination((p) => ({ ...p, page: 1 }));
               }}
@@ -596,7 +607,7 @@ export const RegistrationsManager = () => {
                 })
                 ) : (
                   <tr>
-                    <td colSpan="8" className="p-8 text-center text-[var(--text-muted)]">
+                    <td colSpan="9" className="p-8 text-center text-[var(--text-muted)]">
                       No matching registration records found.
                     </td>
                   </tr>
@@ -613,7 +624,11 @@ export const RegistrationsManager = () => {
               </span>
               <div className="flex items-center gap-2">
                 <button
-                  onClick={() => setRegPagination((p) => ({ ...p, page: Math.max(1, p.page - 1) }))}
+                  onClick={() => {
+                    setSelectedRegIds([]);
+                    setLoadingRegistrations(true);
+                    setRegPagination((p) => ({ ...p, page: Math.max(1, p.page - 1) }));
+                  }}
                   disabled={regPagination.page <= 1}
                   className="btn-secondary text-xs py-1.5 px-3 disabled:opacity-30"
                 >
@@ -621,7 +636,11 @@ export const RegistrationsManager = () => {
                   <span>Prev</span>
                 </button>
                 <button
-                  onClick={() => setRegPagination((p) => ({ ...p, page: Math.min(p.pages, p.page + 1) }))}
+                  onClick={() => {
+                    setSelectedRegIds([]);
+                    setLoadingRegistrations(true);
+                    setRegPagination((p) => ({ ...p, page: Math.min(p.pages, p.page + 1) }));
+                  }}
                   disabled={regPagination.page >= regPagination.pages}
                   className="btn-secondary text-xs py-1.5 px-3 disabled:opacity-30"
                 >

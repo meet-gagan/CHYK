@@ -63,7 +63,7 @@ export const LoginPage = () => {
       } else {
         setError(res.message || 'Invalid credentials. Please try again.');
       }
-    } catch (err) {
+    } catch {
       setError('An unexpected error occurred during login. Please try again.');
     } finally {
       setSubmitting(false);

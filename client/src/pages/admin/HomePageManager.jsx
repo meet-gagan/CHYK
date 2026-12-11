@@ -1,9 +1,8 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { homepageService, bannerService } from '../../services/api';
 import { applyDynamicTheme, defaultPosterTheme } from '../../utils/themeHelper';
 import { SectionRenderer } from '../../components/homepage/SectionRenderer';
 import {
-  Shield,
   Eye,
   EyeOff,
   Plus,
@@ -19,8 +18,6 @@ import {
   CheckCircle,
   AlertTriangle,
   Upload,
-  Sparkles,
-  Layers,
   Monitor,
 } from 'lucide-react';
 
@@ -29,7 +26,6 @@ export const HomePageManager = () => {
   const [saving, setSaving] = useState(false);
   const [feedback, setFeedback] = useState({ type: '', message: '' });
 
-  // Main CMS State
   const [isEnabled, setIsEnabled] = useState(true);
   const [disabledTitle, setDisabledTitle] = useState('Website Updates In Progress');
   const [disabledMessage, setDisabledMessage] = useState(
@@ -39,21 +35,14 @@ export const HomePageManager = () => {
   const [disabledContactButton, setDisabledContactButton] = useState(true);
   const [disabledContactUrl, setDisabledContactUrl] = useState('/lets-connect');
 
-  // Theme State
   const [theme, setTheme] = useState(defaultPosterTheme);
-
-  // Sections State
   const [sections, setSections] = useState([]);
+  const [activeTab, setActiveTab] = useState('EDITOR');
 
-  // Active View Tab: EDITOR vs PREVIEW
-  const [activeTab, setActiveTab] = useState('EDITOR'); // 'EDITOR' | 'PREVIEW' | 'THEME' | 'SETTINGS'
-
-  // Section Modal State
   const [editingSection, setEditingSection] = useState(null);
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [deleteConfirmId, setDeleteConfirmId] = useState(null);
 
-  // New Section Form State
   const [newSection, setNewSection] = useState({
     type: 'custom',
     title: '',
@@ -68,15 +57,17 @@ export const HomePageManager = () => {
     isEnabled: true,
   });
 
-  useEffect(() => {
-    loadAdminHomepage();
+  const showFeedback = useCallback((type, message) => {
+    setFeedback({ type, message });
+    setTimeout(() => setFeedback({ type: '', message: '' }), 4000);
   }, []);
 
-  const loadAdminHomepage = () => {
-    setLoading(true);
+  useEffect(() => {
+    let active = true;
     homepageService
       .getAdminHomepage()
       .then((res) => {
+        if (!active) return;
         if (res.data?.success && res.data?.data) {
           const d = res.data.data;
           setIsEnabled(d.isEnabled ?? true);
@@ -85,7 +76,7 @@ export const HomePageManager = () => {
           setDisabledImage(d.disabledImage || '');
           setDisabledContactButton(d.disabledContactButton ?? true);
           setDisabledContactUrl(d.disabledContactUrl || '/lets-connect');
-          
+
           if (d.theme) {
             setTheme(d.theme);
             applyDynamicTheme(d.theme);
@@ -96,17 +87,16 @@ export const HomePageManager = () => {
         }
       })
       .catch(() => {
-        showFeedback('error', 'Failed to load homepage configuration.');
+        if (active) showFeedback('error', 'Failed to load homepage configuration.');
       })
-      .finally(() => setLoading(false));
-  };
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [showFeedback]);
 
-  const showFeedback = (type, message) => {
-    setFeedback({ type, message });
-    setTimeout(() => setFeedback({ type: '', message: '' }), 4000);
-  };
-
-  // Save All Changes
   const handleSaveAll = async () => {
     setSaving(true);
     try {
@@ -129,23 +119,24 @@ export const HomePageManager = () => {
           localStorage.setItem('cms_homepage_config', JSON.stringify(res.data.data || payload));
           localStorage.setItem('cms_last_updated', Date.now().toString());
           window.dispatchEvent(new Event('cms_updated'));
-        } catch (_) {}
+        } catch {
+          // Ignore storage quota or private-mode errors
+        }
       }
-    } catch (err) {
+    } catch {
       showFeedback('error', 'Failed to save homepage settings.');
     } finally {
       setSaving(false);
     }
   };
 
-  // Toggle Global ON/OFF Status
   const handleToggleGlobalStatus = async () => {
     const nextStatus = !isEnabled;
     setIsEnabled(nextStatus);
     try {
       await homepageService.toggleStatus(nextStatus);
       showFeedback('success', `Homepage Visibility turned ${nextStatus ? 'ON' : 'OFF'}`);
-    } catch (err) {
+    } catch {
       setIsEnabled(!nextStatus);
       showFeedback('error', 'Failed to change global homepage status.');
     }
@@ -169,7 +160,6 @@ export const HomePageManager = () => {
     }
   };
 
-  // Section Handlers
   const handleToggleSection = (sectionId) => {
     const updated = sections.map((sec) =>
       sec.sectionId === sectionId ? { ...sec, isEnabled: !sec.isEnabled } : sec
@@ -246,7 +236,6 @@ export const HomePageManager = () => {
     showFeedback('success', 'Section updated and saved to live homepage!');
   };
 
-  // Image Upload Helper for Forms
   const handleFileUpload = async (file, targetSetter) => {
     if (!file) return;
     try {
@@ -260,12 +249,11 @@ export const HomePageManager = () => {
         targetSetter(res.data.data.imageUrl);
         showFeedback('success', 'Image uploaded successfully!');
       }
-    } catch (err) {
+    } catch {
       showFeedback('error', 'Image upload failed.');
     }
   };
 
-  // Color Reset Handler
   const handleResetTheme = () => {
     setTheme(defaultPosterTheme);
     applyDynamicTheme(defaultPosterTheme);
@@ -428,7 +416,7 @@ export const HomePageManager = () => {
                   <div className="space-y-1 text-left flex-grow">
                     <div className="flex items-center gap-2">
                       <span className="px-2.5 py-0.5 rounded-full bg-[var(--cyan)]/15 text-[var(--cyan)] text-[10px] font-extrabold uppercase">
-                        #{idx + 1} • {sec.type.toUpperCase()}
+                        #{idx + 1} • {(sec.type || 'custom').toUpperCase()}
                       </span>
                       <span
                         className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase ${
@@ -827,7 +815,7 @@ export const HomePageManager = () => {
           <div className="bg-[var(--bg-secondary)] border border-[var(--border-color)] rounded-3xl max-w-xl w-full p-6 sm:p-8 space-y-6 max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between pb-3 border-b border-[var(--border-color)]">
               <h4 className="text-lg font-black font-heading text-[var(--text-primary)]">
-                EDIT SECTION ({editingSection.type.toUpperCase()})
+                EDIT SECTION ({(editingSection.type || 'custom').toUpperCase()})
               </h4>
               <button onClick={() => setEditingSection(null)} className="text-red-500 font-bold text-xs">
                 CLOSE [X]

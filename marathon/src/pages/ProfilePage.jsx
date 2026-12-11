@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { calculateAgeFromDob, getMaxDobDate } from '../utils/dateUtils';
@@ -9,31 +9,42 @@ import {
   Phone,
   Calendar,
   Briefcase,
-  Lock,
   Shield,
   CheckCircle,
   AlertCircle,
   Edit3,
   KeyRound,
   Activity,
-  Award,
-  HeartHandshake,
   Sparkles,
   Save,
   X,
 } from 'lucide-react';
 
-export const ProfilePage = () => {
-  const { user, updateProfile, changePassword, refreshUser } = useAuth();
-
-  const [isEditing, setIsEditing] = useState(false);
-  const [formData, setFormData] = useState({
+const buildProfileFormData = (user) => {
+  let userDob = '';
+  if (user?.dob && typeof user.dob === 'string') {
+    userDob = user.dob.split('T')[0];
+  } else if (user?.dateOfBirth) {
+    const parsed = new Date(user.dateOfBirth);
+    if (!Number.isNaN(parsed.getTime())) {
+      userDob = parsed.toISOString().split('T')[0];
+    }
+  }
+  const userAge = userDob ? calculateAgeFromDob(userDob) : (user?.age || '');
+  return {
     fullName: user?.fullName || '',
     email: user?.email || '',
-    dob: user?.dob || (user?.dateOfBirth ? new Date(user.dateOfBirth).toISOString().split('T')[0] : '') || '',
-    age: user?.age || '',
+    dob: userDob,
+    age: userAge ? String(userAge) : '',
     profession: user?.profession || '',
-  });
+  };
+};
+
+export const ProfilePage = () => {
+  const { user, updateProfile, changePassword } = useAuth();
+
+  const [isEditing, setIsEditing] = useState(false);
+  const [formData, setFormData] = useState(() => buildProfileFormData(user));
 
   const [passwordData, setPasswordData] = useState({
     currentPassword: '',
@@ -48,20 +59,6 @@ export const ProfilePage = () => {
   const [profileError, setProfileError] = useState('');
   const [passwordSuccess, setPasswordSuccess] = useState('');
   const [passwordError, setPasswordError] = useState('');
-
-  useEffect(() => {
-    if (user) {
-      const userDob = user.dob || (user.dateOfBirth ? new Date(user.dateOfBirth).toISOString().split('T')[0] : '') || '';
-      const userAge = userDob ? calculateAgeFromDob(userDob) : (user.age || '');
-      setFormData({
-        fullName: user.fullName || '',
-        email: user.email || '',
-        dob: userDob,
-        age: userAge ? String(userAge) : '',
-        profession: user.profession || '',
-      });
-    }
-  }, [user]);
 
   const handleProfileSubmit = async (e) => {
     e.preventDefault();
@@ -105,7 +102,7 @@ export const ProfilePage = () => {
       } else {
         setProfileError(res.message || 'Failed to update profile');
       }
-    } catch (err) {
+    } catch {
       setProfileError('An unexpected error occurred while updating profile.');
     } finally {
       setSavingProfile(false);
@@ -150,7 +147,7 @@ export const ProfilePage = () => {
       } else {
         setPasswordError(res.message || 'Failed to change password');
       }
-    } catch (err) {
+    } catch {
       setPasswordError('An unexpected error occurred while changing password.');
     } finally {
       setSavingPassword(false);
@@ -239,7 +236,10 @@ export const ProfilePage = () => {
 
           {!isEditing ? (
             <button
-              onClick={() => setIsEditing(true)}
+              onClick={() => {
+                setFormData(buildProfileFormData(user));
+                setIsEditing(true);
+              }}
               className="flex items-center gap-2 px-5 py-2.5 rounded-2xl bg-[var(--bg-tertiary)] border border-[var(--border-color)] hover:border-[var(--orange)] text-xs font-bold text-[var(--text-primary)] transition-all shadow-sm"
             >
               <Edit3 className="w-4 h-4 text-[var(--orange)]" />
@@ -249,11 +249,7 @@ export const ProfilePage = () => {
             <button
               onClick={() => {
                 setIsEditing(false);
-                setFormData({
-                  fullName: user?.fullName || '',
-                  age: user?.age || '',
-                  profession: user?.profession || '',
-                });
+                setFormData(buildProfileFormData(user));
               }}
               className="flex items-center gap-2 px-4 py-2 rounded-2xl bg-red-500/10 text-red-500 text-xs font-bold hover:bg-red-500/20 transition-all"
             >
@@ -418,7 +414,10 @@ export const ProfilePage = () => {
                 </button>
                 <button
                   type="button"
-                  onClick={() => setIsEditing(false)}
+                  onClick={() => {
+                    setIsEditing(false);
+                    setFormData(buildProfileFormData(user));
+                  }}
                   className="px-5 py-3 rounded-2xl bg-[var(--bg-tertiary)] border border-[var(--border-color)] text-xs font-bold text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors"
                 >
                   Cancel

@@ -1,11 +1,9 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { adminActivityService } from '../services/adminApi';
 import {
-  Sparkles,
   Upload,
   Trash2,
   CheckCircle,
-  XCircle,
   RefreshCw,
   Plus,
   AlertTriangle,
@@ -22,15 +20,16 @@ export const ActivitiesCmsPage = () => {
     file: null,
   });
   const [feedback, setFeedback] = useState({ type: null, message: '' });
+  const fileInputRef = useRef(null);
 
   const fetchActivities = async () => {
     setLoading(true);
     try {
       const res = await adminActivityService.getAllAdmin();
       if (res.data?.success) {
-        setActivities(res.data.data);
+        setActivities(res.data.data || []);
       }
-    } catch (err) {
+    } catch {
       setFeedback({
         type: 'error',
         message: 'Failed to load activities.',
@@ -68,7 +67,15 @@ export const ActivitiesCmsPage = () => {
           message: 'Activity post published successfully!',
         });
         setForm({ title: '', category: 'Marathon Training', description: '', file: null });
+        if (fileInputRef.current) {
+          fileInputRef.current.value = '';
+        }
         fetchActivities();
+      } else {
+        setFeedback({
+          type: 'error',
+          message: res.data?.message || 'Failed to create activity post.',
+        });
       }
     } catch (err) {
       setFeedback({
@@ -86,7 +93,7 @@ export const ActivitiesCmsPage = () => {
       if (res.data?.success) {
         fetchActivities();
       }
-    } catch (err) {
+    } catch {
       alert('Failed to update activity status');
     }
   };
@@ -103,7 +110,7 @@ export const ActivitiesCmsPage = () => {
         });
         fetchActivities();
       }
-    } catch (err) {
+    } catch {
       alert('Failed to delete activity');
     }
   };
@@ -206,10 +213,11 @@ export const ActivitiesCmsPage = () => {
               Activity Photo File *
             </label>
             <input
+              ref={fileInputRef}
               type="file"
               required
               accept="image/*"
-              onChange={(e) => setForm({ ...form, file: e.target.files[0] || null })}
+              onChange={(e) => setForm({ ...form, file: e.target.files?.[0] || null })}
               className="w-full py-2 px-3 rounded-xl bg-[#0B132B] border border-white/10 font-semibold text-[#94A3B8] focus:outline-none focus:border-[#00B4D8] file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-[#00B4D8] file:text-white"
             />
           </div>

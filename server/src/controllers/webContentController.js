@@ -2,9 +2,7 @@ import WebContent from '../models/WebContent.js';
 import { DEFAULT_WEBSITE_PAGES } from '../utils/webContentSeedData.js';
 import { uploadToR2 } from '../config/r2.js';
 
-/**
- * Helper to auto-seed default pages for a website if none exist
- */
+// Auto-seed default pages for a website if none exist
 const ensureSeedPagesForWebsite = async (website) => {
   const seedPages = DEFAULT_WEBSITE_PAGES[website];
   if (!seedPages || seedPages.length === 0) return;
@@ -36,9 +34,44 @@ const ensureSeedPagesForWebsite = async (website) => {
   }
 };
 
-/**
- * Helper: converts sections array into a convenient dictionary map for public frontends
- */
+const normalizeMasamText = (text) =>
+  text.replace(/\bMagha Masa\b/g, 'Magha Masam').replace(/\b([A-Za-z]+) Masa\b/g, '$1 Masam');
+
+const LETS_CONNECT_CARDS = [
+  { id: 'contact_info', defaultName: 'Chinmaya Mission Incharge' },
+  { id: 'contact_card_2', defaultName: 'Temple Incharge' },
+  { id: 'contact_card_3', defaultName: 'Temple Incharge' },
+];
+
+const ensureLetsConnectContactPersons = (page) => {
+  if (!page) return false;
+  let modified = false;
+  LETS_CONNECT_CARDS.forEach(({ id, defaultName }) => {
+    const sec = (page.sections || []).find((s) => s.sectionId === id);
+    if (sec && Array.isArray(sec.fields)) {
+      const hasPerson = sec.fields.some((f) => f.key === 'contactPerson' || f.key === 'name');
+      if (!hasPerson) {
+        const phoneIdx = sec.fields.findIndex((f) => f.key === 'phone');
+        const newField = {
+          key: 'contactPerson',
+          label: 'Name',
+          type: 'text',
+          value: defaultName,
+          placeholder: 'Enter name...',
+        };
+        if (phoneIdx !== -1) {
+          sec.fields.splice(phoneIdx, 0, newField);
+        } else {
+          sec.fields.push(newField);
+        }
+        modified = true;
+      }
+    }
+  });
+  return modified;
+};
+
+// Convert sections array into a sectionId-keyed map for public frontends
 export const buildFieldsMap = (sections = []) => {
   const map = {};
   sections.forEach((sec) => {
@@ -57,7 +90,7 @@ export const buildFieldsMap = (sections = []) => {
             !item.title?.toLowerCase().includes('marathon')
         )
         .map((item) => {
-          const copy = typeof item?.toObject === 'function' ? item.toObject() : { ...(item || {}) };
+          const copy = typeof item?.toObject === 'function' ? item.toObject() : { ...item };
           const titleLower = (copy.title || '').toLowerCase();
           const cleanTitle = titleLower.replace(/\s+/g, '');
 
@@ -106,7 +139,7 @@ export const buildFieldsMap = (sections = []) => {
       filteredItems.forEach((item) => {
         ['title', 'subtitle', 'period', 'description'].forEach((k) => {
           if (typeof item[k] === 'string') {
-            item[k] = item[k].replace(/\bMagha Masa\b/g, 'Magha Masam').replace(/\b([A-Za-z]+) Masa\b/g, '$1 Masam');
+            item[k] = normalizeMasamText(item[k]);
           }
         });
       });
@@ -124,7 +157,7 @@ export const buildFieldsMap = (sections = []) => {
           let val = f.value;
           // Normalize Masa -> Masam in text fields
           if (typeof val === 'string') {
-            val = val.replace(/\bMagha Masa\b/g, 'Magha Masam').replace(/\b([A-Za-z]+) Masa\b/g, '$1 Masam');
+            val = normalizeMasamText(val);
           }
           // Cleanse hero portrait so obsolete cutouts or huge base64 strings don't override the canonical image
           if (sec.sectionId === 'hero' && f.key === 'portraitImage') {
@@ -161,20 +194,28 @@ export const buildFieldsMap = (sections = []) => {
 // @access  Private/Admin
 export const getWebsites = async (req, res) => {
   try {
+    const isProd = process.env.NODE_ENV === 'production';
+    const chinmayaUrl =
+      process.env.CLIENT_URL ||
+      (isProd ? 'https://chinmayamissionadoni.org' : 'http://localhost:5176');
+    const marathonUrl =
+      process.env.MARATHON_URL ||
+      (isProd ? 'https://marathon.chinmayamissionadoni.org' : 'http://localhost:5175');
+
     const websites = [
       {
         id: 'chinmaya',
         name: 'Chinmaya Mission Website',
         domain: 'chinmayamissionadoni.org',
-        url: 'http://localhost:5176',
+        url: chinmayaUrl,
         description: 'Main spiritual, cultural, and community website for Chinmaya Mission & CHYK, Adoni.',
       },
       {
         id: 'marathon',
         name: 'Marathon Website',
         domain: 'marathon.chinmayamissionadoni.org',
-        url: 'http://localhost:5175',
-        description: 'Official portal for Anti-Drug Movement Marathon Run 2026, passes & registrations.',
+        url: marathonUrl,
+        description: 'Official portal for Anti-Drug Movement Marathon Run 2027, passes & registrations.',
       },
     ];
 
@@ -240,36 +281,7 @@ export const getPageById = async (req, res) => {
         await ensureSeedPagesForWebsite(page.website);
         page = await WebContent.findById(req.params.id);
       }
-      // Ensure all 3 cards have contactPerson field
-      const cardConfigs = [
-        { id: 'contact_info', defaultName: 'Chinmaya Mission Incharge' },
-        { id: 'contact_card_2', defaultName: 'Temple Incharge' },
-        { id: 'contact_card_3', defaultName: 'Temple Incharge' },
-      ];
-      let needsSave = false;
-      cardConfigs.forEach(({ id, defaultName }) => {
-        const sec = (page.sections || []).find((s) => s.sectionId === id);
-        if (sec && Array.isArray(sec.fields)) {
-          const hasPerson = sec.fields.some((f) => f.key === 'contactPerson' || f.key === 'name');
-          if (!hasPerson) {
-            const phoneIdx = sec.fields.findIndex((f) => f.key === 'phone');
-            const newField = {
-              key: 'contactPerson',
-              label: 'Name',
-              type: 'text',
-              value: defaultName,
-              placeholder: 'Enter name...',
-            };
-            if (phoneIdx !== -1) {
-              sec.fields.splice(phoneIdx, 0, newField);
-            } else {
-              sec.fields.push(newField);
-            }
-            needsSave = true;
-          }
-        }
-      });
-      if (needsSave && typeof page.save === 'function') {
+      if (ensureLetsConnectContactPersons(page) && typeof page.save === 'function') {
         await page.save();
       }
     } else if (page.pageSlug === 'home') {
@@ -455,36 +467,7 @@ export const getPublicWebContent = async (req, res) => {
         await ensureSeedPagesForWebsite(website);
         page = await WebContent.findOne({ website, pageSlug }).lean();
       }
-      // Ensure all 3 cards have contactPerson field in returned page
-      const cardConfigs = [
-        { id: 'contact_info', defaultName: 'Chinmaya Mission Incharge' },
-        { id: 'contact_card_2', defaultName: 'Temple Incharge' },
-        { id: 'contact_card_3', defaultName: 'Temple Incharge' },
-      ];
-      let docNeedsSave = false;
-      cardConfigs.forEach(({ id, defaultName }) => {
-        const sec = (page.sections || []).find((s) => s.sectionId === id);
-        if (sec && Array.isArray(sec.fields)) {
-          const hasPerson = sec.fields.some((f) => f.key === 'contactPerson' || f.key === 'name');
-          if (!hasPerson) {
-            const phoneIdx = sec.fields.findIndex((f) => f.key === 'phone');
-            const newField = {
-              key: 'contactPerson',
-              label: 'Name',
-              type: 'text',
-              value: defaultName,
-              placeholder: 'Enter name...',
-            };
-            if (phoneIdx !== -1) {
-              sec.fields.splice(phoneIdx, 0, newField);
-            } else {
-              sec.fields.push(newField);
-            }
-            docNeedsSave = true;
-          }
-        }
-      });
-      if (docNeedsSave) {
+      if (ensureLetsConnectContactPersons(page)) {
         WebContent.updateOne({ website, pageSlug }, { $set: { sections: page.sections } }).catch(() => {});
       }
     } else if (pageSlug === 'home') {

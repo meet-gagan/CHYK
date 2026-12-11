@@ -1,32 +1,40 @@
 import React, { useState, useEffect } from 'react';
 import { Calendar, Clock, MapPin } from 'lucide-react';
 
-export const CountdownTimer = ({ targetDate = '2027-01-24T06:00:00.000+05:30' }) => {
-  const calculateTimeLeft = () => {
-    const eventTime = Date.parse(targetDate) || Date.parse('2027-01-24T06:00:00.000+05:30');
-    const difference = eventTime - new Date().getTime();
+const DEFAULT_TARGET_DATE = '2027-01-31T06:00:00.000+05:30';
 
-    if (difference <= 0) {
-      return { days: 0, hours: 0, minutes: 0, seconds: 0, isEventPassed: true };
-    }
+function getTimeLeft(targetDate) {
+  const eventTime = Date.parse(targetDate) || Date.parse(DEFAULT_TARGET_DATE);
+  const difference = eventTime - Date.now();
 
-    return {
-      days: Math.floor(difference / (1000 * 60 * 60 * 24)),
-      hours: Math.floor((difference / (1000 * 60 * 60)) % 24),
-      minutes: Math.floor((difference / 1000 / 60) % 60),
-      seconds: Math.floor((difference / 1000) % 60),
-      isEventPassed: false,
-    };
+  if (difference <= 0) {
+    return { days: 0, hours: 0, minutes: 0, seconds: 0, isEventPassed: true };
+  }
+
+  return {
+    days: Math.floor(difference / (1000 * 60 * 60 * 24)),
+    hours: Math.floor((difference / (1000 * 60 * 60)) % 24),
+    minutes: Math.floor((difference / 1000 / 60) % 60),
+    seconds: Math.floor((difference / 1000) % 60),
+    isEventPassed: false,
   };
+}
 
-  const [timeLeft, setTimeLeft] = useState(calculateTimeLeft());
+export const CountdownTimer = ({ targetDate = DEFAULT_TARGET_DATE }) => {
+  const [timeLeft, setTimeLeft] = useState(() => getTimeLeft(targetDate));
 
   useEffect(() => {
+    const immediate = setTimeout(() => {
+      setTimeLeft(getTimeLeft(targetDate));
+    }, 0);
     const timer = setInterval(() => {
-      setTimeLeft(calculateTimeLeft());
+      setTimeLeft(getTimeLeft(targetDate));
     }, 1000);
 
-    return () => clearInterval(timer);
+    return () => {
+      clearTimeout(immediate);
+      clearInterval(timer);
+    };
   }, [targetDate]);
 
   const formatUnit = (num) => String(num).padStart(2, '0');
@@ -46,7 +54,7 @@ export const CountdownTimer = ({ targetDate = '2027-01-24T06:00:00.000+05:30' })
               <span>EVENT COUNTDOWN</span>
             </div>
             <h3 className="text-2xl sm:text-4xl lg:text-5xl font-black font-heading text-[var(--text-primary)] tracking-tight">
-              24 JANUARY <span className="text-[var(--orange)]">2027</span>
+              31 JANUARY <span className="text-[var(--orange)]">2027</span>
             </h3>
             <p className="text-xs sm:text-base font-bold text-[var(--text-muted)] flex flex-wrap items-center justify-center lg:justify-start gap-2 pt-0.5">
               <span className="inline-flex items-center gap-1.5">
@@ -67,7 +75,7 @@ export const CountdownTimer = ({ targetDate = '2027-01-24T06:00:00.000+05:30' })
               { label: 'HOURS', value: formatUnit(timeLeft.hours), color: 'text-[var(--yellow)]' },
               { label: 'MINUTES', value: formatUnit(timeLeft.minutes), color: 'text-[var(--cyan)]' },
               { label: 'SECONDS', value: formatUnit(timeLeft.seconds), color: 'text-[var(--green)]' },
-            ].map((unit, idx) => (
+            ].map((unit) => (
               <div
                 key={unit.label}
                 className="flex flex-col items-center justify-center p-3.5 sm:p-5 md:p-6 rounded-2xl sm:rounded-3xl bg-white border border-[rgba(11,35,64,0.08)] shadow-md min-w-[70px] sm:min-w-[100px] md:min-w-[115px] transition-transform hover:scale-105 duration-300"

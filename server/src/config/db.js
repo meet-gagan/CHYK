@@ -35,7 +35,7 @@ export const connectDB = async () => {
         await usersCol.dropIndex(emailIdx.name);
         console.log(`[MongoDB] Cleaned up legacy '${emailIdx.name}' index on users collection.`);
       }
-    } catch (idxErr) {
+    } catch {
       // Ignore if collection doesn't exist yet or index is already absent
     }
 
@@ -52,8 +52,8 @@ export const connectDB = async () => {
         });
         console.log('[MongoDB] Initialized marathonsitesettings collection (isLive: true).');
       }
-    } catch (mErr) {
-      // Ignore if collection error
+    } catch {
+      // Ignore if collection does not exist yet
     }
 
     // Ensure sitesettings (Chinmaya Mission website) document exists and is live in DB
@@ -72,8 +72,8 @@ export const connectDB = async () => {
         await siteCol.updateOne({ key: 'global' }, { $set: { isLive: true } });
         console.log('[MongoDB] Updated sitesettings collection to (isLive: true).');
       }
-    } catch (sErr) {
-      // Ignore if collection error
+    } catch {
+      // Ignore if collection does not exist yet
     }
 
     // Ensure indexes exist inside the dedicated marathon_signups database

@@ -1,6 +1,8 @@
 import SevaBooking from '../models/SevaBooking.js';
 import User from '../models/User.js';
 
+const escapeRegex = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
 // Sanitize 10-digit Indian phone
 const sanitizePhone = (rawPhone) => {
   if (!rawPhone) return '';
@@ -106,7 +108,6 @@ export const submitSevaBooking = async (req, res) => {
       });
     }
 
-    // Determine final booking identifier
     const prefix = bookingType === 'DEVOTEE_CONTRIBUTION' ? 'CMS' : (templeName?.includes('Sanjeevaraya') ? 'CST' : 'SMT');
     const finalBookingId = (bookingId || refId || generateFallbackRefId(prefix)).toUpperCase().trim();
 
@@ -116,7 +117,7 @@ export const submitSevaBooking = async (req, res) => {
       try {
         const matchedUser = await User.findOne({ phone: cleanPhone });
         if (matchedUser) linkedUserId = matchedUser._id;
-      } catch (_) {}
+      } catch {}
     }
 
     const booking = new SevaBooking({
@@ -208,46 +209,51 @@ export const getSevaBookingsAdmin = async (req, res) => {
   try {
     const { search = '', status = 'ALL', bookingType = 'ALL', temple = 'ALL', page = 1, limit = 50 } = req.query;
 
-    const query = {};
+    const andClauses = [];
 
     if (status && status !== 'ALL') {
-      query.status = status;
+      andClauses.push({ status });
     }
 
     if (bookingType && bookingType !== 'ALL') {
-      query.bookingType = bookingType;
+      andClauses.push({ bookingType });
     }
 
     if (temple && temple !== 'ALL') {
       if (temple === 'SANJEEVARAYA' || /Sanjeevaraya/i.test(temple)) {
-        query.templeName = { $regex: /Sanjeevaraya/i };
+        andClauses.push({ templeName: { $regex: /Sanjeevaraya/i } });
       } else if (temple === 'SHANTAMALLESHWARA' || /Shantamalleshwara|Shantha|Malleshwara/i.test(temple)) {
-        query.templeName = { $regex: /Shantamalleshwara|Shantha|Malleshwara/i };
+        andClauses.push({ templeName: { $regex: /Shantamalleshwara|Shantha|Malleshwara/i } });
       } else if (temple === 'SUPPORT_OUR_MISSION' || temple === 'DEVOTEE_CONTRIBUTION' || /Support/i.test(temple)) {
-        query.$or = [
-          { bookingType: 'DEVOTEE_CONTRIBUTION' },
-          { templeName: { $regex: /Chinmaya Mission|Support/i } },
-        ];
+        andClauses.push({
+          $or: [
+            { bookingType: 'DEVOTEE_CONTRIBUTION' },
+            { templeName: { $regex: /Chinmaya Mission|Support/i } },
+          ],
+        });
       } else {
-        query.templeName = temple;
+        andClauses.push({ templeName: temple });
       }
     }
 
     if (search && search.trim()) {
-      const s = search.trim();
-      const regex = new RegExp(s, 'i');
-      query.$or = [
-        { bookingId: regex },
-        { devoteeName: regex },
-        { phone: regex },
-        { utrId: regex },
-        { sevaName: regex },
-        { templeName: regex },
-      ];
+      const regex = new RegExp(escapeRegex(search.trim()), 'i');
+      andClauses.push({
+        $or: [
+          { bookingId: regex },
+          { devoteeName: regex },
+          { phone: regex },
+          { utrId: regex },
+          { sevaName: regex },
+          { templeName: regex },
+        ],
+      });
     }
 
-    const pageNum = parseInt(page, 10) || 1;
-    const limitNum = parseInt(limit, 10) || 50;
+    const query = andClauses.length > 0 ? { $and: andClauses } : {};
+
+    const pageNum = Math.max(1, parseInt(page, 10) || 1);
+    const limitNum = Math.max(1, parseInt(limit, 10) || 50);
     const skip = (pageNum - 1) * limitNum;
 
     const [bookings, total, totalAmountAgg] = await Promise.all([

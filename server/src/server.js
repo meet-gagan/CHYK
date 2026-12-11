@@ -15,12 +15,10 @@ const startServer = async () => {
   await seedInitialData();
 
   server = app.listen(PORT, () => {
-    console.log(`\n======================================================`);
-    console.log(`🏃 ANTI-DRUG MOVEMENT MINI-MARATHON RUN 2027 BACKEND SERVER`);
-    console.log(`📍 Location: Adoni, Andhra Pradesh, India`);
-    console.log(`🏛️ Organizers: Chinmaya Mission & Chinmaya Yuva Kendra`);
-    console.log(`🚀 Server running on: http://localhost:${PORT}`);
-    console.log(`======================================================\n`);
+    console.log('[Server] Anti-Drug Movement Mini-Marathon Run 2027 backend started');
+    console.log('[Server] Location: Adoni, Andhra Pradesh, India');
+    console.log('[Server] Organizers: Chinmaya Mission & Chinmaya Yuva Kendra');
+    console.log(`[Server] Listening on port ${PORT}`);
   });
 };
 

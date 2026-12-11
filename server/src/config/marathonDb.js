@@ -4,7 +4,7 @@ export const MARATHON_DB_NAME =
   (process.env.MARATHON_DB_NAME || 'marathon_signups').trim() || 'marathon_signups';
 
 /**
- * Returns the dedicated Mongoose database handle for the Mini-Marathon 2026
+ * Returns the dedicated Mongoose database handle for the Mini-Marathon
  * database (`marathon_signups`) reusing the primary authenticated MongoDB
  * connection pool without opening duplicate connections.
  */
@@ -29,6 +29,6 @@ export const ensureMarathonIndexes = async () => {
       await regModel.syncIndexes();
     }
   } catch (err) {
-    console.warn(`⚠️ [MarathonDB] Index sync notice (${MARATHON_DB_NAME}):`, err.message);
+    console.warn(`[MarathonDB] Index sync notice (${MARATHON_DB_NAME}):`, err.message);
   }
 };

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { webContentService } from '../../services/api';
 import { ScrollingAnnouncementEditor } from '../../components/admin/ScrollingAnnouncementEditor';
 import {
@@ -23,34 +23,38 @@ import {
 } from 'lucide-react';
 
 export const UpdateContentManager = () => {
-  // Website selection state
+  const isLocalhost = typeof window !== 'undefined' && (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1');
+  const mainSiteUrl = isLocalhost
+    ? 'http://localhost:5176'
+    : (import.meta.env.VITE_MAIN_SITE_URL || 'https://chinmayamissionadoni.org');
+  const marathonSiteUrl = isLocalhost
+    ? 'http://localhost:5175'
+    : (import.meta.env.VITE_MARATHON_URL || 'https://marathon.chinmayamissionadoni.org');
   const [selectedWebsite, setSelectedWebsite] = useState('');
-  const [websites, setWebsites] = useState([
+  const websites = [
     {
       id: 'chinmaya',
       name: 'Chinmaya Mission Website',
-      port: 5176,
-      url: 'http://localhost:5176',
+      badge: isLocalhost ? 'PORT 5176' : 'chinmayamissionadoni.org',
+      url: mainSiteUrl,
       description: 'Main spiritual, cultural, and community website for Chinmaya Mission & CHYK.',
       color: 'from-blue-600 to-indigo-700',
     },
     {
       id: 'marathon',
       name: 'Marathon Website',
-      port: 5175,
-      url: 'http://localhost:5175',
-      description: 'Official registration portal for Anti-Drug Movement Marathon Run 2026, passes & reflections.',
+      badge: isLocalhost ? 'PORT 5175' : 'marathon.chinmayamissionadoni.org',
+      url: marathonSiteUrl,
+      description: 'Official registration portal for Anti-Drug Movement Marathon Run 2027, passes & reflections.',
       color: 'from-orange-500 to-amber-600',
     },
-  ]);
+  ];
 
-  // Pages state
   const [pages, setPages] = useState([]);
   const [loadingPages, setLoadingPages] = useState(false);
   const [selectedPageId, setSelectedPageId] = useState(null);
   const [pageSearch, setPageSearch] = useState('');
 
-  // Active page editing state
   const [activePage, setActivePage] = useState(null);
   const [initialPageData, setInitialPageData] = useState(null);
   const [loadingPageDetail, setLoadingPageDetail] = useState(false);
@@ -58,7 +62,6 @@ export const UpdateContentManager = () => {
   const [statusMessage, setStatusMessage] = useState({ type: null, text: '' });
   const [uploadingFieldKey, setUploadingFieldKey] = useState(null);
 
-  // New Page Modal State
   const [isAddPageModalOpen, setIsAddPageModalOpen] = useState(false);
   const [newPageForm, setNewPageForm] = useState({
     pageTitle: '',
@@ -66,214 +69,253 @@ export const UpdateContentManager = () => {
     route: '',
   });
 
-  // Track expanded sections in editor
   const [expandedSections, setExpandedSections] = useState({});
 
-  useEffect(() => {
-    if (!selectedWebsite) {
-      setPages([]);
-      setSelectedPageId(null);
-      setActivePage(null);
-      return;
-    }
+  const showMessage = useCallback((type, text) => {
+    setStatusMessage({ type, text });
+    setTimeout(() => {
+      setStatusMessage({ type: null, text: '' });
+    }, 6000);
+  }, []);
 
-    fetchWebsitePages(selectedWebsite);
-  }, [selectedWebsite]);
+  const fetchWebsitePages = useCallback((websiteId, preserveSelectedId = null, updateSelection = true, isActive = () => true) => {
+    return webContentService
+      .getPages(websiteId)
+      .then((res) => {
+        if (!isActive()) return;
+        if (res.data?.success) {
+          const fetchedPages = res.data.data || [];
+          setPages(fetchedPages);
 
-  const fetchWebsitePages = async (websiteId, preserveSelectedId = null) => {
-    setLoadingPages(true);
-    try {
-      const res = await webContentService.getPages(websiteId);
-      if (res.data?.success) {
-        const fetchedPages = res.data.data || [];
-        setPages(fetchedPages);
-
-        if (fetchedPages.length > 0) {
-          const targetId = preserveSelectedId || (fetchedPages.some((p) => p._id === selectedPageId) ? selectedPageId : fetchedPages[0]._id);
-          setSelectedPageId(targetId);
-        } else {
-          setSelectedPageId(null);
-          setActivePage(null);
+          if (updateSelection) {
+            if (fetchedPages.length > 0) {
+              const targetId = preserveSelectedId || fetchedPages[0]._id;
+              setLoadingPageDetail(true);
+              setSelectedPageId(targetId);
+            } else {
+              setSelectedPageId(null);
+              setActivePage(null);
+              setInitialPageData(null);
+              setLoadingPageDetail(false);
+            }
+          }
         }
-      }
-    } catch (err) {
-      console.error('Failed to load website pages:', err);
-      showMessage('error', 'Could not load pages for the selected website. Please check your connection.');
-    } finally {
-      setLoadingPages(false);
-    }
-  };
+      })
+      .catch((err) => {
+        console.error('Failed to load website pages:', err);
+        if (isActive()) {
+          showMessage('error', 'Could not load pages for the selected website. Please check your connection.');
+        }
+      })
+      .finally(() => {
+        if (isActive()) setLoadingPages(false);
+      });
+  }, [showMessage]);
 
   useEffect(() => {
-    if (!selectedPageId) {
-      setActivePage(null);
-      setInitialPageData(null);
-      return;
-    }
+    if (!selectedWebsite) return;
+    let active = true;
+    fetchWebsitePages(selectedWebsite, null, true, () => active);
+    return () => {
+      active = false;
+    };
+  }, [selectedWebsite, fetchWebsitePages]);
 
-    fetchPageDetail(selectedPageId);
-  }, [selectedPageId]);
+  const fetchPageDetail = useCallback((pageId, isActive = () => true) => {
+    return webContentService
+      .getPageById(pageId)
+      .then((res) => {
+        if (!isActive()) return;
+        if (res.data?.success && res.data.data) {
+          const page = res.data.data;
 
-  const fetchPageDetail = async (pageId) => {
-    setLoadingPageDetail(true);
-    try {
-      const res = await webContentService.getPageById(pageId);
-      if (res.data?.success && res.data.data) {
-        const page = res.data.data;
+          // Ensure Chinmaya Home Page has the scrolling_announcement section
+          if (page.website === 'chinmaya' && (page.pageSlug === 'home' || page.route === '/')) {
+            const hasAnnouncement = (page.sections || []).some(
+              (s) => s.sectionId === 'scrolling_announcement'
+            );
+            if (!hasAnnouncement) {
+              page.sections = [
+                {
+                  sectionId: 'scrolling_announcement',
+                  name: 'Scrolling Announcement Management',
+                  description:
+                    'Manage the English and Telugu announcements displayed as a continuously scrolling notification on the Chinmaya Mission homepage.',
+                  order: 1,
+                  isEnabled: false,
+                  fields: [
+                    {
+                      key: 'english_content',
+                      label: 'English Announcement',
+                      type: 'textarea',
+                      value:
+                        '🕉️ Celebrate Magamasam with Devotion | 7 Feb – 8 Mar 2027 | Registrations Open!',
+                      placeholder: 'Enter English announcement text...',
+                    },
+                    {
+                      key: 'telugu_content',
+                      label: 'Telugu Announcement',
+                      type: 'textarea',
+                      value:
+                        '🕉️ భక్తిశ్రద్ధలతో మాఘమాస వేడుకల్లో పాల్గొనండి | ఫిబ్రవరి 7 – మార్చి 8, 2027 | రిజిస్ట్రేషన్లు ప్రారంభం!',
+                      placeholder: 'తెలుగు ప్రకటన నమోదు చేయండి...',
+                    },
+                    {
+                      key: 'link_url',
+                      label: 'Redirect Link URL',
+                      type: 'text',
+                      value: '/ssmt#maha-shivaratri',
+                      placeholder: 'Enter redirect URL (e.g. /ssmt#maha-shivaratri)',
+                    },
+                  ],
+                  items: [],
+                },
+                ...(page.sections || []),
+              ];
+            }
+          }
 
-        // Ensure Chinmaya Home Page has the scrolling_announcement section
-        if (page.website === 'chinmaya' && (page.pageSlug === 'home' || page.route === '/')) {
-          const hasAnnouncement = (page.sections || []).some(
-            (s) => s.sectionId === 'scrolling_announcement'
-          );
-          if (!hasAnnouncement) {
-            page.sections = [
-              {
-                sectionId: 'scrolling_announcement',
-                name: 'Scrolling Announcement Management',
-                description:
-                  'Manage the English and Telugu announcements displayed as a continuously scrolling notification on the Chinmaya Mission homepage.',
-                order: 1,
-                isEnabled: false,
+          // Ensure Chinmaya Let's Connect Page has Card 2 and Card 3 sections
+          if (page.website === 'chinmaya' && page.pageSlug === 'lets-connect') {
+            const existingSectionIds = new Set((page.sections || []).map((s) => s.sectionId));
+            const newSections = [];
+            if (!existingSectionIds.has('contact_card_2')) {
+              newSections.push({
+                sectionId: 'contact_card_2',
+                name: 'Organization Details (Card 2)',
+                description: "Second contact card displayed on the Let's Connect page.",
+                order: 2,
+                isEnabled: true,
                 fields: [
-                  {
-                    key: 'english_content',
-                    label: 'English Announcement',
-                    type: 'textarea',
-                    value:
-                      '🕉️ Celebrate Magamasam with Devotion | 7 Feb – 8 Mar 2027 | Registrations Open!',
-                    placeholder: 'Enter English announcement text...',
-                  },
-                  {
-                    key: 'telugu_content',
-                    label: 'Telugu Announcement',
-                    type: 'textarea',
-                    value:
-                      '🕉️ భక్తిశ్రద్ధలతో మాఘమాస వేడుకల్లో పాల్గొనండి | ఫిబ్రవరి 7 – మార్చి 8, 2027 | రిజిస్ట్రేషన్లు ప్రారంభం!',
-                    placeholder: 'తెలుగు ప్రకటన నమోదు చేయండి...',
-                  },
-                  {
-                    key: 'link_url',
-                    label: 'Redirect Link URL',
-                    type: 'text',
-                    value: '/ssmt#maha-shivaratri',
-                    placeholder: 'Enter redirect URL (e.g. /ssmt#maha-shivaratri)',
-                  },
+                  { key: 'cardTitle', label: 'Card Title', type: 'text', value: 'ORGANIZATION DETAILS', placeholder: 'Enter card title...' },
+                  { key: 'address', label: 'Address', type: 'textarea', value: 'Chinmaya Cultural Complex,\nNear Arts College Road,\nAdoni - 518301.', placeholder: 'Enter address...' },
+                  { key: 'contactPerson', label: 'Name', type: 'text', value: 'Temple Incharge', placeholder: 'Enter name...' },
+                  { key: 'phone', label: 'Phone Number', type: 'text', value: '+91 7337351555', placeholder: 'Enter phone number...' },
+                  { key: 'email', label: 'Email Address', type: 'text', value: 'contact@chinmayamissionadoni.org', placeholder: 'Enter email address...' },
                 ],
                 items: [],
-              },
-              ...(page.sections || []),
-            ];
-          }
-        }
-
-        // Ensure Chinmaya Let's Connect Page has Card 2 and Card 3 sections
-        if (page.website === 'chinmaya' && page.pageSlug === 'lets-connect') {
-          const existingSectionIds = new Set((page.sections || []).map((s) => s.sectionId));
-          const newSections = [];
-          if (!existingSectionIds.has('contact_card_2')) {
-            newSections.push({
-              sectionId: 'contact_card_2',
-              name: 'Organization Details (Card 2)',
-              description: "Second contact card displayed on the Let's Connect page.",
-              order: 2,
-              isEnabled: true,
-              fields: [
-                { key: 'cardTitle', label: 'Card Title', type: 'text', value: 'ORGANIZATION DETAILS', placeholder: 'Enter card title...' },
-                { key: 'address', label: 'Address', type: 'textarea', value: 'Chinmaya Cultural Complex,\nNear Arts College Road,\nAdoni - 518301.', placeholder: 'Enter address...' },
-                { key: 'contactPerson', label: 'Name', type: 'text', value: 'Temple Incharge', placeholder: 'Enter name...' },
-                { key: 'phone', label: 'Phone Number', type: 'text', value: '+91 7337351555', placeholder: 'Enter phone number...' },
-                { key: 'email', label: 'Email Address', type: 'text', value: 'contact@chinmayamissionadoni.org', placeholder: 'Enter email address...' },
-              ],
-              items: [],
-            });
-          }
-          if (!existingSectionIds.has('contact_card_3')) {
-            newSections.push({
-              sectionId: 'contact_card_3',
-              name: 'Organization Details (Card 3)',
-              description: "Third contact card displayed on the Let's Connect page.",
-              order: 3,
-              isEnabled: true,
-              fields: [
-                { key: 'cardTitle', label: 'Card Title', type: 'text', value: 'ORGANIZATION DETAILS', placeholder: 'Enter card title...' },
-                { key: 'address', label: 'Address', type: 'textarea', value: 'Chinmaya Cultural Complex,\nNear Arts College Road,\nAdoni - 518301.', placeholder: 'Enter address...' },
-                { key: 'contactPerson', label: 'Name', type: 'text', value: 'Temple Incharge', placeholder: 'Enter name...' },
-                { key: 'phone', label: 'Phone Number', type: 'text', value: '+91 7337351555', placeholder: 'Enter phone number...' },
-                { key: 'email', label: 'Email Address', type: 'text', value: 'contact@chinmayamissionadoni.org', placeholder: 'Enter email address...' },
-              ],
-              items: [],
-            });
-          }
-          if (newSections.length > 0) {
-            page.sections = [...(page.sections || []), ...newSections];
-          }
-
-          // Ensure Card 1 has editable cardTitle
-          const contactInfoSec = (page.sections || []).find((s) => s.sectionId === 'contact_info');
-          if (contactInfoSec) {
-            contactInfoSec.name = 'Organization Details (Card 1) & Location';
-            const hasCardTitle = (contactInfoSec.fields || []).some((f) => f.key === 'cardTitle');
-            if (!hasCardTitle) {
-              contactInfoSec.fields.unshift({
-                key: 'cardTitle',
-                label: 'Card 1 Title',
-                type: 'text',
-                value: 'ORGANIZATION DETAILS',
-                placeholder: 'Enter card title...',
               });
             }
-          }
+            if (!existingSectionIds.has('contact_card_3')) {
+              newSections.push({
+                sectionId: 'contact_card_3',
+                name: 'Organization Details (Card 3)',
+                description: "Third contact card displayed on the Let's Connect page.",
+                order: 3,
+                isEnabled: true,
+                fields: [
+                  { key: 'cardTitle', label: 'Card Title', type: 'text', value: 'ORGANIZATION DETAILS', placeholder: 'Enter card title...' },
+                  { key: 'address', label: 'Address', type: 'textarea', value: 'Chinmaya Cultural Complex,\nNear Arts College Road,\nAdoni - 518301.', placeholder: 'Enter address...' },
+                  { key: 'contactPerson', label: 'Name', type: 'text', value: 'Temple Incharge', placeholder: 'Enter name...' },
+                  { key: 'phone', label: 'Phone Number', type: 'text', value: '+91 7337351555', placeholder: 'Enter phone number...' },
+                  { key: 'email', label: 'Email Address', type: 'text', value: 'contact@chinmayamissionadoni.org', placeholder: 'Enter email address...' },
+                ],
+                items: [],
+              });
+            }
+            if (newSections.length > 0) {
+              page.sections = [...(page.sections || []), ...newSections];
+            }
 
-          // Ensure all 3 cards (contact_info, contact_card_2, contact_card_3) have the 'Name' field directly above Phone Number
-          const cardConfigs = [
-            { id: 'contact_info', defaultName: 'Chinmaya Mission Incharge' },
-            { id: 'contact_card_2', defaultName: 'Temple Incharge' },
-            { id: 'contact_card_3', defaultName: 'Temple Incharge' },
-          ];
-
-          cardConfigs.forEach(({ id, defaultName }) => {
-            const sec = (page.sections || []).find((s) => s.sectionId === id);
-            if (sec && Array.isArray(sec.fields)) {
-              const hasPerson = sec.fields.some((f) => f.key === 'contactPerson' || f.key === 'name');
-              if (!hasPerson) {
-                const phoneIdx = sec.fields.findIndex((f) => f.key === 'phone');
-                const newField = {
-                  key: 'contactPerson',
-                  label: 'Name',
+            const contactInfoSec = (page.sections || []).find((s) => s.sectionId === 'contact_info');
+            if (contactInfoSec) {
+              contactInfoSec.name = 'Organization Details (Card 1) & Location';
+              if (!Array.isArray(contactInfoSec.fields)) {
+                contactInfoSec.fields = [];
+              }
+              const hasCardTitle = contactInfoSec.fields.some((f) => f.key === 'cardTitle');
+              if (!hasCardTitle) {
+                contactInfoSec.fields.unshift({
+                  key: 'cardTitle',
+                  label: 'Card 1 Title',
                   type: 'text',
-                  value: defaultName,
-                  placeholder: 'Enter name...',
-                };
-                if (phoneIdx !== -1) {
-                  sec.fields.splice(phoneIdx, 0, newField);
-                } else {
-                  sec.fields.push(newField);
-                }
+                  value: 'ORGANIZATION DETAILS',
+                  placeholder: 'Enter card title...',
+                });
               }
             }
+
+            // Ensure all 3 cards have the 'Name' field directly above Phone Number
+            const cardConfigs = [
+              { id: 'contact_info', defaultName: 'Chinmaya Mission Incharge' },
+              { id: 'contact_card_2', defaultName: 'Temple Incharge' },
+              { id: 'contact_card_3', defaultName: 'Temple Incharge' },
+            ];
+
+            cardConfigs.forEach(({ id, defaultName }) => {
+              const sec = (page.sections || []).find((s) => s.sectionId === id);
+              if (sec && Array.isArray(sec.fields)) {
+                const hasPerson = sec.fields.some((f) => f.key === 'contactPerson' || f.key === 'name');
+                if (!hasPerson) {
+                  const phoneIdx = sec.fields.findIndex((f) => f.key === 'phone');
+                  const newField = {
+                    key: 'contactPerson',
+                    label: 'Name',
+                    type: 'text',
+                    value: defaultName,
+                    placeholder: 'Enter name...',
+                  };
+                  if (phoneIdx !== -1) {
+                    sec.fields.splice(phoneIdx, 0, newField);
+                  } else {
+                    sec.fields.push(newField);
+                  }
+                }
+              }
+            });
+          }
+
+          setActivePage(page);
+          setInitialPageData(JSON.stringify(page));
+
+          const exp = {};
+          (page.sections || []).forEach((s) => {
+            exp[s.sectionId] = true;
           });
+          setExpandedSections(exp);
         }
+      })
+      .catch((err) => {
+        console.error('Failed to load page detail:', err);
+        if (isActive()) {
+          showMessage('error', 'Failed to retrieve page details.');
+        }
+      })
+      .finally(() => {
+        if (isActive()) setLoadingPageDetail(false);
+      });
+  }, [showMessage]);
 
-        setActivePage(page);
-        setInitialPageData(JSON.stringify(page));
+  useEffect(() => {
+    if (!selectedPageId) return;
+    let active = true;
+    fetchPageDetail(selectedPageId, () => active);
+    return () => {
+      active = false;
+    };
+  }, [selectedPageId, fetchPageDetail]);
 
-        // Auto-expand all sections
-        const exp = {};
-        (page.sections || []).forEach((s) => {
-          exp[s.sectionId] = true;
-        });
-        setExpandedSections(exp);
-      }
-    } catch (err) {
-      console.error('Failed to load page detail:', err);
-      showMessage('error', 'Failed to retrieve page details.');
-    } finally {
-      setLoadingPageDetail(false);
+  const handleSelectWebsite = (websiteId) => {
+    setSelectedWebsite(websiteId);
+    setPages([]);
+    setSelectedPageId(null);
+    setActivePage(null);
+    setInitialPageData(null);
+    setLoadingPages(Boolean(websiteId));
+    if (!websiteId) setLoadingPageDetail(false);
+  };
+
+  const handleSelectPage = (pageId) => {
+    if (pageId === selectedPageId) return;
+    setSelectedPageId(pageId);
+    if (pageId) {
+      setLoadingPageDetail(true);
+    } else {
+      setActivePage(null);
+      setInitialPageData(null);
     }
   };
 
-  // Toggle section isEnabled status (used by announcement toggle & sections)
   const handleToggleSectionEnabled = (sectionIndex) => {
     setActivePage((prev) => {
       if (!prev) return prev;
@@ -287,7 +329,6 @@ export const UpdateContentManager = () => {
     });
   };
 
-  // Reset announcement section to initial state
   const handleResetAnnouncementSection = (sectionIndex) => {
     if (!initialPageData) return;
     try {
@@ -311,20 +352,11 @@ export const UpdateContentManager = () => {
     }
   };
 
-  const showMessage = (type, text) => {
-    setStatusMessage({ type, text });
-    setTimeout(() => {
-      setStatusMessage({ type: null, text: '' });
-    }, 6000);
-  };
-
-  // Check unsaved changes
   const hasUnsavedChanges = useMemo(() => {
     if (!activePage || !initialPageData) return false;
     return JSON.stringify(activePage) !== initialPageData;
   }, [activePage, initialPageData]);
 
-  // Section toggle helper
   const toggleSectionExpand = (sectionId) => {
     setExpandedSections((prev) => ({
       ...prev,
@@ -332,7 +364,6 @@ export const UpdateContentManager = () => {
     }));
   };
 
-  // Field change handler
   const handleFieldChange = (sectionIndex, fieldKey, newValue) => {
     setActivePage((prev) => {
       const updated = { ...prev };
@@ -352,7 +383,6 @@ export const UpdateContentManager = () => {
     });
   };
 
-  // Repeated Item field change handler
   const handleItemFieldChange = (sectionIndex, itemIndex, itemKey, newValue) => {
     setActivePage((prev) => {
       const updated = { ...prev };
@@ -367,7 +397,6 @@ export const UpdateContentManager = () => {
     });
   };
 
-  // Add repeated item to a section
   const handleAddRepeatedItem = (sectionIndex) => {
     setActivePage((prev) => {
       const updated = { ...prev };
@@ -394,7 +423,6 @@ export const UpdateContentManager = () => {
     });
   };
 
-  // Reorder repeated item
   const handleReorderItem = (sectionIndex, itemIndex, direction) => {
     setActivePage((prev) => {
       const updated = { ...prev };
@@ -408,7 +436,6 @@ export const UpdateContentManager = () => {
       items[itemIndex] = items[targetIndex];
       items[targetIndex] = temp;
 
-      // Update order field
       items.forEach((it, idx) => {
         it.order = idx + 1;
       });
@@ -420,7 +447,6 @@ export const UpdateContentManager = () => {
     });
   };
 
-  // Delete repeated item
   const handleDeleteRepeatedItem = (sectionIndex, itemIndex) => {
     if (!window.confirm('Are you sure you want to delete this item?')) return;
     setActivePage((prev) => {
@@ -434,7 +460,6 @@ export const UpdateContentManager = () => {
     });
   };
 
-  // Image Upload Handler
   const handleImageUpload = async (e, sectionIndex, fieldKey = null, itemIndex = null) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -478,7 +503,6 @@ export const UpdateContentManager = () => {
     }
   };
 
-  // Save changes
   const handleSavePage = async () => {
     if (!activePage) return;
     setSaving(true);
@@ -502,10 +526,11 @@ export const UpdateContentManager = () => {
           localStorage.removeItem(`cached_cms_${saved.website}_${saved.pageSlug}`);
           localStorage.setItem('cms_last_updated', Date.now().toString());
           window.dispatchEvent(new Event('cms_updated'));
-        } catch (_) {}
+        } catch {
+          // Ignore storage quota or private-mode errors
+        }
         showMessage('success', `Content for '${saved.pageTitle}' updated and published successfully!`);
-        // Refresh page list metadata
-        fetchWebsitePages(selectedWebsite, saved._id);
+        fetchWebsitePages(selectedWebsite, saved._id, false);
       } else {
         showMessage('error', res.data?.message || 'Failed to save page content.');
       }
@@ -517,7 +542,6 @@ export const UpdateContentManager = () => {
     }
   };
 
-  // Discard changes
   const handleDiscardChanges = () => {
     if (!hasUnsavedChanges) return;
     if (window.confirm('Discard all unsaved changes on this page?')) {
@@ -528,7 +552,6 @@ export const UpdateContentManager = () => {
     }
   };
 
-  // Create New Dynamic Page
   const handleCreatePage = async (e) => {
     e.preventDefault();
     if (!newPageForm.pageTitle.trim()) {
@@ -572,7 +595,6 @@ export const UpdateContentManager = () => {
     }
   };
 
-  // Delete page
   const handleDeletePage = async () => {
     if (!activePage) return;
     if (activePage.isSystemPage) {
@@ -590,6 +612,7 @@ export const UpdateContentManager = () => {
         showMessage('success', `Page '${activePage.pageTitle}' was deleted.`);
         setSelectedPageId(null);
         setActivePage(null);
+        setInitialPageData(null);
         await fetchWebsitePages(selectedWebsite);
       }
     } catch (err) {
@@ -598,7 +621,6 @@ export const UpdateContentManager = () => {
     }
   };
 
-  // Filtered pages for sidebar
   const filteredPages = useMemo(() => {
     if (!pageSearch.trim()) return pages;
     const q = pageSearch.toLowerCase().trim();
@@ -644,20 +666,20 @@ export const UpdateContentManager = () => {
                       return;
                     }
                   }
-                  setSelectedWebsite(e.target.value);
-                }}
-                className="w-full py-3.5 px-4 pr-10 rounded-2xl bg-slate-900/90 border-2 border-cyan-500/40 text-white font-bold text-sm focus:outline-hidden focus:border-cyan-400 shadow-xl transition-all appearance-none cursor-pointer"
-              >
-                <option value="" disabled>
-                  Select a website
-                </option>
-                <option value="chinmaya">
-                  1. Chinmaya Mission Website (Port 5176)
-                </option>
-                <option value="marathon">
-                  2. Marathon Website (Port 5175)
-                </option>
-              </select>
+                    handleSelectWebsite(e.target.value);
+                  }}
+                  className="w-full py-3.5 px-4 pr-10 rounded-2xl bg-slate-900/90 border-2 border-cyan-500/40 text-white font-bold text-sm focus:outline-hidden focus:border-cyan-400 shadow-xl transition-all appearance-none cursor-pointer"
+                >
+                  <option value="" disabled>
+                    Select a website
+                  </option>
+                  <option value="chinmaya">
+                    {isLocalhost ? '1. Chinmaya Mission Website (Port 5176)' : '1. Chinmaya Mission Website (chinmayamissionadoni.org)'}
+                  </option>
+                  <option value="marathon">
+                    {isLocalhost ? '2. Marathon Website (Port 5175)' : '2. Marathon Website (marathon.chinmayamissionadoni.org)'}
+                  </option>
+                </select>
               <ChevronDown className="w-5 h-5 text-cyan-400 absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
             </div>
           </div>
@@ -711,13 +733,13 @@ export const UpdateContentManager = () => {
             {websites.map((w) => (
               <button
                 key={w.id}
-                onClick={() => setSelectedWebsite(w.id)}
+                onClick={() => handleSelectWebsite(w.id)}
                 className="group p-6 rounded-3xl bg-[var(--bg-primary)] border border-[var(--border-color)] hover:border-cyan-500 transition-all shadow-md hover:shadow-2xl hover:-translate-y-1 cursor-pointer flex flex-col justify-between space-y-4"
               >
                 <div className="space-y-3">
                   <div className="flex items-center justify-between">
                     <span className="px-3 py-1 rounded-full bg-cyan-500/15 text-cyan-400 text-xs font-black uppercase">
-                      PORT {w.port}
+                      {w.badge}
                     </span>
                     <ChevronRight className="w-5 h-5 text-[var(--text-muted)] group-hover:text-cyan-400 group-hover:translate-x-1 transition-all" />
                   </div>
@@ -762,7 +784,7 @@ export const UpdateContentManager = () => {
                 <ExternalLink className="w-3.5 h-3.5" />
               </a>
               <button
-                onClick={() => setSelectedWebsite('')}
+                onClick={() => handleSelectWebsite('')}
                 className="px-3.5 py-2 rounded-xl bg-[var(--bg-primary)] hover:bg-[var(--bg-tertiary)] text-[var(--text-muted)] border border-[var(--border-color)] text-xs font-bold transition-colors"
               >
                 Switch Website
@@ -827,7 +849,7 @@ export const UpdateContentManager = () => {
                                 return;
                               }
                             }
-                            setSelectedPageId(p._id);
+                            handleSelectPage(p._id);
                           }}
                           className={`w-full p-3 rounded-2xl text-left transition-all flex items-center justify-between gap-3 cursor-pointer ${
                             isSelected

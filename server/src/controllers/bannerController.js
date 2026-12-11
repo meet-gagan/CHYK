@@ -15,7 +15,7 @@ const loadDiskCache = () => {
     if (fs.existsSync(BANNER_CACHE_FILE)) {
       return JSON.parse(fs.readFileSync(BANNER_CACHE_FILE, 'utf8'));
     }
-  } catch (_) {}
+  } catch {}
   return null;
 };
 
@@ -24,7 +24,7 @@ const saveDiskCache = (data) => {
     const dir = path.dirname(BANNER_CACHE_FILE);
     if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
     fs.writeFileSync(BANNER_CACHE_FILE, JSON.stringify(data), 'utf8');
-  } catch (_) {}
+  } catch {}
 };
 
 let cachedActiveBanners = loadDiskCache();
@@ -36,7 +36,7 @@ export const invalidateBannersCache = () => {
   lastBannersCacheTime = 0;
   try {
     if (fs.existsSync(BANNER_CACHE_FILE)) fs.unlinkSync(BANNER_CACHE_FILE);
-  } catch (_) {}
+  } catch {}
 };
 
 export const getActiveBanners = async (req, res) => {
@@ -121,7 +121,6 @@ export const uploadBanner = async (req, res) => {
       return res.status(400).json({ success: false, message: 'Banner type must be HORIZONTAL or VERTICAL' });
     }
 
-    // Upload to Cloudflare R2
     const r2Res = await uploadToR2(
       req.file.buffer,
       `chinmaya/banners/${bannerType.toLowerCase()}`,
@@ -134,12 +133,13 @@ export const uploadBanner = async (req, res) => {
       await Banner.updateMany({ bannerType: 'HORIZONTAL' }, { active: false });
     }
 
+    const parsedOrder = Number(order);
     const banner = new Banner({
       title: title || `${bannerType} Banner ${Date.now()}`,
       imageUrl: r2Res.url,
       publicId: r2Res.public_id,
       bannerType,
-      order: order ? Number(order) : 1,
+      order: order !== undefined && order !== '' && Number.isFinite(parsedOrder) ? parsedOrder : 1,
       active: true,
     });
 
@@ -181,7 +181,6 @@ export const deleteBanner = async (req, res) => {
     const banner = await Banner.findByIdAndDelete(req.params.id);
     if (!banner) return res.status(404).json({ success: false, message: 'Banner not found' });
 
-    // Delete underlying R2 object
     if (banner.publicId) {
       await deleteFromR2(banner.publicId);
     }

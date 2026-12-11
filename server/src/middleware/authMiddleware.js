@@ -45,7 +45,7 @@ export const protect = async (req, res, next) => {
     }
     req.user = user;
     next();
-  } catch (error) {
+  } catch {
     return res.status(401).json({
       success: false,
       message: 'Not authorized, session expired or invalid token',
@@ -71,7 +71,7 @@ export const optionalAuth = async (req, res, next) => {
           req.user = user;
         }
       }
-    } catch (err) {
+    } catch {
       // Ignore token failure in optionalAuth
     }
   }
@@ -136,7 +136,7 @@ export const protectMarathon = async (req, res, next) => {
     req.marathonUser = marathonUser;
     req.authScope = 'marathon';
     next();
-  } catch (error) {
+  } catch {
     return res.status(401).json({
       success: false,
       message: 'Not authorized, Mini-Marathon session expired or invalid.',

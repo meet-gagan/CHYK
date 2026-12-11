@@ -17,7 +17,6 @@ import {
   AlertCircle,
   Edit3,
   KeyRound,
-  Activity,
   Award,
   Sparkles,
   Save,
@@ -26,40 +25,78 @@ import {
   Copy,
   RefreshCw,
   LogOut,
-  ChevronRight,
-  ExternalLink,
-  Flame,
   Eye,
   EyeOff,
 } from 'lucide-react';
 
+const getSafeDob = (user) => {
+  if (!user) return '';
+  if (user.dob) return user.dob;
+  if (!user.dateOfBirth) return '';
+  const parsed = new Date(user.dateOfBirth);
+  return Number.isNaN(parsed.getTime()) ? '' : parsed.toISOString().split('T')[0];
+};
+
+const buildProfileFormData = (user) => {
+  const userDob = getSafeDob(user);
+  const userAge = userDob ? calculateAgeFromDob(userDob) : (user?.age || '');
+  return {
+    fullName: user?.fullName || '',
+    email: user?.email || '',
+    phone: user?.phone || '',
+    dob: userDob,
+    age: userAge ? String(userAge) : '',
+    profession: user?.profession || '',
+  };
+};
+
+const fetchUserSevaBookings = async () => {
+  const res = await userService.getSevaBookings();
+  return res.data?.success ? (res.data.data || []) : null;
+};
+
+const fetchUserActivities = async () => {
+  const res = await userService.getActivities();
+  return res.data?.success ? (res.data.data?.activities || []) : null;
+};
+
+const syncResource = (fetcher, setData, setLoading, label, isCurrent = () => true) =>
+  fetcher()
+    .then((data) => {
+      if (isCurrent()) setData((prev) => data ?? prev ?? []);
+    })
+    .catch((err) => {
+      console.warn(`Failed to load ${label}:`, err);
+      if (isCurrent()) setData((prev) => prev ?? []);
+    })
+    .finally(() => {
+      if (isCurrent()) setLoading(false);
+    });
+
 export const ProfilePage = ({ initialTab }) => {
   const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
-  const { user, normalUser, updateProfile, changePassword, logoutUser, refreshUser } = useAuth();
+  const { user, normalUser, updateProfile, changePassword, logoutUser } = useAuth();
 
   const activeUser = normalUser || user;
 
   const urlTab = searchParams.get('tab');
-  const [activeTab, setActiveTab] = useState(() => {
-    if (initialTab === 'bookings' || urlTab === 'bookings') return 'BOOKINGS';
-    if (urlTab === 'activity') return 'ACTIVITY';
-    if (urlTab === 'password') return 'PASSWORD';
-    return 'PROFILE';
-  });
+  const activeTab =
+    urlTab === 'bookings'
+      ? 'BOOKINGS'
+      : urlTab === 'activity'
+      ? 'ACTIVITY'
+      : urlTab === 'password'
+      ? 'PASSWORD'
+      : urlTab === 'profile'
+      ? 'PROFILE'
+      : initialTab === 'bookings'
+      ? 'BOOKINGS'
+      : 'PROFILE';
 
-  // Profile Edit State
   const [isEditing, setIsEditing] = useState(false);
-  const [profileFormData, setProfileFormData] = useState({
-    fullName: activeUser?.fullName || '',
-    email: activeUser?.email || '',
-    phone: activeUser?.phone || '',
-    dob: activeUser?.dob || (activeUser?.dateOfBirth ? new Date(activeUser.dateOfBirth).toISOString().split('T')[0] : '') || '',
-    age: activeUser?.age || '',
-    profession: activeUser?.profession || '',
-  });
+  const [profileFormData, setProfileFormData] = useState(() => buildProfileFormData(activeUser));
 
-  // Password State
   const [passwordData, setPasswordData] = useState({
     currentPassword: '',
     newPassword: '',
@@ -69,17 +106,15 @@ export const ProfilePage = ({ initialTab }) => {
   const [showNewPassword, setShowNewPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
-  // Seva Bookings State
-  const [bookings, setBookings] = useState([]);
+  const [bookings, setBookings] = useState(null);
   const [loadingBookings, setLoadingBookings] = useState(false);
   const [selectedBookingForReceipt, setSelectedBookingForReceipt] = useState(null);
+  const [receiptPrintDate, setReceiptPrintDate] = useState('');
   const [copiedId, setCopiedId] = useState(null);
 
-  // Activity State
-  const [activities, setActivities] = useState([]);
+  const [activities, setActivities] = useState(null);
   const [loadingActivities, setLoadingActivities] = useState(false);
 
-  // Status Alerts
   const [savingProfile, setSavingProfile] = useState(false);
   const [savingPassword, setSavingPassword] = useState(false);
   const [profileSuccess, setProfileSuccess] = useState('');
@@ -91,32 +126,7 @@ export const ProfilePage = ({ initialTab }) => {
     document.title = 'Profile | Chinmaya Mission, Adoni';
   }, []);
 
-  // Sync state when active user updates
-  useEffect(() => {
-    if (activeUser) {
-      const userDob = activeUser.dob || (activeUser.dateOfBirth ? new Date(activeUser.dateOfBirth).toISOString().split('T')[0] : '') || '';
-      const userAge = userDob ? calculateAgeFromDob(userDob) : (activeUser.age || '');
-      setProfileFormData({
-        fullName: activeUser.fullName || '',
-        email: activeUser.email || '',
-        phone: activeUser.phone || '',
-        dob: userDob,
-        age: userAge ? String(userAge) : '',
-        profession: activeUser.profession || '',
-      });
-    }
-  }, [activeUser]);
-
-  // Sync tab with URL
-  useEffect(() => {
-    if (urlTab === 'bookings') setActiveTab('BOOKINGS');
-    else if (urlTab === 'activity') setActiveTab('ACTIVITY');
-    else if (urlTab === 'password') setActiveTab('PASSWORD');
-    else if (urlTab === 'profile') setActiveTab('PROFILE');
-  }, [urlTab]);
-
   const switchTab = (tab) => {
-    setActiveTab(tab);
     setSearchParams({ tab: tab.toLowerCase() });
     setProfileError('');
     setProfileSuccess('');
@@ -124,42 +134,35 @@ export const ProfilePage = ({ initialTab }) => {
     setPasswordSuccess('');
   };
 
-  // Fetch Seva Bookings
-  const fetchBookings = async () => {
+  const handleRefreshBookings = () => {
     setLoadingBookings(true);
-    try {
-      const res = await userService.getSevaBookings();
-      if (res.data?.success) {
-        setBookings(res.data.data || []);
-      }
-    } catch (err) {
-      console.warn('Failed to load user seva bookings:', err);
-    } finally {
-      setLoadingBookings(false);
-    }
+    syncResource(fetchUserSevaBookings, setBookings, setLoadingBookings, 'user seva bookings');
   };
 
-  // Fetch Activities
-  const fetchActivities = async () => {
+  const handleRefreshActivities = () => {
     setLoadingActivities(true);
-    try {
-      const res = await userService.getActivities();
-      if (res.data?.success) {
-        setActivities(res.data.data?.activities || []);
-      }
-    } catch (err) {
-      console.warn('Failed to load user activities:', err);
-    } finally {
-      setLoadingActivities(false);
-    }
+    syncResource(fetchUserActivities, setActivities, setLoadingActivities, 'user activities');
   };
 
   useEffect(() => {
-    if (activeTab === 'BOOKINGS') fetchBookings();
-    if (activeTab === 'ACTIVITY') fetchActivities();
+    let active = true;
+    const isCurrent = () => active;
+    if (activeTab === 'BOOKINGS') {
+      syncResource(fetchUserSevaBookings, setBookings, setLoadingBookings, 'user seva bookings', isCurrent);
+    } else if (activeTab === 'ACTIVITY') {
+      syncResource(fetchUserActivities, setActivities, setLoadingActivities, 'user activities', isCurrent);
+    }
+    return () => {
+      active = false;
+    };
   }, [activeTab]);
 
-  // Handle Profile Update
+  const handleStartEditing = () => {
+    setProfileFormData(buildProfileFormData(activeUser));
+    setProfileError('');
+    setIsEditing(true);
+  };
+
   const handleProfileSubmit = async (e) => {
     e.preventDefault();
     setProfileError('');
@@ -210,14 +213,13 @@ export const ProfilePage = ({ initialTab }) => {
       } else {
         setProfileError(res.message || 'Failed to update profile');
       }
-    } catch (err) {
+    } catch {
       setProfileError('An unexpected error occurred while saving profile.');
     } finally {
       setSavingProfile(false);
     }
   };
 
-  // Handle Password Change
   const handlePasswordSubmit = async (e) => {
     e.preventDefault();
     setPasswordError('');
@@ -258,7 +260,7 @@ export const ProfilePage = ({ initialTab }) => {
       } else {
         setPasswordError(res.message || 'Failed to change password');
       }
-    } catch (err) {
+    } catch {
       setPasswordError('An unexpected error occurred while changing password.');
     } finally {
       setSavingPassword(false);
@@ -266,13 +268,20 @@ export const ProfilePage = ({ initialTab }) => {
   };
 
   const handleCopy = (text, id) => {
-    navigator.clipboard.writeText(text);
+    navigator.clipboard?.writeText(text)?.catch?.(() => {});
     setCopiedId(id);
     setTimeout(() => setCopiedId(null), 2000);
   };
 
   const handlePrintReceipt = (booking) => {
     setSelectedBookingForReceipt(booking);
+    setReceiptPrintDate(
+      new Date().toLocaleDateString('en-IN', {
+        day: 'numeric',
+        month: 'short',
+        year: 'numeric',
+      })
+    );
     setTimeout(() => {
       window.print();
     }, 300);
@@ -420,7 +429,7 @@ export const ProfilePage = ({ initialTab }) => {
 
               {!isEditing ? (
                 <button
-                  onClick={() => setIsEditing(true)}
+                  onClick={handleStartEditing}
                   className="flex items-center gap-2 px-4 py-2 rounded-xl bg-[var(--bg-tertiary)] border border-[var(--border-color)] hover:border-[var(--orange)] text-xs font-bold text-[var(--text-primary)] transition-all cursor-pointer shadow-sm"
                 >
                   <Edit3 className="w-4 h-4 text-[var(--orange)]" />
@@ -633,15 +642,15 @@ export const ProfilePage = ({ initialTab }) => {
             </div>
 
             <button
-              onClick={fetchBookings}
+              onClick={handleRefreshBookings}
               className="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-[var(--bg-tertiary)] border border-[var(--border-color)] text-xs font-bold text-[var(--text-primary)] hover:border-[var(--orange)] transition-all cursor-pointer"
             >
-              <RefreshCw className={`w-3.5 h-3.5 text-[var(--orange)] ${loadingBookings ? 'animate-spin' : ''}`} />
+              <RefreshCw className={`w-3.5 h-3.5 text-[var(--orange)] ${(loadingBookings || bookings === null) ? 'animate-spin' : ''}`} />
               <span>Refresh</span>
             </button>
           </div>
 
-          {loadingBookings ? (
+          {loadingBookings || bookings === null ? (
             <div className="p-12 text-center rounded-[32px] bg-[var(--bg-secondary)] border border-[var(--border-color)]">
               <div className="w-8 h-8 border-3 border-[var(--orange)] border-t-transparent rounded-full animate-spin mx-auto mb-3" />
               <p className="text-xs font-bold text-[var(--text-muted)]">Loading your sacred seva bookings from database...</p>
@@ -770,15 +779,15 @@ export const ProfilePage = ({ initialTab }) => {
             </div>
 
             <button
-              onClick={fetchActivities}
+              onClick={handleRefreshActivities}
               className="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-[var(--bg-tertiary)] border border-[var(--border-color)] text-xs font-bold text-[var(--text-primary)] hover:border-[var(--orange)] transition-all cursor-pointer"
             >
-              <RefreshCw className={`w-3.5 h-3.5 text-[var(--orange)] ${loadingActivities ? 'animate-spin' : ''}`} />
+              <RefreshCw className={`w-3.5 h-3.5 text-[var(--orange)] ${(loadingActivities || activities === null) ? 'animate-spin' : ''}`} />
               <span>Refresh</span>
             </button>
           </div>
 
-          {loadingActivities ? (
+          {loadingActivities || activities === null ? (
             <div className="p-12 text-center rounded-[32px] bg-[var(--bg-secondary)] border border-[var(--border-color)]">
               <div className="w-8 h-8 border-3 border-[var(--orange)] border-t-transparent rounded-full animate-spin mx-auto mb-3" />
               <p className="text-xs font-bold text-[var(--text-muted)]">Loading activities...</p>
@@ -1012,7 +1021,7 @@ export const ProfilePage = ({ initialTab }) => {
                 </div>
                 <div>
                   <span style={{ color: '#64748B', fontWeight: '600' }}>Date: </span>
-                  <strong>{new Date().toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}</strong>
+                  <strong>{receiptPrintDate}</strong>
                 </div>
                 <div>
                   <span style={{ color: '#64748B', fontWeight: '600' }}>Status: </span>

@@ -2,7 +2,7 @@ import { toPng } from 'html-to-image';
 import html2canvas from 'html2canvas';
 
 /**
- * Utility to download or print the official Entry Pass with crisp, pixel-perfect rendering
+ * Download or print the official Entry Pass
  */
 
 let isGenerating = false;
@@ -31,7 +31,7 @@ export const downloadEntryPassAsImage = async (elementOrId, registrationId = 'En
 
     let dataUrl = null;
 
-    // Primary modern approach: html-to-image (preserves full CSS, flex, inline SVG & images perfectly)
+    // Prefer html-to-image so CSS, flex layout, and inline SVGs render accurately
     try {
       dataUrl = await toPng(element, {
         pixelRatio: 2.5,
@@ -47,7 +47,7 @@ export const downloadEntryPassAsImage = async (elementOrId, registrationId = 'En
       console.warn('html-to-image failed, falling back to html2canvas:', toImageError);
     }
 
-    // Fallback approach: html2canvas with explicit dimensions
+    // Fallback to html2canvas
     if (!dataUrl) {
       const canvas = await html2canvas(element, {
         scale: 2,

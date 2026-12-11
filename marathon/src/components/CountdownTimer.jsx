@@ -1,32 +1,41 @@
 import React, { useState, useEffect } from 'react';
 import { Clock, MapPin } from 'lucide-react';
 
-export const CountdownTimer = ({ targetDate = '2027-01-31T06:00:00.000+05:30' }) => {
-  const calculateTimeLeft = () => {
-    const eventTime = Date.parse(targetDate) || Date.parse('2027-01-31T06:00:00.000+05:30');
-    const difference = eventTime - new Date().getTime();
+const DEFAULT_TARGET_DATE = '2027-01-31T06:00:00.000+05:30';
 
-    if (difference <= 0) {
-      return { days: 0, hours: 0, minutes: 0, seconds: 0, isEventPassed: true };
-    }
+function getTimeLeft(targetDate) {
+  const parsed = Date.parse(targetDate);
+  const eventTime = Number.isNaN(parsed) ? Date.parse(DEFAULT_TARGET_DATE) : parsed;
+  const difference = eventTime - Date.now();
 
-    return {
-      days: Math.floor(difference / (1000 * 60 * 60 * 24)),
-      hours: Math.floor((difference / (1000 * 60 * 60)) % 24),
-      minutes: Math.floor((difference / 1000 / 60) % 60),
-      seconds: Math.floor((difference / 1000) % 60),
-      isEventPassed: false,
-    };
+  if (difference <= 0) {
+    return { days: 0, hours: 0, minutes: 0, seconds: 0, isEventPassed: true };
+  }
+
+  return {
+    days: Math.floor(difference / (1000 * 60 * 60 * 24)),
+    hours: Math.floor((difference / (1000 * 60 * 60)) % 24),
+    minutes: Math.floor((difference / 1000 / 60) % 60),
+    seconds: Math.floor((difference / 1000) % 60),
+    isEventPassed: false,
   };
+}
 
-  const [timeLeft, setTimeLeft] = useState(calculateTimeLeft());
+export const CountdownTimer = ({ targetDate = DEFAULT_TARGET_DATE }) => {
+  const [timeLeft, setTimeLeft] = useState(() => getTimeLeft(targetDate));
 
   useEffect(() => {
+    const immediate = setTimeout(() => {
+      setTimeLeft(getTimeLeft(targetDate));
+    }, 0);
     const timer = setInterval(() => {
-      setTimeLeft(calculateTimeLeft());
+      setTimeLeft(getTimeLeft(targetDate));
     }, 1000);
 
-    return () => clearInterval(timer);
+    return () => {
+      clearTimeout(immediate);
+      clearInterval(timer);
+    };
   }, [targetDate]);
 
   const formatUnit = (num) => String(num).padStart(2, '0');

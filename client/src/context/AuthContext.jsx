@@ -1,7 +1,19 @@
-import React, { createContext, useContext, useEffect, useState, useCallback, useMemo } from 'react';
+import React, { createContext, useContext, useEffect, useState, useCallback } from 'react';
 import { authService, AUTH_KEYS, getAdminToken, getUserToken } from '../services/api';
 
 const AuthContext = createContext();
+
+const isCurrentTabAdmin = () =>
+  typeof window !== 'undefined' && window.location.pathname.startsWith('/admin');
+
+const writeUserStorage = (userData, jwtToken) => {
+  localStorage.setItem(AUTH_KEYS.USER_USER, JSON.stringify(userData));
+  localStorage.setItem(AUTH_KEYS.LEGACY_USER, JSON.stringify(userData));
+  if (jwtToken !== undefined) {
+    localStorage.setItem(AUTH_KEYS.USER_TOKEN, jwtToken);
+    localStorage.setItem(AUTH_KEYS.LEGACY_TOKEN, jwtToken);
+  }
+};
 
 export const AuthProvider = ({ children }) => {
   const [adminUser, setAdminUser] = useState(() => {
@@ -33,7 +45,7 @@ export const AuthProvider = ({ children }) => {
 
   const [loading, setLoading] = useState(false);
 
-  // Synchronize state across separate browser tabs via storage events
+  // Sync auth state across tabs and interceptor session-clear events
   useEffect(() => {
     const handleStorageChange = (e) => {
       if (!e.key || e.key === AUTH_KEYS.ADMIN_TOKEN || e.key === AUTH_KEYS.ADMIN_USER) {
@@ -90,28 +102,31 @@ export const AuthProvider = ({ children }) => {
     };
   }, []);
 
-  // Check if current active page is within the Admin panel
-  const isCurrentTabAdmin = () => {
-    if (typeof window === 'undefined') return false;
-    return window.location.pathname.startsWith('/admin');
-  };
+  const isAdminTab = isCurrentTabAdmin();
+  const activeUser = (isAdminTab ? adminUser : normalUser) || null;
+  const activeToken = (isAdminTab ? adminToken : normalToken) || '';
 
-  // Strictly segregated context user: Admin panel ONLY gets adminUser, User panel ONLY gets normalUser
-  const activeUser = useMemo(() => {
-    if (isCurrentTabAdmin()) {
-      return adminUser || null;
-    }
-    return normalUser || null;
-  }, [adminUser, normalUser]);
+  // Admin and user sessions use separate storage keys so logging out of one leaves the other active
+  const logoutAdmin = useCallback(() => {
+    setAdminUser(null);
+    setAdminToken('');
+    try {
+      localStorage.removeItem(AUTH_KEYS.ADMIN_USER);
+      localStorage.removeItem(AUTH_KEYS.ADMIN_TOKEN);
+    } catch {}
+  }, []);
 
-  const activeToken = useMemo(() => {
-    if (isCurrentTabAdmin()) {
-      return adminToken || '';
-    }
-    return normalToken || '';
-  }, [adminToken, normalToken]);
+  const logoutUser = useCallback(() => {
+    setNormalUser(null);
+    setNormalToken('');
+    try {
+      localStorage.removeItem(AUTH_KEYS.USER_USER);
+      localStorage.removeItem(AUTH_KEYS.USER_TOKEN);
+      localStorage.removeItem(AUTH_KEYS.LEGACY_USER);
+      localStorage.removeItem(AUTH_KEYS.LEGACY_TOKEN);
+    } catch {}
+  }, []);
 
-  // Public User Signup Handler (Always assigns normal user role)
   const signup = async (formData) => {
     setLoading(true);
     try {
@@ -120,10 +135,7 @@ export const AuthProvider = ({ children }) => {
         const { token: jwtToken, ...userData } = res.data.data;
         setNormalUser(userData);
         setNormalToken(jwtToken);
-        localStorage.setItem(AUTH_KEYS.USER_USER, JSON.stringify(userData));
-        localStorage.setItem(AUTH_KEYS.USER_TOKEN, jwtToken);
-        localStorage.setItem(AUTH_KEYS.LEGACY_USER, JSON.stringify(userData));
-        localStorage.setItem(AUTH_KEYS.LEGACY_TOKEN, jwtToken);
+        writeUserStorage(userData, jwtToken);
         return { success: true, user: userData, message: res.data.message };
       }
       return { success: false, message: res.data?.message || 'Signup failed' };
@@ -137,7 +149,6 @@ export const AuthProvider = ({ children }) => {
     }
   };
 
-  // Public User Login Handler (Phone + Password)
   const login = async ({ phone, email, password }) => {
     setLoading(true);
     try {
@@ -146,10 +157,7 @@ export const AuthProvider = ({ children }) => {
         const { token: jwtToken, ...userData } = res.data.data;
         setNormalUser(userData);
         setNormalToken(jwtToken);
-        localStorage.setItem(AUTH_KEYS.USER_USER, JSON.stringify(userData));
-        localStorage.setItem(AUTH_KEYS.USER_TOKEN, jwtToken);
-        localStorage.setItem(AUTH_KEYS.LEGACY_USER, JSON.stringify(userData));
-        localStorage.setItem(AUTH_KEYS.LEGACY_TOKEN, jwtToken);
+        writeUserStorage(userData, jwtToken);
         return { success: true, user: userData, message: res.data.message };
       }
       return { success: false, message: res.data?.message || 'Login failed' };
@@ -163,7 +171,6 @@ export const AuthProvider = ({ children }) => {
     }
   };
 
-  // Dedicated Admin Login Handler (Strictly verifies admin role)
   const loginAdmin = async (email, password) => {
     setLoading(true);
     try {
@@ -194,7 +201,6 @@ export const AuthProvider = ({ children }) => {
     }
   };
 
-  // Update Profile details for User
   const updateProfile = async (profileData) => {
     setLoading(true);
     try {
@@ -203,8 +209,7 @@ export const AuthProvider = ({ children }) => {
         const updated = res.data.data;
         setNormalUser((prev) => {
           const next = { ...prev, ...updated };
-          localStorage.setItem(AUTH_KEYS.USER_USER, JSON.stringify(next));
-          localStorage.setItem(AUTH_KEYS.LEGACY_USER, JSON.stringify(next));
+          writeUserStorage(next);
           return next;
         });
         return { success: true, data: updated, message: res.data.message };
@@ -220,7 +225,6 @@ export const AuthProvider = ({ children }) => {
     }
   };
 
-  // Change Password
   const changePassword = async (passwords) => {
     setLoading(true);
     try {
@@ -236,8 +240,7 @@ export const AuthProvider = ({ children }) => {
     }
   };
 
-  // Refresh user data from server with role verification
-  const refreshUser = async () => {
+  const refreshUser = useCallback(async () => {
     if (adminToken) {
       try {
         const res = await authService.verifySession('admin');
@@ -262,8 +265,7 @@ export const AuthProvider = ({ children }) => {
         const res = await authService.verifySession('user');
         if (res.data?.success && res.data?.data) {
           setNormalUser(res.data.data);
-          localStorage.setItem(AUTH_KEYS.USER_USER, JSON.stringify(res.data.data));
-          localStorage.setItem(AUTH_KEYS.LEGACY_USER, JSON.stringify(res.data.data));
+          writeUserStorage(res.data.data);
         }
       } catch (err) {
         if (err.response?.status === 401) {
@@ -271,31 +273,8 @@ export const AuthProvider = ({ children }) => {
         }
       }
     }
-  };
+  }, [adminToken, normalToken, logoutAdmin, logoutUser]);
 
-  // Admin-Specific Logout (Leaves user session untouched)
-  const logoutAdmin = useCallback(() => {
-    setAdminUser(null);
-    setAdminToken('');
-    try {
-      localStorage.removeItem(AUTH_KEYS.ADMIN_USER);
-      localStorage.removeItem(AUTH_KEYS.ADMIN_TOKEN);
-    } catch {}
-  }, []);
-
-  // User-Specific Logout (Leaves admin session untouched)
-  const logoutUser = useCallback(() => {
-    setNormalUser(null);
-    setNormalToken('');
-    try {
-      localStorage.removeItem(AUTH_KEYS.USER_USER);
-      localStorage.removeItem(AUTH_KEYS.USER_TOKEN);
-      localStorage.removeItem(AUTH_KEYS.LEGACY_USER);
-      localStorage.removeItem(AUTH_KEYS.LEGACY_TOKEN);
-    } catch {}
-  }, []);
-
-  // Context-aware generic logout
   const logout = useCallback(() => {
     if (isCurrentTabAdmin()) {
       logoutAdmin();
@@ -304,7 +283,6 @@ export const AuthProvider = ({ children }) => {
     }
   }, [logoutAdmin, logoutUser]);
 
-  // Global Full Logout
   const logoutAll = useCallback(() => {
     logoutAdmin();
     logoutUser();
@@ -340,7 +318,7 @@ export const AuthProvider = ({ children }) => {
         logoutAll,
         isAdminAuthenticated,
         isUserAuthenticated,
-        isAuthenticated: isCurrentTabAdmin() ? isAdminAuthenticated : isUserAuthenticated,
+        isAuthenticated: isAdminTab ? isAdminAuthenticated : isUserAuthenticated,
         isAdmin: isAdminAuthenticated,
       }}
     >

@@ -84,7 +84,7 @@ const galleryMediaSchema = new mongoose.Schema(
     timestamps: true,
     toJSON: {
       virtuals: true,
-      transform: (doc, ret) => {
+      transform: (_doc, ret) => {
         ret.media_url = ret.url;
         ret.thumbnail_url = ret.thumbnailUrl || (ret.mediaType === 'video' ? '' : ret.url);
         ret.media_type = ret.mediaType;
@@ -99,7 +99,6 @@ const galleryMediaSchema = new mongoose.Schema(
   }
 );
 
-// Indexes for fast retrieval by folder and sorting by displayOrder
 galleryMediaSchema.index({ folderId: 1, status: 1, displayOrder: 1, createdAt: 1 });
 galleryMediaSchema.index({ mediaType: 1, status: 1 });
 

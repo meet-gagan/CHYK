@@ -1,5 +1,5 @@
 import React from 'react';
-import { Compass, Sparkles } from 'lucide-react';
+import { Sparkles } from 'lucide-react';
 
 /**
  * RoadSign Component
@@ -10,7 +10,7 @@ export const RoadSign = ({
   year,
   isActive = false,
   isPassed = false,
-  side = 'left',
+  side: _side = 'left',
   className = '',
 }) => {
   return (

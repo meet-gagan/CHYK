@@ -14,14 +14,15 @@ import { QRCodeSVG } from 'qrcode.react';
 export const EntryPass = ({ registration, eventConfig, id = 'official-entry-pass' }) => {
   if (!registration) return null;
 
-  // Format event date dynamically or fallback to reference date
-  const displayDate = eventConfig?.eventDate
-    ? new Date(eventConfig.eventDate).toLocaleDateString('en-IN', {
-        weekday: 'long',
-        day: 'numeric',
-        month: 'long',
-      })
-    : 'Sunday, 31 January';
+  const parsedEventDate = eventConfig?.eventDate ? new Date(eventConfig.eventDate) : null;
+  const displayDate =
+    parsedEventDate && !Number.isNaN(parsedEventDate.getTime())
+      ? parsedEventDate.toLocaleDateString('en-IN', {
+          weekday: 'long',
+          day: 'numeric',
+          month: 'long',
+        })
+      : 'Sunday, 31 January';
 
   const displayLocation = eventConfig?.venue || 'Chinmaya Mission, Adoni';
 
@@ -42,8 +43,10 @@ export const EntryPass = ({ registration, eventConfig, id = 'official-entry-pass
 
   // Format contact number with "+91  XXXXXXXXXX" spacing matching reference
   const formattedPhone = registration.contactNumber
-    ? `+91  ${registration.contactNumber.replace(/^\+?91/, '').trim()}`
+    ? `+91  ${String(registration.contactNumber).replace(/^\+?91/, '').trim()}`
     : '—';
+
+  const passCode = registration.entryPassId || registration.registrationId || '';
 
   return (
     <div
@@ -203,8 +206,8 @@ export const EntryPass = ({ registration, eventConfig, id = 'official-entry-pass
               <QRCodeSVG
                 value={
                   typeof window !== 'undefined'
-                    ? `${window.location.origin}/verify-pass/${registration.entryPassId || registration.registrationId}`
-                    : `https://chyk.vercel.app/verify-pass/${registration.entryPassId || registration.registrationId}`
+                    ? `${window.location.origin}/verify-pass/${passCode}`
+                    : `https://chyk.vercel.app/verify-pass/${passCode}`
                 }
                 size={64}
                 level="M"

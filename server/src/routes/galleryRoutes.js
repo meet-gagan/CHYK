@@ -21,12 +21,12 @@ import { uploadSingleMedia, uploadMultipleMedia } from '../middleware/uploadMidd
 
 const router = express.Router();
 
-// ── Public Routes ─────────────────────────────────────────────────────────────
+// Public routes
 router.get('/folders/public', getPublicFolders);
 router.get('/folders/public/:idOrSlug', getPublicFolder);
 router.get('/folders/public/:idOrSlug/media', getPublicFolderMedia);
 
-// ── Admin Folder Routes ───────────────────────────────────────────────────────
+// Admin folder routes
 router.get('/folders', protect, requireAdmin, getAdminFolders);
 router.get('/folders/:id', protect, requireAdmin, getAdminFolderById);
 router.post('/folders', protect, requireAdmin, uploadSingleMedia, createFolder);
@@ -34,7 +34,7 @@ router.put('/folders/:id', protect, requireAdmin, uploadSingleMedia, updateFolde
 router.patch('/folders/:id/publish', protect, requireAdmin, toggleFolderStatus);
 router.delete('/folders/:id', protect, requireAdmin, deleteFolder);
 
-// ── Admin Media Routes ────────────────────────────────────────────────────────
+// Admin media routes
 router.get('/folders/:folderId/media', protect, requireAdmin, getAdminFolderMedia);
 router.post('/folders/:folderId/media', protect, requireAdmin, uploadMultipleMedia, uploadFolderMedia);
 router.put('/folders/:folderId/reorder', protect, requireAdmin, reorderFolderMedia);

@@ -92,7 +92,6 @@ const webContentSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
-// Compound unique index guaranteeing strict website isolation
 webContentSchema.index({ website: 1, pageSlug: 1 }, { unique: true });
 
 export default mongoose.model('WebContent', webContentSchema);

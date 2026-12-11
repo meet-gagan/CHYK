@@ -1,22 +1,16 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { contactService } from '../../services/api';
 import {
   MessageSquare,
   Search,
-  Filter,
   RefreshCw,
   Download,
   Mail,
   Phone,
   Calendar,
   CheckCircle,
-  Clock,
   Trash2,
-  ExternalLink,
   MessageCircle,
-  Sparkles,
-  User,
-  Tag,
   AlertCircle,
   CheckCheck,
   Eye,
@@ -37,9 +31,15 @@ export const LetsConnectManager = () => {
   const [deleteConfirmId, setDeleteConfirmId] = useState(null);
   const [notification, setNotification] = useState(null);
 
-  const fetchMessages = async (isManual = false) => {
+  const showNotification = useCallback((type, message) => {
+    setNotification({ type, message });
+    setTimeout(() => {
+      setNotification(null);
+    }, 4000);
+  }, []);
+
+  const fetchMessages = useCallback(async (isManual = false) => {
     if (isManual) setRefreshing(true);
-    else setLoading(true);
 
     try {
       const res = await contactService.getMessagesAdmin();
@@ -52,18 +52,29 @@ export const LetsConnectManager = () => {
       setLoading(false);
       setRefreshing(false);
     }
-  };
+  }, [showNotification]);
 
   useEffect(() => {
-    fetchMessages();
-  }, []);
-
-  const showNotification = (type, message) => {
-    setNotification({ type, message });
-    setTimeout(() => {
-      setNotification(null);
-    }, 4000);
-  };
+    let active = true;
+    contactService
+      .getMessagesAdmin()
+      .then((res) => {
+        if (active && res.data?.success) {
+          setMessages(res.data.data || []);
+        }
+      })
+      .catch((err) => {
+        if (active) {
+          showNotification('error', err.response?.data?.message || 'Failed to load messages');
+        }
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [showNotification]);
 
   const handleStatusChange = async (id, newStatus) => {
     setActionLoadingId(id);
@@ -104,32 +115,6 @@ export const LetsConnectManager = () => {
     }
   };
 
-  // Export to CSV
-  const handleExportCSV = () => {
-    if (filteredMessages.length === 0) {
-      showNotification('error', 'No messages to export');
-      return;
-    }
-
-    let csv = 'Message ID,Date,Full Name,Email,Phone,Category,Status,Message Content\n';
-    filteredMessages.forEach((m) => {
-      const cleanMsg = (m.message || '').replace(/"/g, '""').replace(/\n/g, ' ');
-      csv += `"${m._id}","${new Date(m.createdAt).toLocaleString()}","${m.fullName || ''}","${m.email || ''}","${m.phone || ''}","${m.category || 'General Inquiry'}","${m.status || 'NEW'}","${cleanMsg}"\n`;
-    });
-
-    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.setAttribute('download', `LetsConnect_Messages_${new Date().toISOString().slice(0, 10)}.csv`);
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    URL.revokeObjectURL(url);
-    showNotification('success', 'Exported messages to CSV');
-  };
-
-  // KPIs
   const stats = useMemo(() => {
     const total = messages.length;
     const newCount = messages.filter((m) => m.status === 'NEW').length;
@@ -138,7 +123,6 @@ export const LetsConnectManager = () => {
     return { total, newCount, readCount, respondedCount };
   }, [messages]);
 
-  // Categories present in the dataset
   const categoriesList = useMemo(() => {
     const defaultCategories = [
       'General Inquiry',
@@ -152,7 +136,6 @@ export const LetsConnectManager = () => {
     return Array.from(new Set([...defaultCategories, ...uniqueInMsgs]));
   }, [messages]);
 
-  // Filtered & Sorted Messages
   const filteredMessages = useMemo(() => {
     return messages
       .filter((m) => {
@@ -177,7 +160,31 @@ export const LetsConnectManager = () => {
       });
   }, [messages, searchTerm, statusFilter, categoryFilter, sortOrder]);
 
-  // Clean raw phone for whatsapp link
+  const handleExportCSV = () => {
+    if (filteredMessages.length === 0) {
+      showNotification('error', 'No messages to export');
+      return;
+    }
+
+    const esc = (val) => String(val ?? '').replace(/"/g, '""');
+    let csv = 'Message ID,Date,Full Name,Email,Phone,Category,Status,Message Content\n';
+    filteredMessages.forEach((m) => {
+      const cleanMsg = esc(m.message || '').replace(/\n/g, ' ');
+      csv += `"${esc(m._id)}","${new Date(m.createdAt).toLocaleString()}","${esc(m.fullName)}","${esc(m.email)}","${esc(m.phone)}","${esc(m.category || 'General Inquiry')}","${esc(m.status || 'NEW')}","${cleanMsg}"\n`;
+    });
+
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.setAttribute('download', `LetsConnect_Messages_${new Date().toISOString().slice(0, 10)}.csv`);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+    showNotification('success', 'Exported messages to CSV');
+  };
+
   const getWhatsAppLink = (phone, name) => {
     if (!phone) return '#';
     const cleanDigits = phone.replace(/[^0-9]/g, '');

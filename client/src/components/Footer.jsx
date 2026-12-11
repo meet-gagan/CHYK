@@ -28,55 +28,35 @@ const FacebookIcon = ({ className = "w-5 h-5" }) => (
   </svg>
 );
 
-const SOCIAL_MEDIA_LINKS = [
-  {
-    name: 'YouTube',
-    url: 'https://www.youtube.com/@ChinmayaMissionAdoni',
-    ariaLabel: 'YouTube',
+const SOCIAL_META = {
+  youtube: {
     icon: YouTubeIcon,
     hoverBg: 'hover:bg-[#FF0000] hover:border-[#FF0000]',
   },
-  {
-    name: 'Instagram',
-    url: 'https://www.instagram.com/chinmayamission_adoni?srtk=ZDNlZDc0MzIxNw==',
-    ariaLabel: 'Instagram',
+  instagram: {
     icon: InstagramIcon,
     hoverBg: 'hover:bg-gradient-to-tr hover:from-[#F58529] hover:via-[#DD2A7B] hover:to-[#8134AF] hover:border-transparent',
   },
-  {
-    name: 'WhatsApp',
-    url: 'https://chat.whatsapp.com/Hd0DpUk36qSGIQ6UTULvke?mode=hq2tcli',
-    ariaLabel: 'WhatsApp Community',
+  whatsapp: {
     icon: WhatsAppIcon,
     hoverBg: 'hover:bg-[#25D366] hover:border-[#25D366]',
   },
-  {
-    name: 'Facebook',
-    url: 'https://www.facebook.com/share/1CLMkw18LN/?mibextid=wwXIfr',
-    ariaLabel: 'Facebook',
+  facebook: {
     icon: FacebookIcon,
     hoverBg: 'hover:bg-[#1877F2] hover:border-[#1877F2]',
   },
-];
+};
 
-const MAIN_SITE_FALLBACK_FOOTER = {
+export const MAIN_SITE_FALLBACK_FOOTER = {
+  website: 'chinmaya',
   isEnabled: true,
   disabledMessage: '',
-  brand: {
-    title: 'CHINMAYA MISSION, ADONI',
-    description:
-      'A spiritual and cultural organisation established in 1992, dedicated to sharing timeless Vedic wisdom, human values, and inspiring individuals to lead purposeful lives.',
-  },
-  organizedBy: {
-    heading: 'FOUNDED UNDER PUJYA GURUDEV:',
-    text: 'Chinmaya Mission, Adoni & Chinmaya Yuva Kendra, Adoni',
-  },
   quickNavigation: {
     heading: 'QUICK NAVIGATION',
     links: [
-      { label: 'Home', url: '/', enabled: true, displayOrder: 1 },
-      { label: 'About Us', url: '/chinmaya-mission-adoni', enabled: true, displayOrder: 2 },
-      { label: 'Activities', url: '/activities', enabled: true, displayOrder: 3 },
+      { label: 'Home', url: '/', openInNewTab: false, enabled: true, displayOrder: 1 },
+      { label: 'About Us', url: '/chinmaya-mission-adoni', openInNewTab: false, enabled: true, displayOrder: 2 },
+      { label: 'Activities', url: '/activities', openInNewTab: false, enabled: true, displayOrder: 3 },
     ],
   },
   contact: {
@@ -95,11 +75,40 @@ const MAIN_SITE_FALLBACK_FOOTER = {
     whatsappNumber: '',
     websiteUrl: '',
   },
-  pledge: {
-    heading: 'Our Motto',
-    title: 'TO GIVE MAXIMUM HAPPINESS',
+  connectWithUs: {
+    heading: 'CONNECT WITH US',
     description:
-      '"To give maximum happiness to the maximum number of people for the maximum time is our motto." — Pujya Gurudev Swami Chinmayananda',
+      'Stay connected with Chinmaya Mission, Adoni. Follow our official channels for daily updates, satsangs, and youth programs.',
+    socialLinks: [
+      {
+        platform: 'YouTube',
+        label: 'YouTube',
+        url: 'https://www.youtube.com/@ChinmayaMissionAdoni',
+        enabled: true,
+      },
+      {
+        platform: 'Instagram',
+        label: 'Instagram',
+        url: 'https://www.instagram.com/chinmayamission_adoni?srtk=ZDNlZDc0MzIxNw==',
+        enabled: true,
+      },
+      {
+        platform: 'WhatsApp',
+        label: 'WhatsApp Community',
+        url: 'https://chat.whatsapp.com/Hd0DpUk36qSGIQ6UTULvke?mode=hq2tcli',
+        enabled: true,
+      },
+      {
+        platform: 'Facebook',
+        label: 'Facebook',
+        url: 'https://www.facebook.com/share/1CLMkw18LN/?mibextid=wwXIfr',
+        enabled: true,
+      },
+    ],
+  },
+  initiativeBy: {
+    heading: 'An Initiative By',
+    text: 'CHINMAYA YUVA KENDRA, ADONI',
   },
   bottomFooter: {
     copyrightText: 'Copyright © Chinmaya Yuva Kendra Adoni | All Rights Reserved',
@@ -117,204 +126,151 @@ const MAIN_SITE_FALLBACK_FOOTER = {
   },
 };
 
-// Sanitizer for the Main Website Footer (removes all Marathon-specific texts & links)
-function sanitizeMainSiteFooter(rawData) {
+function normalizeMainSiteFooter(rawData) {
   if (!rawData || typeof rawData !== 'object') return MAIN_SITE_FALLBACK_FOOTER;
 
-  const data = { ...rawData };
+  // Guard against un-migrated legacy single-DB documents that carried Marathon defaults
+  const isLegacyUnscoped =
+    !rawData.website &&
+    (rawData.brand?.title?.includes('ANTI-DRUG') || rawData.pledge?.heading?.includes('MARATHON'));
 
-  const brandTitle = data.brand?.title || '';
-  if (!brandTitle || brandTitle.includes('ANTI-DRUG') || brandTitle.includes('2026')) {
-    data.brand = {
-      ...data.brand,
-      title: 'CHINMAYA MISSION, ADONI',
-      description:
-        'A spiritual and cultural organisation established in 1992, dedicated to sharing timeless Vedic wisdom, human values, and inspiring individuals to lead purposeful lives.',
+  if (isLegacyUnscoped) {
+    return {
+      ...MAIN_SITE_FALLBACK_FOOTER,
+      isEnabled: rawData.isEnabled ?? true,
+      disabledMessage: rawData.disabledMessage ?? '',
+      contact: rawData.contact
+        ? {
+            ...MAIN_SITE_FALLBACK_FOOTER.contact,
+            ...rawData.contact,
+            heading: 'LOCATION & CONTACT',
+            address: {
+              ...MAIN_SITE_FALLBACK_FOOTER.contact.address,
+              ...rawData.contact.address,
+            },
+          }
+        : MAIN_SITE_FALLBACK_FOOTER.contact,
     };
   }
 
-  const rawLinks = data.quickNavigation?.links || MAIN_SITE_FALLBACK_FOOTER.quickNavigation.links;
-  const filteredLinks = rawLinks
-    .filter((link) => {
-      if (!link || !link.label) return false;
-      const lower = link.label.toLowerCase().trim();
-      const url = (link.url || '').toLowerCase().trim();
-      // Exclude unwanted links
-      if (lower.includes('what we do') || url === '/what-we-do') return false;
-      if (lower.includes('marathon registration') || url === '/register') return false;
-      if (lower.includes('sacred image gallery') || lower === 'gallery' || url.includes('/gallery')) return false;
-      if (lower.includes('who are we') || lower.includes('who we are') || url.includes('/who-are-we') || url.includes('/who-we-are')) return false;
-      if (lower.includes("let's connect") || lower.includes('lets connect') || url.includes('/lets-connect')) return false;
-      if (lower.includes('marathon') || url.includes('marathon')) return false;
-      if (lower === 'events' || lower.includes('event') || url === '/events' || url.includes('/event')) return false;
-      if (lower.includes('sanjeevaraya') || url.includes('sanjeevaraya')) return false;
-      if (
-        lower.includes('shantamalleshwara') ||
-        lower.includes('malleshwara') ||
-        lower.includes('mamleshwara') ||
-        lower.includes('shantha') ||
-        lower === 'sswt' ||
-        lower.includes('sswt') ||
-        lower === 'ssmt' ||
-        lower.includes('ssmt') ||
-        url.includes('shantamalleshwara') ||
-        url.includes('malleshwara') ||
-        url.includes('mamleshwara') ||
-        url === '/sswt' ||
-        url.includes('/sswt') ||
-        url === '/ssmt' ||
-        url.includes('/ssmt')
-      ) return false;
-      return true;
-    })
-    .map((link) => {
-      const lower = link.label.toLowerCase().trim();
-      const linkUrl = (link.url || '').toLowerCase().trim();
-      if (lower.includes('about')) {
-        return { ...link, label: 'About Us', url: '/chinmaya-mission-adoni', displayOrder: 2 };
-      }
-      if (lower.includes('activities') || linkUrl === '/activities') {
-        return { ...link, label: 'Activities', url: '/activities', displayOrder: 3 };
-      }
-      if (lower === 'home' || linkUrl === '/') {
-        return {
-          ...link,
-          label: 'Home',
-          url: '/',
-          displayOrder: 1,
-        };
-      }
-      return link;
-    });
-
-  // Ensure the canonical Chinmaya Mission navigation links are present
-  const hasHome = filteredLinks.some((l) => l.url === '/' || l.label?.toLowerCase().trim() === 'home');
-  if (!hasHome) {
-    filteredLinks.push({ label: 'Home', url: '/', enabled: true, displayOrder: 1 });
-  }
-
-  const hasAbout = filteredLinks.some((l) => l.url === '/chinmaya-mission-adoni' || l.url === '/about' || l.label?.toLowerCase().includes('about'));
-  if (!hasAbout) {
-    filteredLinks.push({ label: 'About Us', url: '/chinmaya-mission-adoni', enabled: true, displayOrder: 2 });
-  }
-
-  const hasActivities = filteredLinks.some((l) => l.url === '/activities' || l.label?.toLowerCase().includes('activit'));
-  if (!hasActivities) {
-    filteredLinks.push({ label: 'Activities', url: '/activities', enabled: true, displayOrder: 3 });
-  }
-
-  // Sort according to canonical displayOrder
-  filteredLinks.sort((a, b) => (a.displayOrder || 0) - (b.displayOrder || 0));
-
-  data.quickNavigation = {
-    heading: 'QUICK NAVIGATION',
-    links: filteredLinks,
-  };
-
-  if (data.contact) {
-    const addr = data.contact.address || {};
-    data.contact = {
-      ...data.contact,
-      heading: 'LOCATION & CONTACT',
+  return {
+    ...MAIN_SITE_FALLBACK_FOOTER,
+    ...rawData,
+    quickNavigation: {
+      ...MAIN_SITE_FALLBACK_FOOTER.quickNavigation,
+      ...rawData.quickNavigation,
+      links: Array.isArray(rawData.quickNavigation?.links)
+        ? rawData.quickNavigation.links
+        : MAIN_SITE_FALLBACK_FOOTER.quickNavigation.links,
+    },
+    contact: {
+      ...MAIN_SITE_FALLBACK_FOOTER.contact,
+      ...rawData.contact,
       address: {
-        ...addr,
-        line1: (addr.line1 && addr.line1 !== 'Chinmaya Mission Cultural Complex , Adoni' && addr.line1 !== 'Chinmaya Mission Adoni')
-          ? addr.line1
-          : 'Chinmaya Cultural Complex,',
-        line2: (addr.line2 === 'Arts College Road' || !addr.line2) ? 'Near Arts College Road,' : addr.line2,
-        city: addr.city || 'Adoni',
-        pincode: addr.pincode || '518301.',
+        ...MAIN_SITE_FALLBACK_FOOTER.contact.address,
+        ...rawData.contact?.address,
       },
-    };
-  }
-
-  // 3b. Sanitize Organized By
-  if (data.organizedBy && data.organizedBy.text?.includes('(CHYK)')) {
-    data.organizedBy.text = 'Chinmaya Mission, Adoni & Chinmaya Yuva Kendra, Adoni';
-  }
-
-  const pledgeHeading = data.pledge?.heading || '';
-  const pledgeTitle = data.pledge?.title || '';
-  if (
-    pledgeHeading.includes('MARATHON') ||
-    pledgeTitle.includes('DRUG-FREE') ||
-    pledgeTitle.includes('MARATHON') ||
-    pledgeHeading.includes('INSPIRATION')
-  ) {
-    data.pledge = {
-      heading: 'Our Motto',
-      title: 'TO GIVE MAXIMUM HAPPINESS',
-      description:
-        '"To give maximum happiness to the maximum number of people for the maximum time is our motto." — Pujya Gurudev Swami Chinmayananda',
-    };
-  }
-
-  return data;
+      phoneNumbers: Array.isArray(rawData.contact?.phoneNumbers)
+        ? rawData.contact.phoneNumbers
+        : MAIN_SITE_FALLBACK_FOOTER.contact.phoneNumbers,
+      emails: Array.isArray(rawData.contact?.emails)
+        ? rawData.contact.emails
+        : MAIN_SITE_FALLBACK_FOOTER.contact.emails,
+    },
+    connectWithUs: {
+      ...MAIN_SITE_FALLBACK_FOOTER.connectWithUs,
+      ...rawData.connectWithUs,
+      socialLinks: Array.isArray(rawData.connectWithUs?.socialLinks)
+        ? rawData.connectWithUs.socialLinks
+        : MAIN_SITE_FALLBACK_FOOTER.connectWithUs.socialLinks,
+    },
+    initiativeBy: {
+      ...MAIN_SITE_FALLBACK_FOOTER.initiativeBy,
+      ...rawData.initiativeBy,
+    },
+    bottomFooter: {
+      ...MAIN_SITE_FALLBACK_FOOTER.bottomFooter,
+      ...rawData.bottomFooter,
+      privacyPolicy: {
+        ...MAIN_SITE_FALLBACK_FOOTER.bottomFooter.privacyPolicy,
+        ...rawData.bottomFooter?.privacyPolicy,
+      },
+      termsConditions: {
+        ...MAIN_SITE_FALLBACK_FOOTER.bottomFooter.termsConditions,
+        ...rawData.bottomFooter?.termsConditions,
+      },
+    },
+    appearance: {
+      ...MAIN_SITE_FALLBACK_FOOTER.appearance,
+      ...rawData.appearance,
+    },
+  };
 }
 
 export const Footer = ({ overrideData = null }) => {
   const [footerData, setFooterData] = useState(() => {
-    if (overrideData) return sanitizeMainSiteFooter(overrideData);
+    if (overrideData) return normalizeMainSiteFooter(overrideData);
     try {
       localStorage.removeItem('cached_main_footer_data');
       localStorage.removeItem('cached_main_footer_data_v3');
       localStorage.removeItem('cached_main_footer_data_v4');
       localStorage.removeItem('cached_main_footer_data_v5');
-      const cached = localStorage.getItem('cached_main_footer_data_v6');
-      return cached ? sanitizeMainSiteFooter(JSON.parse(cached)) : MAIN_SITE_FALLBACK_FOOTER;
+      localStorage.removeItem('cached_main_footer_data_v6');
+      const cached = localStorage.getItem('cached_main_footer_data_v7');
+      return cached ? normalizeMainSiteFooter(JSON.parse(cached)) : MAIN_SITE_FALLBACK_FOOTER;
     } catch {
       return MAIN_SITE_FALLBACK_FOOTER;
     }
   });
 
-  const loadFooter = () => {
-    if (overrideData) {
-      setFooterData(sanitizeMainSiteFooter(overrideData));
-      return;
-    }
-
-    footerService
-      .getPublicFooter()
-      .then((res) => {
-        if (res.data?.success && res.data?.data) {
-          const sanitized = sanitizeMainSiteFooter(res.data.data);
-          setFooterData(sanitized);
-          try {
-            localStorage.setItem('cached_main_footer_data_v6', JSON.stringify(sanitized));
-          } catch {}
-        }
-      })
-      .catch(() => {
-        // Fallback to static main site footer on network error
-        setFooterData(MAIN_SITE_FALLBACK_FOOTER);
-      });
-  };
-
   useEffect(() => {
+    if (overrideData) return;
+
+    const loadFooter = () => {
+      footerService
+        .getPublicFooter('chinmaya')
+        .then((res) => {
+          if (res.data?.success && res.data?.data) {
+            const normalized = normalizeMainSiteFooter(res.data.data);
+            setFooterData(normalized);
+            try {
+              localStorage.setItem('cached_main_footer_data_v7', JSON.stringify(normalized));
+            } catch {}
+          }
+        })
+        .catch(() => {
+          setFooterData((prev) => prev || MAIN_SITE_FALLBACK_FOOTER);
+        });
+    };
+
     loadFooter();
 
     const handleCmsUpdate = (e) => {
       if (e.type === 'storage' && e.key && e.key !== 'cms_last_updated') return;
+      if (e.type === 'visibilitychange' && document.visibilityState !== 'visible') return;
       loadFooter();
     };
 
     window.addEventListener('cms_updated', handleCmsUpdate);
     window.addEventListener('storage', handleCmsUpdate);
     window.addEventListener('focus', handleCmsUpdate);
+    document.addEventListener('visibilitychange', handleCmsUpdate);
 
     return () => {
       window.removeEventListener('cms_updated', handleCmsUpdate);
       window.removeEventListener('storage', handleCmsUpdate);
       window.removeEventListener('focus', handleCmsUpdate);
+      document.removeEventListener('visibilitychange', handleCmsUpdate);
     };
   }, [overrideData]);
 
-  // Handle Footer Disabled State
-  if (footerData.isEnabled === false) {
-    if (footerData.disabledMessage) {
+  const effectiveFooter = overrideData ? normalizeMainSiteFooter(overrideData) : footerData;
+
+  if (effectiveFooter.isEnabled === false) {
+    if (effectiveFooter.disabledMessage) {
       return (
         <footer className="bg-[var(--bg-dark-section)] text-slate-400 py-6 px-4 text-center text-xs font-semibold border-t border-[var(--border-color)]">
-          <p>{footerData.disabledMessage}</p>
+          <p>{effectiveFooter.disabledMessage}</p>
         </footer>
       );
     }
@@ -322,32 +278,53 @@ export const Footer = ({ overrideData = null }) => {
   }
 
   const {
-    brand = MAIN_SITE_FALLBACK_FOOTER.brand,
-    organizedBy = MAIN_SITE_FALLBACK_FOOTER.organizedBy,
     quickNavigation = MAIN_SITE_FALLBACK_FOOTER.quickNavigation,
     contact = MAIN_SITE_FALLBACK_FOOTER.contact,
-    pledge = MAIN_SITE_FALLBACK_FOOTER.pledge,
+    connectWithUs = MAIN_SITE_FALLBACK_FOOTER.connectWithUs,
+    initiativeBy = MAIN_SITE_FALLBACK_FOOTER.initiativeBy,
     bottomFooter = MAIN_SITE_FALLBACK_FOOTER.bottomFooter,
     appearance = MAIN_SITE_FALLBACK_FOOTER.appearance,
-  } = footerData;
+  } = effectiveFooter;
 
-  // Sort active links
   const navLinks = (quickNavigation.links || [])
-    .filter((link) => link.enabled !== false)
+    .filter((link) => link && link.enabled !== false && link.label)
     .sort((a, b) => (a.displayOrder || 0) - (b.displayOrder || 0));
 
   const address = contact.address || {};
+  const cityPin = [
+    (address.city || '').trim(),
+    (address.pincode || '').trim(),
+  ]
+    .filter(Boolean)
+    .join(' - ');
+  const stateCountry = [
+    (address.state || '').trim(),
+    (address.country || '').trim(),
+  ]
+    .filter(Boolean)
+    .join(', ');
+
   const addressLines = [
-    address.line1 && address.line1 !== 'Chinmaya Mission Cultural Complex , Adoni' && address.line1 !== 'Chinmaya Mission Adoni'
-      ? (address.line1.endsWith(',') ? address.line1 : `${address.line1},`)
-      : 'Chinmaya Cultural Complex,',
-    address.line2 && address.line2 !== 'Arts College Road'
-      ? (address.line2.endsWith(',') ? address.line2 : `${address.line2},`)
-      : 'Near Arts College Road,',
-    address.city
-      ? `${address.city} - ${(address.pincode || '518301').replace(/\.$/, '')}.`
-      : 'Adoni - 518301.',
-  ];
+    address.line1?.trim(),
+    address.line2?.trim(),
+    cityPin || null,
+  ].filter(Boolean);
+
+  if (addressLines.length === 0) {
+    addressLines.push('Chinmaya Cultural Complex,', 'Near Arts College Road,', 'Adoni - 518301.');
+  }
+
+  const phonesToDisplay = (contact.phoneNumbers || [])
+    .map((p) => (typeof p === 'string' ? p.trim() : ''))
+    .filter(Boolean);
+
+  const emailsToDisplay = (contact.emails || [])
+    .map((em) => (typeof em === 'string' ? em.trim() : ''))
+    .filter(Boolean);
+
+  const socialItems = (connectWithUs?.socialLinks || []).filter(
+    (s) => s && s.enabled !== false && s.url?.trim()
+  );
 
   const footerStyle = {
     backgroundColor: appearance?.backgroundColor || '#0B2340',
@@ -365,7 +342,7 @@ export const Footer = ({ overrideData = null }) => {
 
   const renderNavLink = (link, key) => {
     const isExternal = link.url?.startsWith('http');
-    const isMarathonLink = link.label?.toLowerCase().includes('marathon');
+    const isHighlight = link.label?.toLowerCase().includes('marathon');
 
     return (
       <li key={key} className="leading-snug">
@@ -375,20 +352,21 @@ export const Footer = ({ overrideData = null }) => {
             target={link.openInNewTab ? '_blank' : '_self'}
             rel="noopener noreferrer"
             className={`transition-colors text-decoration-none inline-flex items-center gap-1.5 ${
-              isMarathonLink
-                ? 'font-bold hover:underline'
-                : 'hover:text-white'
+              isHighlight ? 'font-bold hover:underline' : 'hover:text-white'
             }`}
-            style={isMarathonLink ? accentStyle : undefined}
+            style={isHighlight ? accentStyle : undefined}
           >
             <span>{link.label}</span>
-            {isMarathonLink && <ExternalLink className="w-3.5 h-3.5 flex-shrink-0" />}
+            {isHighlight && <ExternalLink className="w-3.5 h-3.5 flex-shrink-0" />}
           </a>
         ) : (
           <Link
-            to={link.url}
+            to={link.url || '/'}
+            target={link.openInNewTab ? '_blank' : '_self'}
             onClick={() => {
-              window.scrollTo({ top: 0, left: 0, behavior: 'smooth' });
+              if (!link.openInNewTab) {
+                window.scrollTo({ top: 0, left: 0, behavior: 'smooth' });
+              }
             }}
             className="transition-colors text-decoration-none hover:text-white hover:underline block"
           >
@@ -433,49 +411,40 @@ export const Footer = ({ overrideData = null }) => {
                   {addressLines.map((line, idx) => (
                     <p key={idx} className="m-0 leading-normal">{line}</p>
                   ))}
+                  {stateCountry && address.state !== 'Andhra Pradesh' && (
+                    <p className="m-0 leading-normal">{stateCountry}</p>
+                  )}
                 </div>
               </div>
 
-              {(() => {
-                const rawPhones = (contact.phoneNumbers || [])
-                  .map((p) => (typeof p === 'string' ? p.trim() : ''))
-                  .filter(
-                    (p) =>
-                      p &&
-                      !/^\+?91[\s-]*98765[\s-]*43210$/i.test(p) &&
-                      !/^\+?91[\s-]*85122[\s-]*34567$/i.test(p)
-                  );
-                const phonesToDisplay =
-                  rawPhones.length > 0 ? rawPhones : ['+91 8825611612', '+91 8111869368'];
-                return (
-                  <div className="flex items-start gap-2.5 m-0">
-                    <Phone className="w-4 h-4 text-cyan-400 flex-shrink-0 mt-0.5" />
-                    <div className="flex flex-col gap-1">
-                      {phonesToDisplay.map((phone, idx) => {
-                        const telDigits = phone.replace(/[^\d+]/g, '');
-                        return telDigits ? (
-                          <a
-                            key={idx}
-                            href={`tel:${telDigits}`}
-                            className="font-semibold tracking-wide text-white hover:text-orange-300 transition-colors text-decoration-none"
-                          >
-                            {phone}
-                          </a>
-                        ) : (
-                          <span key={idx} className="font-semibold tracking-wide text-white">
-                            {phone}
-                          </span>
-                        );
-                      })}
-                    </div>
+              {phonesToDisplay.length > 0 && (
+                <div className="flex items-start gap-2.5 m-0">
+                  <Phone className="w-4 h-4 text-cyan-400 flex-shrink-0 mt-0.5" />
+                  <div className="flex flex-col gap-1">
+                    {phonesToDisplay.map((phone, idx) => {
+                      const telDigits = phone.replace(/[^\d+]/g, '');
+                      return telDigits ? (
+                        <a
+                          key={idx}
+                          href={`tel:${telDigits}`}
+                          className="font-semibold tracking-wide text-white hover:text-orange-300 transition-colors text-decoration-none"
+                        >
+                          {phone}
+                        </a>
+                      ) : (
+                        <span key={idx} className="font-semibold tracking-wide text-white">
+                          {phone}
+                        </span>
+                      );
+                    })}
                   </div>
-                );
-              })()}
+                </div>
+              )}
 
-              {contact.emails && contact.emails.length > 0 && (
+              {emailsToDisplay.length > 0 && (
                 <p className="flex items-center gap-2.5 m-0">
                   <Mail className="w-4 h-4 text-emerald-400 flex-shrink-0" />
-                  <span className="font-medium text-slate-300">{contact.emails.join(', ')}</span>
+                  <span className="font-medium text-slate-300">{emailsToDisplay.join(', ')}</span>
                 </p>
               )}
 
@@ -519,41 +488,66 @@ export const Footer = ({ overrideData = null }) => {
               style={headingStyle}
               className="text-xs sm:text-sm font-extrabold tracking-wider uppercase font-heading"
             >
-              CONNECT WITH US
+              {connectWithUs?.heading || 'CONNECT WITH US'}
             </h4>
-            <p className="text-xs sm:text-[13px] text-slate-300 font-normal leading-relaxed m-0">
-              Stay connected with Chinmaya Mission, Adoni. Follow our official channels for daily updates, satsangs, and youth programs.
-            </p>
-            <div className="flex flex-wrap items-center gap-2.5 pt-1">
-              {SOCIAL_MEDIA_LINKS.map((item) => {
-                const Icon = item.icon;
-                return (
-                  <a
-                    key={item.name}
-                    href={item.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    aria-label={item.ariaLabel}
-                    title={item.ariaLabel}
-                    className={`group w-9 h-9 rounded-xl bg-white/10 text-slate-200 border border-white/15 flex items-center justify-center transition-all duration-300 hover:scale-110 hover:shadow-lg ${item.hoverBg} focus:outline-none focus:ring-2 focus:ring-[var(--orange)] focus:ring-offset-2 focus:ring-offset-[#0B2340]`}
-                  >
-                    <Icon className="w-4 h-4 transition-transform duration-300 group-hover:scale-110" />
-                  </a>
-                );
-              })}
-            </div>
-
-            <div className="pt-2">
-              <span
-                style={headingStyle}
-                className="text-[11px] sm:text-xs font-extrabold tracking-wider uppercase font-heading block"
-              >
-                An Initiative By
-              </span>
-              <p className="text-white font-extrabold text-xs sm:text-sm leading-snug m-0 mt-0.5 tracking-wider uppercase">
-                CHINMAYA YUVA KENDRA, ADONI
+            {connectWithUs?.description && (
+              <p className="text-xs sm:text-[13px] text-slate-300 font-normal leading-relaxed m-0">
+                {connectWithUs.description}
               </p>
-            </div>
+            )}
+            {socialItems.length > 0 && (
+              <div className="flex flex-wrap items-center gap-2.5 pt-1">
+                {socialItems.map((item, idx) => {
+                  const key = (item.platform || item.label || '').toLowerCase().trim();
+                  const meta =
+                    SOCIAL_META[key] ||
+                    (key.includes('youtube')
+                      ? SOCIAL_META.youtube
+                      : key.includes('insta')
+                      ? SOCIAL_META.instagram
+                      : key.includes('whats')
+                      ? SOCIAL_META.whatsapp
+                      : key.includes('face')
+                      ? SOCIAL_META.facebook
+                      : null);
+                  const Icon = meta?.icon || Globe;
+                  const hoverBg = meta?.hoverBg || 'hover:bg-white/20';
+                  const ariaLabel = item.label || item.platform || 'Social link';
+
+                  return (
+                    <a
+                      key={item._id || `${key}-${idx}`}
+                      href={item.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      aria-label={ariaLabel}
+                      title={ariaLabel}
+                      className={`group w-9 h-9 rounded-xl bg-white/10 text-slate-200 border border-white/15 flex items-center justify-center transition-all duration-300 hover:scale-110 hover:shadow-lg ${hoverBg} focus:outline-none focus:ring-2 focus:ring-[var(--orange)] focus:ring-offset-2 focus:ring-offset-[#0B2340]`}
+                    >
+                      <Icon className="w-4 h-4 transition-transform duration-300 group-hover:scale-110" />
+                    </a>
+                  );
+                })}
+              </div>
+            )}
+
+            {(initiativeBy?.heading || initiativeBy?.text) && (
+              <div className="pt-2">
+                {initiativeBy?.heading && (
+                  <span
+                    style={headingStyle}
+                    className="text-[11px] sm:text-xs font-extrabold tracking-wider uppercase font-heading block"
+                  >
+                    {initiativeBy.heading}
+                  </span>
+                )}
+                {initiativeBy?.text && (
+                  <p className="text-white font-extrabold text-xs sm:text-sm leading-snug m-0 mt-0.5 tracking-wider uppercase">
+                    {initiativeBy.text}
+                  </p>
+                )}
+              </div>
+            )}
           </div>
 
         </div>
@@ -569,7 +563,7 @@ export const Footer = ({ overrideData = null }) => {
                 {bottomFooter.termsConditions.label || 'Terms & Conditions'}
               </Link>
             )}
-            <span>|</span>
+            {bottomFooter.termsConditions?.url && bottomFooter.privacyPolicy?.url && <span>|</span>}
             {bottomFooter.privacyPolicy?.url && (
               <Link to={bottomFooter.privacyPolicy.url} className="hover:text-white text-decoration-none">
                 {bottomFooter.privacyPolicy.label || 'Privacy Policy'}

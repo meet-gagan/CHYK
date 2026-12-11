@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { volunteerService } from '../../services/api';
 import {
   HeartHandshake,
@@ -12,17 +12,17 @@ import {
   CheckCircle,
   Clock,
   Trash2,
-  ExternalLink,
   MessageCircle,
-  Sparkles,
   User,
   AlertCircle,
   Eye,
   X,
-  FileSpreadsheet,
-  Check,
-  ChevronDown,
 } from 'lucide-react';
+
+const getWhatsAppNumber = (phone) => {
+  const digits = String(phone || '').replace(/\D/g, '');
+  return digits.length === 10 ? `91${digits}` : digits;
+};
 
 export const VolunteeringManager = () => {
   const [volunteers, setVolunteers] = useState([]);
@@ -36,39 +36,56 @@ export const VolunteeringManager = () => {
   const [notification, setNotification] = useState(null);
   const [stats, setStats] = useState({ totalAll: 0, newCount: 0, contactedCount: 0, approvedCount: 0 });
 
-  const fetchVolunteers = async (isManual = false) => {
-    if (isManual) setRefreshing(true);
-    else setLoading(true);
-
-    try {
-      const res = await volunteerService.getVolunteersAdmin({
-        search: searchTerm,
-        status: statusFilter,
-      });
-
-      if (res.data?.success) {
-        setVolunteers(res.data.data || []);
-        if (res.data.stats) {
-          setStats(res.data.stats);
-        }
-      }
-    } catch (err) {
-      showNotification('error', err.response?.data?.message || 'Failed to load volunteer applications');
-    } finally {
-      setLoading(false);
-      setRefreshing(false);
-    }
-  };
-
-  useEffect(() => {
-    fetchVolunteers();
-  }, [statusFilter]);
-
-  const showNotification = (type, message) => {
+  const showNotification = useCallback((type, message) => {
     setNotification({ type, message });
     setTimeout(() => {
       setNotification(null);
     }, 4000);
+  }, []);
+
+  const loadVolunteers = useCallback((isActive = () => true) => {
+    return volunteerService
+      .getVolunteersAdmin({
+        status: statusFilter,
+      })
+      .then((res) => {
+        if (isActive() && res.data?.success) {
+          setVolunteers(res.data.data || []);
+          if (res.data.stats) {
+            setStats(res.data.stats);
+          }
+        }
+      })
+      .catch((err) => {
+        if (isActive()) {
+          showNotification('error', err.response?.data?.message || 'Failed to load volunteer applications');
+        }
+      })
+      .finally(() => {
+        if (isActive()) {
+          setLoading(false);
+          setRefreshing(false);
+        }
+      });
+  }, [statusFilter, showNotification]);
+
+  useEffect(() => {
+    let active = true;
+    loadVolunteers(() => active);
+    return () => {
+      active = false;
+    };
+  }, [loadVolunteers]);
+
+  const handleStatusFilterChange = (nextStatus) => {
+    if (nextStatus === statusFilter) return;
+    setLoading(true);
+    setStatusFilter(nextStatus);
+  };
+
+  const handleRefresh = () => {
+    setRefreshing(true);
+    loadVolunteers();
   };
 
   const handleStatusChange = async (id, newStatus) => {
@@ -83,6 +100,7 @@ export const VolunteeringManager = () => {
           setSelectedVolunteer((prev) => ({ ...prev, status: newStatus }));
         }
         showNotification('success', `Status updated to ${newStatus}`);
+        loadVolunteers();
       }
     } catch (err) {
       showNotification('error', err.response?.data?.message || 'Failed to update status');
@@ -102,6 +120,7 @@ export const VolunteeringManager = () => {
         }
         setDeleteConfirmId(null);
         showNotification('success', 'Volunteer record deleted successfully');
+        loadVolunteers();
       }
     } catch (err) {
       showNotification('error', err.response?.data?.message || 'Failed to delete record');
@@ -110,7 +129,6 @@ export const VolunteeringManager = () => {
     }
   };
 
-  // Helper: Calculate age from DOB
   const calculateAge = (dobString) => {
     if (!dobString) return null;
     const birthDate = new Date(dobString);
@@ -124,7 +142,6 @@ export const VolunteeringManager = () => {
     return age >= 0 ? age : null;
   };
 
-  // Helper: Format DOB nicely
   const formatDob = (dobString) => {
     if (!dobString) return '—';
     try {
@@ -140,7 +157,6 @@ export const VolunteeringManager = () => {
     }
   };
 
-  // Filtered & Searched Volunteers
   const filteredVolunteers = useMemo(() => {
     return volunteers.filter((item) => {
       if (!searchTerm.trim()) return true;
@@ -155,36 +171,38 @@ export const VolunteeringManager = () => {
     });
   }, [volunteers, searchTerm]);
 
-  // Export to CSV
   const handleExportCSV = () => {
     if (!filteredVolunteers.length) {
       showNotification('error', 'No volunteer records to export');
       return;
     }
 
+    const esc = (val) => String(val ?? '').replace(/"/g, '""');
     const headers = ['Full Name', 'Date of Birth', 'Age', 'Phone Number', 'Email ID', 'Interest in Volunteering', 'Status', 'Submitted At'];
     const rows = filteredVolunteers.map((v) => {
       const age = calculateAge(v.dob);
       return [
-        `"${(v.fullName || '').replace(/"/g, '""')}"`,
+        `"${esc(v.fullName)}"`,
         `"${formatDob(v.dob)}"`,
         age ? `"${age}"` : '""',
-        `"${v.phone || ''}"`,
-        `"${v.email || ''}"`,
-        `"${(v.interest || '').replace(/"/g, '""')}"`,
-        `"${v.status || 'NEW'}"`,
+        `"${esc(v.phone)}"`,
+        `"${esc(v.email)}"`,
+        `"${esc(v.interest)}"`,
+        `"${esc(v.status || 'NEW')}"`,
         `"${new Date(v.createdAt).toLocaleString('en-IN')}"`,
       ];
     });
 
-    const csvContent = 'data:text/csv;charset=utf-8,' + [headers.join(','), ...rows.map((r) => r.join(','))].join('\n');
-    const encodedUri = encodeURI(csvContent);
+    const csv = [headers.join(','), ...rows.map((r) => r.join(','))].join('\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
-    link.setAttribute('href', encodedUri);
+    link.setAttribute('href', url);
     link.setAttribute('download', `volunteers_export_${new Date().toISOString().split('T')[0]}.csv`);
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
+    URL.revokeObjectURL(url);
     showNotification('success', 'Exported volunteer records successfully');
   };
 
@@ -267,7 +285,7 @@ export const VolunteeringManager = () => {
 
         <div className="flex items-center gap-2.5">
           <button
-            onClick={() => fetchVolunteers(true)}
+            onClick={handleRefresh}
             disabled={refreshing}
             className="btn-secondary py-2 px-3 text-xs font-bold rounded-xl flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
             title="Refresh List"
@@ -342,7 +360,7 @@ export const VolunteeringManager = () => {
           {['ALL', 'NEW', 'CONTACTED', 'APPROVED'].map((st) => (
             <button
               key={st}
-              onClick={() => setStatusFilter(st)}
+              onClick={() => handleStatusFilterChange(st)}
               className={`px-3 py-1.5 rounded-xl text-xs font-bold tracking-wide transition-colors whitespace-nowrap cursor-pointer ${
                 statusFilter === st
                   ? 'bg-[var(--orange)] text-white shadow-sm'
@@ -430,7 +448,7 @@ export const VolunteeringManager = () => {
                             <Phone className="w-3.5 h-3.5 text-slate-400 shrink-0" />
                             <span>+91 {vol.phone}</span>
                             <a
-                              href={`https://wa.me/91${vol.phone}`}
+                              href={`https://wa.me/${getWhatsAppNumber(vol.phone)}`}
                               target="_blank"
                               rel="noopener noreferrer"
                               className="text-emerald-600 hover:text-emerald-700 p-0.5 rounded"
@@ -602,7 +620,7 @@ export const VolunteeringManager = () => {
                 </a>
 
                 <a
-                  href={`https://wa.me/91${selectedVolunteer.phone}`}
+                  href={`https://wa.me/${getWhatsAppNumber(selectedVolunteer.phone)}`}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="p-3 rounded-xl border border-emerald-200 bg-emerald-50/50 hover:bg-emerald-50 flex items-center gap-2.5 font-medium text-emerald-800 text-xs transition-colors"

@@ -1,19 +1,5 @@
 import React from 'react';
-import { Award, BookOpen, Building2, Flame, Landmark, Layers, MapPin, Mic, Navigation, Sparkles, Sun, Trophy } from 'lucide-react';
-
-const ICON_MAP = {
-  Sparkles,
-  BookOpen,
-  Award,
-  Landmark,
-  Building2,
-  Layers,
-  Navigation,
-  Flame,
-  Sun,
-  Mic,
-  Trophy,
-};
+import { Sparkles, Sun, Trophy } from 'lucide-react';
 
 /**
  * Era theme subtle decorative accent badge
@@ -48,7 +34,6 @@ const EraBadge = ({ era }) => {
 /**
  * MilestoneCard Component
  * Displays the destination stop with prominent year signboard, titles, descriptions, and award badges.
- * NOTE: Completely free of any "KM" badges per user instruction.
  */
 export const MilestoneCard = ({
   milestone,
@@ -57,7 +42,6 @@ export const MilestoneCard = ({
   isPassed = false,
   onClick,
 }) => {
-  const IconComponent = ICON_MAP[milestone.icon] || MapPin;
   const isLeft = position === 'left';
 
   return (

@@ -1,27 +1,23 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { GeneralEnquiryPopup } from './GeneralEnquiryPopup';
 import './FloatingGeneralEnquiry.css';
 
 /**
- * Constant Floating General Enquiries Button & Corner Widget
- * Stays constant at the right bottom corner (no scrolling movements).
- * Auto-pops up for 10 seconds on website entry (unless already filled and submitted).
- * When clicked, opens a compact square popup box directly at the right bottom corner
- * while leaving the rest of the website visible and interactive.
+ * Fixed floating General Enquiries button and corner popup widget.
+ * Auto-opens for 10 seconds on initial visit unless already submitted.
  */
 export const FloatingGeneralEnquiry = () => {
   const [isOpen, setIsOpen] = useState(false);
   const [isAutoOpened, setIsAutoOpened] = useState(false);
   const autoCloseTimerRef = useRef(null);
 
-  // Auto-pop up for 10 seconds on initial website load if not already submitted
   useEffect(() => {
     try {
       const alreadySubmitted =
         localStorage.getItem('chinmaya_general_enquiry_submitted') === 'true';
 
       if (!alreadySubmitted) {
-        // Small initial delay so page loads smoothly before showing the 10s popup
+        // Delay briefly so initial page paint completes before auto-opening
         const openTimer = setTimeout(() => {
           setIsOpen(true);
           setIsAutoOpened(true);
@@ -44,32 +40,29 @@ export const FloatingGeneralEnquiry = () => {
     }
   }, []);
 
-  const handleOpenManually = () => {
+  const clearAutoCloseTimer = useCallback(() => {
     if (autoCloseTimerRef.current) {
       clearTimeout(autoCloseTimerRef.current);
       autoCloseTimerRef.current = null;
     }
+  }, []);
+
+  const handleOpenManually = useCallback(() => {
+    clearAutoCloseTimer();
     setIsAutoOpened(false);
     setIsOpen(true);
-  };
+  }, [clearAutoCloseTimer]);
 
-  const handleClose = () => {
-    if (autoCloseTimerRef.current) {
-      clearTimeout(autoCloseTimerRef.current);
-      autoCloseTimerRef.current = null;
-    }
+  const handleClose = useCallback(() => {
+    clearAutoCloseTimer();
     setIsOpen(false);
     setIsAutoOpened(false);
-  };
+  }, [clearAutoCloseTimer]);
 
-  const handleUserInteracted = () => {
-    // If the user starts interacting or typing, cancel the 10-second auto-close
-    if (autoCloseTimerRef.current) {
-      clearTimeout(autoCloseTimerRef.current);
-      autoCloseTimerRef.current = null;
-    }
+  const handleUserInteracted = useCallback(() => {
+    clearAutoCloseTimer();
     setIsAutoOpened(false);
-  };
+  }, [clearAutoCloseTimer]);
 
   return (
     <>

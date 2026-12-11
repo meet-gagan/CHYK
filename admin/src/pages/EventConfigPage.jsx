@@ -1,6 +1,14 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { adminEventService } from '../services/adminApi';
-import { Calendar, Save, RefreshCw, CheckCircle, AlertTriangle, Shield, Clock, MapPin } from 'lucide-react';
+import { Calendar, Save, RefreshCw, CheckCircle, AlertTriangle, Clock, MapPin } from 'lucide-react';
+
+const formatDateTimeLocal = (value, fallback) => {
+  if (!value) return fallback;
+  const d = new Date(value);
+  if (Number.isNaN(d.getTime())) return fallback;
+  const pad = (n) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+};
 
 export const EventConfigPage = () => {
   const [eventForm, setEventForm] = useState({
@@ -8,14 +16,14 @@ export const EventConfigPage = () => {
     slogan: '',
     venue: '',
     eventDate: '',
-    registrationEndDate: '2026-11-30T23:59',
+    registrationEndDate: '2027-01-30T23:59',
     registrationOpen: true,
   });
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [feedback, setFeedback] = useState({ type: null, message: '' });
 
-  const fetchConfig = async () => {
+  const fetchConfig = useCallback(async () => {
     setLoading(true);
     setFeedback({ type: null, message: '' });
     try {
@@ -26,14 +34,12 @@ export const EventConfigPage = () => {
           programName: cfg.programName || '',
           slogan: cfg.slogan || '',
           venue: cfg.venue || '',
-          eventDate: cfg.eventDate ? new Date(cfg.eventDate).toISOString().substring(0, 16) : '',
-          registrationEndDate: cfg.registrationEndDate
-            ? new Date(cfg.registrationEndDate).toISOString().substring(0, 16)
-            : '2026-11-30T23:59',
+          eventDate: formatDateTimeLocal(cfg.eventDate, ''),
+          registrationEndDate: formatDateTimeLocal(cfg.registrationEndDate, '2027-01-30T23:59'),
           registrationOpen: cfg.registrationOpen !== false,
         });
       }
-    } catch (err) {
+    } catch {
       setFeedback({
         type: 'error',
         message: 'Failed to load event configuration.',
@@ -41,11 +47,11 @@ export const EventConfigPage = () => {
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
 
   useEffect(() => {
     fetchConfig();
-  }, []);
+  }, [fetchConfig]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -124,7 +130,7 @@ export const EventConfigPage = () => {
               required
               value={eventForm.programName}
               onChange={(e) => setEventForm({ ...eventForm, programName: e.target.value })}
-              placeholder="ANTI-DRUG MOVEMENT MARATHON RUN 2026"
+              placeholder="ANTI-DRUG MOVEMENT MARATHON RUN 2027"
               className="w-full py-3 px-4 rounded-xl bg-[#0B132B] border border-white/10 font-bold text-white focus:outline-none focus:border-[#00B4D8]"
             />
           </div>

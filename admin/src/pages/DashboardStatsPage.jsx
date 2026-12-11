@@ -4,12 +4,9 @@ import {
   Users,
   Award,
   Building,
-  Calendar,
   RefreshCw,
   Eye,
-  Shield,
   TrendingUp,
-  FileSpreadsheet,
 } from 'lucide-react';
 import { RegistrationDetailsModal } from '../components/RegistrationDetailsModal';
 
@@ -49,7 +46,7 @@ export const DashboardStatsPage = () => {
             ADMIN DASHBOARD
           </h2>
           <p className="text-xs text-[#94A3B8] font-medium">
-            Live metrics and operations for Anti-Drug Marathon Run 2026
+            Live metrics and operations for Anti-Drug Marathon Run 2027
           </p>
         </div>
 

@@ -39,7 +39,8 @@ function PageLoader() {
   );
 }
 
-// Marathon Layout containing Marathon Navbar and Footer
+const EMPTY_PREFILL = {};
+
 function MarathonLayout() {
   const { authModalState, closeAuthModal } = useAuth();
 
@@ -57,7 +58,7 @@ function MarathonLayout() {
         isOpen={Boolean(authModalState?.isOpen)}
         onClose={closeAuthModal}
         initialMode={authModalState?.mode || 'signup'}
-        prefill={authModalState?.prefill || {}}
+        prefill={authModalState?.prefill || EMPTY_PREFILL}
         onAuthSuccess={authModalState?.onAuthSuccess}
         pendingAction={authModalState?.pendingAction || 'REGISTER_NOW'}
         redirectUrl={authModalState?.redirectUrl || '/register'}
@@ -66,22 +67,23 @@ function MarathonLayout() {
   );
 }
 
-// Scroll to top helper on route change, preserving anchor hash links
+// Scroll to top on route change while preserving anchor hash navigation
 function ScrollToTop() {
   const { pathname, hash } = useLocation();
 
   useEffect(() => {
     if (hash) {
-      setTimeout(() => {
+      const timer = setTimeout(() => {
         try {
           const el = document.querySelector(hash);
           if (el) {
             el.scrollIntoView({ behavior: 'smooth' });
-            return;
           }
-        } catch (_) {}
+        } catch {
+          // Ignore invalid CSS selectors in URL hash
+        }
       }, 50);
-      return;
+      return () => clearTimeout(timer);
     }
     window.scrollTo({
       top: 0,
@@ -115,74 +117,74 @@ export function App() {
                   <Route path="/about-the-marathon" element={<AboutPage />} />
                   <Route path="/about-the-mini-marathon" element={<AboutPage />} />
 
-              <Route path="/faqs" element={<FaqPage />} />
-              <Route path="/faq" element={<FaqPage />} />
-              <Route path="/lets-connect" element={<Navigate to="/faqs" replace />} />
-              <Route path="/contact" element={<Navigate to="/faqs" replace />} />
+                  <Route path="/faqs" element={<FaqPage />} />
+                  <Route path="/faq" element={<FaqPage />} />
+                  <Route path="/lets-connect" element={<Navigate to="/faqs" replace />} />
+                  <Route path="/contact" element={<Navigate to="/faqs" replace />} />
 
-              <Route path="/udaan" element={<VideosPage />} />
-              <Route path="/videos" element={<VideosPage />} />
+                  <Route path="/udaan" element={<VideosPage />} />
+                  <Route path="/videos" element={<VideosPage />} />
 
-              <Route path="/wellness-centers" element={<WellnessCentersPage />} />
-              <Route path="/wellness" element={<WellnessCentersPage />} />
+                  <Route path="/wellness-centers" element={<WellnessCentersPage />} />
+                  <Route path="/wellness" element={<WellnessCentersPage />} />
 
-              <Route path="/your-thoughts" element={<YourThoughtsPage />} />
-              <Route path="/story-board" element={<YourThoughtsPage />} />
-              <Route path="/storyboard" element={<YourThoughtsPage />} />
+                  <Route path="/your-thoughts" element={<YourThoughtsPage />} />
+                  <Route path="/story-board" element={<YourThoughtsPage />} />
+                  <Route path="/storyboard" element={<YourThoughtsPage />} />
 
-              <Route path="/route-map" element={<RouteMapPage />} />
-              <Route path="/route" element={<RouteMapPage />} />
-              <Route path="/marathon-map" element={<RouteMapPage />} />
-              <Route path="/mini-marathon-map" element={<RouteMapPage />} />
+                  <Route path="/route-map" element={<RouteMapPage />} />
+                  <Route path="/route" element={<RouteMapPage />} />
+                  <Route path="/marathon-map" element={<RouteMapPage />} />
+                  <Route path="/mini-marathon-map" element={<RouteMapPage />} />
 
-              <Route path="/terms" element={<TermsPage />} />
-              <Route path="/terms-and-conditions" element={<TermsPage />} />
-              <Route path="/terms-conditions" element={<TermsPage />} />
+                  <Route path="/terms" element={<TermsPage />} />
+                  <Route path="/terms-and-conditions" element={<TermsPage />} />
+                  <Route path="/terms-conditions" element={<TermsPage />} />
 
-              <Route path="/privacy" element={<PrivacyPolicyPage />} />
-              <Route path="/privacy-policy" element={<PrivacyPolicyPage />} />
+                  <Route path="/privacy" element={<PrivacyPolicyPage />} />
+                  <Route path="/privacy-policy" element={<PrivacyPolicyPage />} />
 
-              <Route path="/register" element={<RegistrationPage />} />
+                  <Route path="/register" element={<RegistrationPage />} />
 
-              <Route path="/login" element={<LoginPage />} />
-              <Route path="/signup" element={<SignupPage />} />
+                  <Route path="/login" element={<LoginPage />} />
+                  <Route path="/signup" element={<SignupPage />} />
 
-              <Route
-                path="/profile"
-                element={
-                  <ProtectedRoute>
-                    <ProfilePage />
-                  </ProtectedRoute>
-                }
-              />
-              <Route
-                path="/my-activity"
-                element={
-                  <ProtectedRoute>
-                    <MyActivityPage />
-                  </ProtectedRoute>
-                }
-              />
-              <Route
-                path="/my-registrations"
-                element={
-                  <ProtectedRoute>
-                    <MyActivityPage />
-                  </ProtectedRoute>
-                }
-              />
+                  <Route
+                    path="/profile"
+                    element={
+                      <ProtectedRoute>
+                        <ProfilePage />
+                      </ProtectedRoute>
+                    }
+                  />
+                  <Route
+                    path="/my-activity"
+                    element={
+                      <ProtectedRoute>
+                        <MyActivityPage />
+                      </ProtectedRoute>
+                    }
+                  />
+                  <Route
+                    path="/my-registrations"
+                    element={
+                      <ProtectedRoute>
+                        <MyActivityPage />
+                      </ProtectedRoute>
+                    }
+                  />
 
-              <Route path="/verify-pass/:passId" element={<VerifyPassPage />} />
-              <Route path="/pass/:passId/verify" element={<VerifyPassPage />} />
-            </Route>
+                  <Route path="/verify-pass/:passId" element={<VerifyPassPage />} />
+                  <Route path="/pass/:passId/verify" element={<VerifyPassPage />} />
+                </Route>
 
-            <Route path="*" element={<Navigate to="/" replace />} />
-          </Routes>
-        </MarathonSiteAccessGate>
-      </Router>
-    </MarathonSiteSettingsProvider>
-  </AuthProvider>
-</ThemeProvider>
+                <Route path="*" element={<Navigate to="/" replace />} />
+              </Routes>
+            </MarathonSiteAccessGate>
+          </Router>
+        </MarathonSiteSettingsProvider>
+      </AuthProvider>
+    </ThemeProvider>
   );
 }
 

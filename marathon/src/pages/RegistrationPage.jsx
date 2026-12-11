@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { useLocation, Link, useNavigate } from 'react-router-dom';
+import { useLocation, Link } from 'react-router-dom';
 import confetti from 'canvas-confetti';
 import { useAuth } from '../context/AuthContext';
 import { registrationService, eventService, webContentService } from '../services/api';
@@ -15,7 +15,6 @@ import { renderNoBreakMiniMarathon } from '../utils/textUtils';
 import {
   Award,
   CheckCircle,
-  FileSpreadsheet,
   Download,
   Upload,
   User,
@@ -27,21 +26,38 @@ import {
   Calendar,
   Briefcase,
   GraduationCap,
-  Shirt,
   Sparkles,
   ShieldCheck,
   LogIn,
   UserPlus,
   Trash2,
-  HelpCircle,
   MapPin,
 } from 'lucide-react';
 
+const formatDeadlineLabel = (dateValue) => {
+  if (!dateValue) return '30 January 2027 (30/01/2027)';
+  const d = new Date(dateValue);
+  if (Number.isNaN(d.getTime())) return '30 January 2027 (30/01/2027)';
+  const longDate = d.toLocaleDateString('en-IN', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+    timeZone: 'Asia/Kolkata',
+  });
+  const shortDate = d.toLocaleDateString('en-GB', {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+    timeZone: 'Asia/Kolkata',
+  });
+  return `${longDate} (${shortDate})`;
+};
+
 export const RegistrationPage = () => {
-  const { user, isAuthenticated, isUserAuthenticated } = useAuth();
+  const { user, isUserAuthenticated } = useAuth();
   const location = useLocation();
-  const navigate = useNavigate();
-  const [tab, setTab] = useState('INDIVIDUAL'); // 'INDIVIDUAL' | 'BULK'
+  const [tab, setTab] = useState('INDIVIDUAL');
+  const [nowMs, setNowMs] = useState(() => Date.now());
 
   const [institutions, setInstitutions] = useState(adoniInstitutionsList);
   const [eventConfig, setEventConfig] = useState(null);
@@ -116,7 +132,7 @@ export const RegistrationPage = () => {
     }, 5000);
   };
 
-  // Helper to persist in-progress form inputs to sessionStorage
+  // Persist in-progress form inputs across auth redirects
   const saveFormToSession = () => {
     try {
       sessionStorage.setItem(
@@ -130,15 +146,14 @@ export const RegistrationPage = () => {
           bulkForm,
         })
       );
-    } catch (_) {}
+    } catch {}
   };
 
-  // Dynamic CMS Content for Registration Guidelines
   const [regContent, setRegContent] = useState(() => {
     try {
       const cached = localStorage.getItem('cached_cms_marathon_registration');
       if (cached) return JSON.parse(cached)?.fieldsMap?.reg_guidelines || null;
-    } catch (_) {}
+    } catch {}
     return null;
   });
 
@@ -161,9 +176,11 @@ export const RegistrationPage = () => {
       window.scrollTo(0, 0);
     }
 
-    // Fetch Event Config & Institutions list
     eventService.getConfig().then((res) => {
-      if (res.data?.success) setEventConfig(res.data.data);
+      if (res.data?.success) {
+        setNowMs(Date.now());
+        setEventConfig(res.data.data);
+      }
     }).catch(() => {});
 
     registrationService.getInstitutions().then((res) => {
@@ -172,16 +189,15 @@ export const RegistrationPage = () => {
       }
     }).catch(() => {});
 
-    // Fetch Dynamic Content for Registration
     webContentService.getPublicPage('marathon', 'registration').then((res) => {
       if (res.data?.success && res.data?.data) {
-        try { localStorage.setItem('cached_cms_marathon_registration', JSON.stringify(res.data.data)); } catch (_) {}
+        try { localStorage.setItem('cached_cms_marathon_registration', JSON.stringify(res.data.data)); } catch {}
         setRegContent(res.data.data.fieldsMap?.reg_guidelines || null);
       }
     }).catch(() => {});
   }, [location.hash]);
 
-  // Restore any saved form data from previous session (e.g. if user opened standalone login/signup)
+  // Restore saved form data after a standalone login or signup redirect
   useEffect(() => {
     try {
       const saved = sessionStorage.getItem('chyk_marathon_pending_reg');
@@ -201,10 +217,9 @@ export const RegistrationPage = () => {
           setBulkForm((prev) => ({ ...prev, ...parsed.bulkForm }));
         }
       }
-    } catch (_) {}
+    } catch {}
   }, []);
 
-  // Pre-fill Participant 1 fields from authenticated user session
   useEffect(() => {
     if (user && typeof user === 'object') {
       let userDob = '';
@@ -216,7 +231,7 @@ export const RegistrationPage = () => {
           if (!isNaN(d.getTime())) {
             userDob = d.toISOString().split('T')[0];
           }
-        } catch (_) {}
+        } catch {}
       }
 
       const userAge = userDob ? calculateAgeFromDob(userDob) : (user.age ? String(user.age) : '');
@@ -237,8 +252,9 @@ export const RegistrationPage = () => {
     }
   }, [user]);
 
+  const deadlineLabel = formatDeadlineLabel(eventConfig?.registrationEndDate);
   const isPastDeadline = eventConfig?.registrationEndDate
-    ? new Date() > new Date(eventConfig.registrationEndDate)
+    ? nowMs > Date.parse(eventConfig.registrationEndDate)
     : false;
   const isRegistrationOpen = eventConfig
     ? eventConfig.registrationOpen && !isPastDeadline
@@ -474,9 +490,8 @@ export const RegistrationPage = () => {
           });
 
           setReceiptData(res.data.data);
-          try { sessionStorage.removeItem('chyk_marathon_pending_reg'); } catch (_) {}
+          try { sessionStorage.removeItem('chyk_marathon_pending_reg'); } catch {}
 
-          // Reset friends form
           setHasFriends(false);
           setFriendsCount(1);
           setFriendsList([createBlankFriend()]);
@@ -484,7 +499,6 @@ export const RegistrationPage = () => {
           setFriendsErrors([{}]);
         }
       } else {
-        // Single participant submission
         const payload = {
           fullName: indForm.fullName.trim(),
           email: normalizeEmail(indForm.email),
@@ -508,7 +522,7 @@ export const RegistrationPage = () => {
           });
 
           setReceiptData(res.data.data);
-          try { sessionStorage.removeItem('chyk_marathon_pending_reg'); } catch (_) {}
+          try { sessionStorage.removeItem('chyk_marathon_pending_reg'); } catch {}
           setIndErrors({});
         }
       }
@@ -602,9 +616,9 @@ export const RegistrationPage = () => {
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
 
-  // Core Bulk Batch Registration Submission Logic
   const executeBulkSubmit = async () => {
     setBulkSubmitting(true);
     setBulkStatus({ success: false, message: null, error: null });
@@ -640,8 +654,7 @@ export const RegistrationPage = () => {
           error: null,
         });
 
-        try { sessionStorage.removeItem('chyk_marathon_pending_reg'); } catch (_) {}
-        // Reset
+        try { sessionStorage.removeItem('chyk_marathon_pending_reg'); } catch {}
         setBulkFile(null);
         setParsedData(null);
       }
@@ -760,7 +773,7 @@ export const RegistrationPage = () => {
           {regContent?.guidelines ? (
             renderNoBreakMiniMarathon(regContent.guidelines)
           ) : (
-            <>Last date of registration is <strong className="text-[var(--text-primary)] font-bold">30 November 2026 (30/11/2026)</strong>. Details will be used to generate your official <span className="whitespace-nowrap inline-block">mini&#8209;marathon</span> pass and certificate.</>
+            <>Last date of registration is <strong className="text-[var(--text-primary)] font-bold">{deadlineLabel}</strong>. Details will be used to generate your official <span className="whitespace-nowrap inline-block">mini&#8209;marathon</span> pass and certificate.</>
           )}
         </p>
 
@@ -868,7 +881,7 @@ export const RegistrationPage = () => {
               <AlertCircle className="w-5 h-5 flex-shrink-0" />
               <span>
                 {isPastDeadline
-                  ? 'Mini-Marathon registration is now closed. The last date to register was 30 November 2026 (30/11/2026).'
+                  ? `Mini-Marathon registration is now closed. The last date to register was ${deadlineLabel}.`
                   : 'Mini-Marathon registration is currently closed by the organizers. Please check back later.'}
               </span>
             </div>

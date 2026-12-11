@@ -27,31 +27,23 @@ export const GeneralEnquiryPopup = ({ onClose, onUserInteracted, isAutoOpened })
   const [timerSeconds, setTimerSeconds] = useState(isAutoOpened ? 10 : null);
   const popupRef = useRef(null);
 
-  // 10s countdown timer on the left side of the X mark for auto-opened popup
   useEffect(() => {
-    if (!isAutoOpened) {
-      setTimerSeconds(null);
-      return;
-    }
+    if (!isAutoOpened) return;
 
-    setTimerSeconds(10);
     const interval = setInterval(() => {
-      setTimerSeconds((prev) => {
-        if (prev === null) return null;
-        if (prev <= 1) {
-          clearInterval(interval);
-          if (onClose) onClose();
-          return 0;
-        }
-        return prev - 1;
-      });
+      setTimerSeconds((prev) => (prev !== null && prev > 0 ? prev - 1 : prev));
     }, 1000);
 
     return () => clearInterval(interval);
-  }, [isAutoOpened, onClose]);
+  }, [isAutoOpened]);
+
+  useEffect(() => {
+    if (isAutoOpened && timerSeconds === 0 && onClose) {
+      onClose();
+    }
+  }, [isAutoOpened, timerSeconds, onClose]);
 
   const handleInteraction = () => {
-    // Cancel the countdown timer when the user focuses or interacts with the form
     setTimerSeconds(null);
     if (onUserInteracted) onUserInteracted();
   };
@@ -148,7 +140,7 @@ export const GeneralEnquiryPopup = ({ onClose, onUserInteracted, isAutoOpened })
         // Persist submitted flag so it won't auto pop-up on future visits
         try {
           localStorage.setItem('chinmaya_general_enquiry_submitted', 'true');
-        } catch (_) {}
+        } catch {}
       } else {
         setErrorMsg(res.data?.message || 'Failed to submit enquiry. Please try again.');
       }
@@ -190,7 +182,7 @@ export const GeneralEnquiryPopup = ({ onClose, onUserInteracted, isAutoOpened })
         </div>
 
         <div className="flex items-center gap-2">
-          {timerSeconds !== null && timerSeconds > 0 && (
+          {isAutoOpened && timerSeconds !== null && timerSeconds > 0 && (
             <div
               className="flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-black/30 border border-white/25 text-white font-mono font-bold text-xs shadow-inner select-none"
               title={`This popup will auto-close in ${timerSeconds} seconds`}
@@ -324,7 +316,7 @@ export const GeneralEnquiryPopup = ({ onClose, onUserInteracted, isAutoOpened })
               </label>
               <textarea
                 name="learningGoal"
-                rows={2.5}
+                rows={2}
                 value={formData.learningGoal}
                 onChange={handleChange}
                 onFocus={onUserInteracted}

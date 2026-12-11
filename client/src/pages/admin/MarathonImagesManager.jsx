@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { mediaService } from '../../services/api';
 import {
   Image as ImageIcon,
@@ -7,7 +7,6 @@ import {
   Edit2,
   RefreshCw,
   Search,
-  ExternalLink,
   Copy,
   Check,
   Flame,
@@ -32,6 +31,16 @@ const MARATHON_SECTIONS = [
   'General',
 ];
 
+const DEFAULT_ADD_FORM = {
+  title: '',
+  section: 'Vertical Poster Carousel',
+  caption: '',
+  altText: 'Anti-Drug Movement Marathon Run 2027 Asset',
+  imageUrl: '',
+  file: null,
+  displayOrder: 1,
+};
+
 export const MarathonImagesManager = () => {
   const [images, setImages] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -40,29 +49,17 @@ export const MarathonImagesManager = () => {
   const [statusMessage, setStatusMessage] = useState({ type: null, text: '' });
   const [copiedId, setCopiedId] = useState(null);
 
-  // Modals
   const [showAddModal, setShowAddModal] = useState(false);
   const [showEditModal, setShowEditModal] = useState(false);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [previewImage, setPreviewImage] = useState(null);
 
-  // Selected item for edit/delete
   const [selectedItem, setSelectedItem] = useState(null);
 
-  // Add Form State
-  const [addMode, setAddMode] = useState('file'); // 'file' | 'url'
-  const [addForm, setAddForm] = useState({
-    title: '',
-    section: 'Vertical Poster Carousel',
-    caption: '',
-    altText: 'Anti-Drug Movement Marathon Run 2026 Asset',
-    imageUrl: '',
-    file: null,
-    displayOrder: 1,
-  });
+  const [addMode, setAddMode] = useState('file');
+  const [addForm, setAddForm] = useState(DEFAULT_ADD_FORM);
   const [uploading, setUploading] = useState(false);
 
-  // Edit Form State
   const [editForm, setEditForm] = useState({
     title: '',
     section: 'Vertical Poster Carousel',
@@ -76,52 +73,65 @@ export const MarathonImagesManager = () => {
   const [updating, setUpdating] = useState(false);
   const [deleting, setDeleting] = useState(false);
 
-  // Load Marathon Images
-  const loadMarathonImages = async () => {
-    setLoading(true);
-    try {
-      // Query images with category=Marathon or pageName=Marathon
-      const res = await mediaService.getMedia({
-        category: 'Marathon',
-        limit: 100,
-        sortBy: 'displayOrder',
-        order: 'asc',
-      });
-
-      const mediaItems =
-        res.data?.data?.items ||
-        (Array.isArray(res.data?.data) ? res.data.data : []);
-
-      if (mediaItems.length > 0) {
-        setImages(mediaItems);
-      } else {
-        // Fallback to fetch by pageName
-        const fallbackRes = await mediaService.getMedia({
-          pageName: 'Marathon',
-          limit: 100,
-        });
-        const fallbackItems =
-          fallbackRes.data?.data?.items ||
-          (Array.isArray(fallbackRes.data?.data) ? fallbackRes.data.data : []);
-        setImages(fallbackItems);
-      }
-    } catch (err) {
-      console.error('Failed to load marathon images:', err);
-      showNotice('error', 'Failed to load marathon images. Please check server connection.');
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    loadMarathonImages();
-  }, []);
-
-  const showNotice = (type, text) => {
+  const showNotice = useCallback((type, text) => {
     setStatusMessage({ type, text });
     setTimeout(() => {
       setStatusMessage({ type: null, text: '' });
     }, 4500);
+  }, []);
+
+  const fetchMarathonImages = useCallback((isActive = () => true) => {
+    return mediaService
+      .getMedia({
+        category: 'Marathon',
+        limit: 100,
+        sortBy: 'displayOrder',
+        order: 'asc',
+      })
+      .then((res) => {
+        const mediaItems =
+          res.data?.data?.items ||
+          (Array.isArray(res.data?.data) ? res.data.data : []);
+
+        if (mediaItems.length > 0) {
+          if (isActive()) setImages(mediaItems);
+          return null;
+        }
+        return mediaService
+          .getMedia({
+            pageName: 'Marathon',
+            limit: 100,
+          })
+          .then((fallbackRes) => {
+            if (!isActive()) return;
+            const fallbackItems =
+              fallbackRes.data?.data?.items ||
+              (Array.isArray(fallbackRes.data?.data) ? fallbackRes.data.data : []);
+            setImages(fallbackItems);
+          });
+      })
+      .catch((err) => {
+        console.error('Failed to load marathon images:', err);
+        if (isActive()) {
+          showNotice('error', 'Failed to load marathon images. Please check server connection.');
+        }
+      })
+      .finally(() => {
+        if (isActive()) setLoading(false);
+      });
+  }, [showNotice]);
+
+  useEffect(() => {
+    let active = true;
+    fetchMarathonImages(() => active);
+    return () => {
+      active = false;
+    };
+  }, [fetchMarathonImages]);
+
+  const loadMarathonImages = () => {
+    setLoading(true);
+    return fetchMarathonImages();
   };
 
   const handleCopyUrl = (url, id) => {
@@ -132,7 +142,6 @@ export const MarathonImagesManager = () => {
     setTimeout(() => setCopiedId(null), 2000);
   };
 
-  // Submit Add Image
   const handleAddSubmit = async (e) => {
     e.preventDefault();
     if (!addForm.title.trim()) {
@@ -167,21 +176,12 @@ export const MarathonImagesManager = () => {
         if (res.data?.success) {
           showNotice('success', 'Image uploaded and added to Marathon website successfully!');
           setShowAddModal(false);
-          setAddForm({
-            title: '',
-            section: 'Vertical Poster Carousel',
-            caption: '',
-            altText: 'Anti-Drug Movement Marathon Run 2026 Asset',
-            imageUrl: '',
-            file: null,
-            displayOrder: 1,
-          });
+          setAddForm(DEFAULT_ADD_FORM);
           loadMarathonImages();
         } else {
           showNotice('error', res.data?.message || 'Failed to upload image');
         }
       } else {
-        // Direct URL mode
         const res = await mediaService.uploadMedia({
           title: addForm.title.trim(),
           category: 'Marathon',
@@ -198,15 +198,7 @@ export const MarathonImagesManager = () => {
         if (res.data?.success) {
           showNotice('success', 'Image URL added to Marathon website assets!');
           setShowAddModal(false);
-          setAddForm({
-            title: '',
-            section: 'Vertical Poster Carousel',
-            caption: '',
-            altText: 'Anti-Drug Movement Marathon Run 2026 Asset',
-            imageUrl: '',
-            file: null,
-            displayOrder: 1,
-          });
+          setAddForm(DEFAULT_ADD_FORM);
           loadMarathonImages();
         } else {
           showNotice('error', res.data?.message || 'Failed to add image');
@@ -220,7 +212,6 @@ export const MarathonImagesManager = () => {
     }
   };
 
-  // Open Edit Modal
   const openEditModal = (item) => {
     setSelectedItem(item);
     setEditForm({
@@ -236,7 +227,6 @@ export const MarathonImagesManager = () => {
     setShowEditModal(true);
   };
 
-  // Submit Edit
   const handleEditSubmit = async (e) => {
     e.preventDefault();
     if (!selectedItem) return;
@@ -292,7 +282,6 @@ export const MarathonImagesManager = () => {
     }
   };
 
-  // Delete Image
   const handleDeleteConfirm = async () => {
     if (!selectedItem) return;
     setDeleting(true);
@@ -314,7 +303,6 @@ export const MarathonImagesManager = () => {
     }
   };
 
-  // Filter images by search & section
   const filteredImages = images.filter((img) => {
     const matchesSection = selectedSection === 'ALL' || img.section === selectedSection;
     const term = search.toLowerCase().trim();
@@ -711,7 +699,7 @@ export const MarathonImagesManager = () => {
                     type="file"
                     required
                     accept="image/*"
-                    onChange={(e) => setAddForm({ ...addForm, file: e.target.files[0] })}
+                    onChange={(e) => setAddForm({ ...addForm, file: e.target.files?.[0] || null })}
                     className="w-full px-3 py-2 rounded-xl bg-[var(--bg-primary)] border border-[var(--border-color)] text-xs font-semibold text-[var(--text-primary)]"
                   />
                   {addForm.file && (
@@ -866,7 +854,7 @@ export const MarathonImagesManager = () => {
                 <input
                   type="file"
                   accept="image/*"
-                  onChange={(e) => setEditForm({ ...editForm, file: e.target.files[0] })}
+                  onChange={(e) => setEditForm({ ...editForm, file: e.target.files?.[0] || null })}
                   className="w-full px-3 py-2 rounded-xl bg-[var(--bg-primary)] border border-[var(--border-color)] text-xs font-semibold text-[var(--text-primary)]"
                 />
               </div>

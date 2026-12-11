@@ -1,4 +1,4 @@
-import { S3Client, PutObjectCommand, DeleteObjectCommand } from '@aws-sdk/client-s3';
+import { S3Client, PutObjectCommand, GetObjectCommand, DeleteObjectCommand } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import dotenv from 'dotenv';
 import path from 'path';
@@ -87,7 +87,7 @@ const getPublicUrl = (key) => {
  */
 export const uploadToR2 = async (buffer, folder = 'chinmaya_assets', mimeType = 'image/jpeg', originalName = 'upload') => {
   if (!isR2Configured()) {
-    // ── Development Fallback: base64 Data URI ─────────────────────────────────
+    // Development fallback: base64 data URI
     const base64Str = buffer.toString('base64');
     const dataUrl = `data:${mimeType};base64,${base64Str}`;
     const devKey = buildObjectKey(folder, originalName, mimeType);
@@ -97,7 +97,6 @@ export const uploadToR2 = async (buffer, folder = 'chinmaya_assets', mimeType = 
     };
   }
 
-  // ── Production: Upload to R2 ─────────────────────────────────────────────
   const key = buildObjectKey(folder, originalName, mimeType);
 
   const command = new PutObjectCommand({
@@ -117,12 +116,7 @@ export const uploadToR2 = async (buffer, folder = 'chinmaya_assets', mimeType = 
   };
 };
 
-/**
- * Alias: uploadToCloudinary → uploadToR2
- * Maintains backward-compatible API so all existing callers work without change.
- * The signature is augmented with originalName; callers that don't pass it get
- * a generated name derived from mimeType.
- */
+/** Alias kept for legacy callers still importing uploadToCloudinary. */
 export const uploadToCloudinary = uploadToR2;
 
 /**
@@ -142,7 +136,6 @@ export const deleteFromR2 = async (key) => {
     await r2Client.send(command);
     console.log(`[R2] Deleted object: ${key}`);
   } catch (err) {
-    // Non-fatal: log and continue
     console.error(`[R2] Failed to delete object ${key}:`, err.message);
   }
 };
@@ -157,7 +150,7 @@ export const deleteFromR2 = async (key) => {
 export const getPresignedUrl = async (key, expiresIn = 900) => {
   if (!isR2Configured()) return null;
 
-  const command = new PutObjectCommand({
+  const command = new GetObjectCommand({
     Bucket: process.env.R2_BUCKET_NAME,
     Key: key,
   });

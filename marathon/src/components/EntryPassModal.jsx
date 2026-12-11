@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { CheckCircle, Download, Printer, X, Users, User } from 'lucide-react';
 import { EntryPass } from './EntryPass';
 import { downloadEntryPassAsImage, printEntryPass } from '../utils/entryPassGenerator';
@@ -11,8 +11,8 @@ export const EntryPassModal = ({ data, eventConfig, onClose }) => {
   const [downloading, setDownloading] = useState(false);
   const [downloadSuccess, setDownloadSuccess] = useState(false);
   const isSavingRef = useRef(false);
+  const successTimerRef = useRef(null);
 
-  // Group handling: check if multiple participants were returned
   const isGroup = Boolean(data?.isGroup || (Array.isArray(data?.participants) && data.participants.length > 1));
   const participantsList = isGroup
     ? data.participants
@@ -21,7 +21,16 @@ export const EntryPassModal = ({ data, eventConfig, onClose }) => {
     : [];
 
   const [activeParticipantIndex, setActiveParticipantIndex] = useState(0);
-  const activeRecord = participantsList[activeParticipantIndex] || participantsList[0] || data;
+  const safeActiveIndex = activeParticipantIndex < participantsList.length ? activeParticipantIndex : 0;
+  const activeRecord = participantsList[safeActiveIndex] || participantsList[0] || data;
+
+  useEffect(() => {
+    return () => {
+      if (successTimerRef.current) {
+        clearTimeout(successTimerRef.current);
+      }
+    };
+  }, []);
 
   if (!data) return null;
 
@@ -40,7 +49,8 @@ export const EntryPassModal = ({ data, eventConfig, onClose }) => {
       const success = await downloadEntryPassAsImage('official-entry-pass', filename);
       if (success) {
         setDownloadSuccess(true);
-        setTimeout(() => setDownloadSuccess(false), 4000);
+        if (successTimerRef.current) clearTimeout(successTimerRef.current);
+        successTimerRef.current = setTimeout(() => setDownloadSuccess(false), 4000);
       }
     } catch (err) {
       console.error('Failed to download entry pass:', err);
@@ -88,7 +98,9 @@ export const EntryPassModal = ({ data, eventConfig, onClose }) => {
       <div className="bg-[var(--bg-secondary)] border border-[var(--border-color)] rounded-[32px] max-w-xl w-full p-6 sm:p-8 relative shadow-2xl space-y-6 my-auto">
         
         <button
+          type="button"
           onClick={onClose}
+          aria-label="Close entry pass modal"
           className="absolute top-5 right-5 p-2 rounded-full bg-[var(--bg-tertiary)] text-[var(--text-muted)] hover:text-red-500 transition-colors"
           title="Close"
         >
@@ -120,7 +132,7 @@ export const EntryPassModal = ({ data, eventConfig, onClose }) => {
                     type="button"
                     onClick={() => setActiveParticipantIndex(idx)}
                     className={`flex-1 min-w-[130px] py-2 px-3 rounded-xl text-xs font-black transition-all flex items-center justify-center gap-1.5 ${
-                      activeParticipantIndex === idx
+                      safeActiveIndex === idx
                         ? 'bg-[var(--orange)] text-white shadow-md'
                         : 'text-[var(--text-primary)] hover:bg-[var(--bg-secondary)]'
                     }`}
@@ -139,7 +151,7 @@ export const EntryPassModal = ({ data, eventConfig, onClose }) => {
 
           <div className="flex items-center justify-center gap-2 pt-1">
             <span className="text-xs font-bold text-[var(--text-muted)] uppercase tracking-wider">
-              {isGroup ? `${activeParticipantIndex === 0 ? 'Your' : `Friend ${activeParticipantIndex}'s`} Pass ID:` : 'Registration ID:'}
+              {isGroup ? `${safeActiveIndex === 0 ? 'Your' : `Friend ${safeActiveIndex}'s`} Pass ID:` : 'Registration ID:'}
             </span>
             <span className="text-base sm:text-lg font-black font-mono text-[var(--orange)] bg-[var(--orange)]/10 px-3 py-0.5 rounded-lg border border-[var(--orange)]/30">
               {activeRecord?.registrationId}
@@ -167,7 +179,7 @@ export const EntryPassModal = ({ data, eventConfig, onClose }) => {
               {downloading
                 ? 'GENERATING ENTRY PASS...'
                 : isGroup
-                ? `Save Pass for ${activeRecord?.fullName || (activeParticipantIndex === 0 ? 'Participant 1' : 'Participant 2')}`
+                ? `Save Pass for ${activeRecord?.fullName || (safeActiveIndex === 0 ? 'Participant 1' : 'Participant 2')}`
                 : 'Save Entry Pass'}
             </span>
           </button>

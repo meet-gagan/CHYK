@@ -9,7 +9,6 @@ import {
   CheckCircle,
   AlertCircle,
   Loader2,
-  Sparkles,
   ArrowRight,
 } from 'lucide-react';
 import { volunteerService } from '../services/api';
@@ -25,27 +24,31 @@ const INTEREST_SUGGESTIONS = [
   'Logistics & Helpdesk',
 ];
 
+function getLocalDateString() {
+  const now = new Date();
+  const year = now.getFullYear();
+  const month = String(now.getMonth() + 1).padStart(2, '0');
+  const day = String(now.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
+
 export const VolunteerModal = ({ isOpen, onClose }) => {
   const { normalUser } = useAuth();
+  const [todayDate] = useState(getLocalDateString);
   const [formData, setFormData] = useState({
-    fullName: normalUser?.fullName || '',
+    fullName: null,
     dob: '',
-    phone: normalUser?.phone || '',
-    email: normalUser?.email || '',
+    phone: null,
+    email: null,
     interest: '',
   });
 
-  // Sync devotee info when normalUser becomes available
-  React.useEffect(() => {
-    if (normalUser) {
-      setFormData((prev) => ({
-        ...prev,
-        fullName: prev.fullName || normalUser.fullName || '',
-        phone: prev.phone || normalUser.phone || '',
-        email: prev.email || normalUser.email || '',
-      }));
-    }
-  }, [normalUser]);
+  const resolvedFormData = {
+    ...formData,
+    fullName: formData.fullName ?? (normalUser?.fullName || ''),
+    phone: formData.phone ?? (normalUser?.phone || ''),
+    email: formData.email ?? (normalUser?.email || ''),
+  };
 
   const [loading, setLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
@@ -73,25 +76,24 @@ export const VolunteerModal = ({ isOpen, onClose }) => {
     e.preventDefault();
     setErrorMessage('');
 
-    // Basic Validation
-    if (!formData.fullName.trim()) {
+    if (!resolvedFormData.fullName.trim()) {
       setErrorMessage('Please enter your full name.');
       return;
     }
-    if (!formData.dob) {
+    if (!resolvedFormData.dob) {
       setErrorMessage('Please provide your date of birth.');
       return;
     }
-    const cleanPhone = formData.phone.replace(/\D/g, '').slice(-10);
+    const cleanPhone = resolvedFormData.phone.replace(/\D/g, '').slice(-10);
     if (cleanPhone.length !== 10) {
       setErrorMessage('Please enter a valid 10-digit mobile number.');
       return;
     }
-    if (!formData.email.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email)) {
+    if (!resolvedFormData.email.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(resolvedFormData.email)) {
       setErrorMessage('Please enter a valid email address.');
       return;
     }
-    if (!formData.interest.trim()) {
+    if (!resolvedFormData.interest.trim()) {
       setErrorMessage('Please tell us about your interest in volunteering.');
       return;
     }
@@ -99,11 +101,11 @@ export const VolunteerModal = ({ isOpen, onClose }) => {
     setLoading(true);
     try {
       const res = await volunteerService.submitVolunteer({
-        fullName: formData.fullName.trim(),
-        dob: formData.dob,
+        fullName: resolvedFormData.fullName.trim(),
+        dob: resolvedFormData.dob,
         phone: cleanPhone,
-        email: formData.email.trim().toLowerCase(),
-        interest: formData.interest.trim(),
+        email: resolvedFormData.email.trim().toLowerCase(),
+        interest: resolvedFormData.interest.trim(),
       });
 
       if (res.data?.success) {
@@ -124,17 +126,14 @@ export const VolunteerModal = ({ isOpen, onClose }) => {
     setIsSuccess(false);
     setErrorMessage('');
     setFormData({
-      fullName: '',
+      fullName: null,
       dob: '',
-      phone: '',
-      email: '',
+      phone: null,
+      email: null,
       interest: '',
     });
     onClose();
   };
-
-  // Max DOB is today
-  const todayDate = new Date().toISOString().split('T')[0];
 
   return (
     <div
@@ -191,16 +190,16 @@ export const VolunteerModal = ({ isOpen, onClose }) => {
 
               <div className="p-4 rounded-2xl bg-amber-50/70 border border-amber-200/60 text-left text-xs space-y-1 text-slate-700 max-w-sm mx-auto">
                 <p>
-                  <strong className="text-slate-900">Name:</strong> {formData.fullName}
+                  <strong className="text-slate-900">Name:</strong> {resolvedFormData.fullName}
                 </p>
                 <p>
-                  <strong className="text-slate-900">Phone:</strong> +91 {formData.phone}
+                  <strong className="text-slate-900">Phone:</strong> +91 {resolvedFormData.phone}
                 </p>
                 <p>
-                  <strong className="text-slate-900">Email:</strong> {formData.email}
+                  <strong className="text-slate-900">Email:</strong> {resolvedFormData.email}
                 </p>
                 <p>
-                  <strong className="text-slate-900">Interest:</strong> {formData.interest}
+                  <strong className="text-slate-900">Interest:</strong> {resolvedFormData.interest}
                 </p>
               </div>
 
@@ -230,7 +229,7 @@ export const VolunteerModal = ({ isOpen, onClose }) => {
                   <input
                     type="text"
                     name="fullName"
-                    value={formData.fullName}
+                    value={resolvedFormData.fullName}
                     onChange={handleChange}
                     placeholder="Enter your full name"
                     required
@@ -249,7 +248,7 @@ export const VolunteerModal = ({ isOpen, onClose }) => {
                     type="date"
                     name="dob"
                     max={todayDate}
-                    value={formData.dob}
+                    value={resolvedFormData.dob}
                     onChange={handleChange}
                     required
                     className="w-full pl-10 pr-3.5 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-[var(--orange)] focus:border-transparent transition-all"
@@ -268,7 +267,7 @@ export const VolunteerModal = ({ isOpen, onClose }) => {
                       type="tel"
                       name="phone"
                       maxLength={10}
-                      value={formData.phone}
+                      value={resolvedFormData.phone}
                       onChange={(e) => {
                         const val = e.target.value.replace(/\D/g, '');
                         setFormData((prev) => ({ ...prev, phone: val }));
@@ -290,7 +289,7 @@ export const VolunteerModal = ({ isOpen, onClose }) => {
                     <input
                       type="email"
                       name="email"
-                      value={formData.email}
+                      value={resolvedFormData.email}
                       onChange={handleChange}
                       placeholder="name@example.com"
                       required
@@ -307,7 +306,7 @@ export const VolunteerModal = ({ isOpen, onClose }) => {
 
                 <div className="flex flex-wrap gap-1.5 mb-2.5">
                   {INTEREST_SUGGESTIONS.map((tag) => {
-                    const isSelected = formData.interest.includes(tag);
+                    const isSelected = resolvedFormData.interest.includes(tag);
                     return (
                       <button
                         key={tag}
@@ -328,7 +327,7 @@ export const VolunteerModal = ({ isOpen, onClose }) => {
                 <textarea
                   name="interest"
                   rows={3}
-                  value={formData.interest}
+                  value={resolvedFormData.interest}
                   onChange={handleChange}
                   required
                   className="w-full p-3 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-[var(--orange)] focus:border-transparent transition-all leading-relaxed resize-none"

@@ -4,8 +4,7 @@ import { EntryPass } from './EntryPass';
 import { downloadEntryPassAsImage, printEntryPass } from '../utils/entryPassGenerator';
 
 /**
- * Registration Success & Entry Pass Modal
- * Replaces the old ticket modal completely with the official Entry Pass.
+ * Registration Success & Entry Pass Modal.
  */
 export const EntryPassModal = ({ data, eventConfig, onClose }) => {
   const [downloading, setDownloading] = useState(false);
@@ -77,6 +76,7 @@ export const EntryPassModal = ({ data, eventConfig, onClose }) => {
       <div className="bg-[var(--bg-secondary)] border border-[var(--border-color)] rounded-[32px] max-w-xl w-full p-6 sm:p-8 relative shadow-2xl space-y-6 my-auto">
         
         <button
+          type="button"
           onClick={onClose}
           className="absolute top-5 right-5 p-2 rounded-full bg-[var(--bg-tertiary)] text-[var(--text-muted)] hover:text-red-500 transition-colors"
           title="Close"
@@ -158,6 +158,7 @@ export const EntryPassModal = ({ data, eventConfig, onClose }) => {
 
         <div className="pt-2 text-center">
           <button
+            type="button"
             onClick={onClose}
             className="text-xs font-bold text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors py-1"
           >

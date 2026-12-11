@@ -1,12 +1,7 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import {
   Shield,
   User,
-  Phone,
-  Mail,
-  Briefcase,
-  Calendar,
-  Lock,
   CheckCircle,
   AlertTriangle,
   RefreshCw,
@@ -19,9 +14,8 @@ import { adminService } from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
 
 export const AdminProfileManager = () => {
-  const { adminUser, updateAdminUser } = useAuth();
+  const { updateAdminUser } = useAuth();
 
-  // Profile Form State
   const [profile, setProfile] = useState(null);
   const [loadingProfile, setLoadingProfile] = useState(true);
   const [savingProfile, setSavingProfile] = useState(false);
@@ -34,7 +28,6 @@ export const AdminProfileManager = () => {
   });
   const [profileFeedback, setProfileFeedback] = useState({ type: null, message: '' });
 
-  // Password Change Form State
   const [pwdForm, setPwdForm] = useState({
     currentPassword: '',
     newPassword: '',
@@ -45,36 +38,43 @@ export const AdminProfileManager = () => {
   const [savingPwd, setSavingPwd] = useState(false);
   const [pwdFeedback, setPwdFeedback] = useState({ type: null, message: '' });
 
-  const fetchAdminProfile = async () => {
+  const loadAdminProfile = useCallback(() => {
+    adminService
+      .getProfile()
+      .then((res) => {
+        if (res.data?.success) {
+          const data = res.data.data;
+          setProfile(data);
+          setProfileForm({
+            fullName: data.fullName || '',
+            email: data.email || '',
+            phone: data.phone || '',
+            profession: data.profession || '',
+            age: data.age || '',
+          });
+        }
+      })
+      .catch((err) => {
+        console.error('Failed to fetch admin profile:', err);
+        setProfileFeedback({
+          type: 'error',
+          message: err.response?.data?.message || 'Failed to load administrator profile.',
+        });
+      })
+      .finally(() => {
+        setLoadingProfile(false);
+      });
+  }, []);
+
+  const fetchAdminProfile = () => {
     setLoadingProfile(true);
     setProfileFeedback({ type: null, message: '' });
-    try {
-      const res = await adminService.getProfile();
-      if (res.data?.success) {
-        const data = res.data.data;
-        setProfile(data);
-        setProfileForm({
-          fullName: data.fullName || '',
-          email: data.email || '',
-          phone: data.phone || '',
-          profession: data.profession || '',
-          age: data.age || '',
-        });
-      }
-    } catch (err) {
-      console.error('Failed to fetch admin profile:', err);
-      setProfileFeedback({
-        type: 'error',
-        message: err.response?.data?.message || 'Failed to load administrator profile.',
-      });
-    } finally {
-      setLoadingProfile(false);
-    }
+    loadAdminProfile();
   };
 
   useEffect(() => {
-    fetchAdminProfile();
-  }, []);
+    loadAdminProfile();
+  }, [loadAdminProfile]);
 
   const handleProfileSubmit = async (e) => {
     e.preventDefault();

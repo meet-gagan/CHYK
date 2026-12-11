@@ -1,8 +1,6 @@
 import MarathonSiteSettings from '../models/MarathonSiteSettings.js';
 
-/**
- * Helper to ensure a marathon site settings document exists in the DB.
- */
+// Ensure the marathon site settings document exists, creating defaults if missing
 const getOrCreateMarathonSettings = async () => {
   let settings = await MarathonSiteSettings.findOne({ key: 'marathon' });
   if (!settings) {
@@ -42,7 +40,7 @@ export const getMarathonSiteSettings = async (req, res) => {
  */
 export const updateMarathonSiteSettings = async (req, res) => {
   try {
-    const { isLive } = req.body;
+    const { isLive } = req.body || {};
     let settings = await getOrCreateMarathonSettings();
 
     if (typeof isLive === 'boolean' || isLive === 'true' || isLive === 'false') {

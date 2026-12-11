@@ -1,7 +1,4 @@
-/* ==========================================================================
-   Constant Floating General Enquiries Button at Right Bottom Corner
-   Fixed position without scroll movement.
-   ========================================================================== */
+/* Fixed floating General Enquiries button at the bottom-right corner */
 
 .floating-general-enquiry-btn {
   position: fixed;

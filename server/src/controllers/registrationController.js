@@ -8,9 +8,40 @@ import { normalizeEmail, normalizePhone } from '../utils/validationUtils.js';
 import Papa from 'papaparse';
 import * as XLSX from 'xlsx';
 
+const parseSpreadsheetRows = (file) => {
+  const buffer = file.buffer;
+  if (file.originalname.match(/\.csv$/i)) {
+    const text = buffer.toString('utf-8');
+    const parsed = Papa.parse(text, { header: true, skipEmptyLines: true });
+    return parsed.data;
+  }
+  const workbook = XLSX.read(buffer, { type: 'buffer' });
+  const sheetName = workbook.SheetNames[0];
+  const sheet = workbook.Sheets[sheetName];
+  return XLSX.utils.sheet_to_json(sheet);
+};
+
 /**
  * Check if marathon registration is currently open in EventConfig
  */
+const formatDeadlineLabel = (dateValue) => {
+  const d = new Date(dateValue);
+  if (Number.isNaN(d.getTime())) return '30 January 2027 (30/01/2027)';
+  const longDate = d.toLocaleDateString('en-IN', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+    timeZone: 'Asia/Kolkata',
+  });
+  const shortDate = d.toLocaleDateString('en-GB', {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+    timeZone: 'Asia/Kolkata',
+  });
+  return `${longDate} (${shortDate})`;
+};
+
 const checkEventRegistrationOpen = async () => {
   const config = await EventConfig.findOne();
   if (config) {
@@ -20,7 +51,7 @@ const checkEventRegistrationOpen = async () => {
       return {
         isOpen: false,
         message: isPastDeadline
-          ? 'Registration closed. The last date to register was 30 November 2026 (30/11/2026).'
+          ? `Registration closed. The last date to register was ${formatDeadlineLabel(config.registrationEndDate)}.`
           : 'Registration is currently closed by the organizers.',
       };
     }
@@ -112,7 +143,7 @@ export const submitIndividualRegistration = async (req, res) => {
 };
 
 /**
- * Backward compatibility alias for group registrations
+ * Alias for group registrations
  */
 export const submitGroupRegistration = submitIndividualRegistration;
 
@@ -139,7 +170,7 @@ export const submitSchoolCollegeRegistration = async (req, res) => {
       if (typeof studentsData === 'string') {
         try {
           parsedStudents = JSON.parse(studentsData);
-        } catch (e) {
+        } catch {
           parsedStudents = [];
         }
       } else if (Array.isArray(studentsData)) {
@@ -148,17 +179,7 @@ export const submitSchoolCollegeRegistration = async (req, res) => {
     }
 
     if ((!parsedStudents || parsedStudents.length === 0) && req.file) {
-      const buffer = req.file.buffer;
-      if (req.file.originalname.match(/\.csv$/i)) {
-        const text = buffer.toString('utf-8');
-        const parsed = Papa.parse(text, { header: true, skipEmptyLines: true });
-        parsedStudents = parsed.data;
-      } else {
-        const workbook = XLSX.read(buffer, { type: 'buffer' });
-        const sheetName = workbook.SheetNames[0];
-        const sheet = workbook.Sheets[sheetName];
-        parsedStudents = XLSX.utils.sheet_to_json(sheet);
-      }
+      parsedStudents = parseSpreadsheetRows(req.file);
     }
 
     const actor = req.marathonUser || req.user;
@@ -226,7 +247,7 @@ export const submitSchoolCollegeRegistration = async (req, res) => {
 };
 
 /**
- * Backward compatibility alias for submitBulkRegistration
+ * Alias for bulk school/college registrations
  */
 export const submitBulkRegistration = submitSchoolCollegeRegistration;
 
@@ -271,7 +292,7 @@ export const getRegistrationById = async (req, res) => {
         (registration.marathonUserId && registration.marathonUserId.toString() === mId) ||
         (registration.userId && registration.userId.toString() === mId) ||
         (registration.registeredBy && registration.registeredBy.toString() === mId) ||
-        (mEmail && registration.email && registration.email === mEmail) ||
+        (mEmail && registration.email && normalizeEmail(registration.email) === mEmail) ||
         (mPhone && registration.contactNumber && registration.contactNumber === mPhone);
 
       if (!isMarathonOwner) {
@@ -384,19 +405,7 @@ export const parseSpreadsheetFile = async (req, res) => {
       return res.status(400).json({ success: false, message: 'No file uploaded' });
     }
 
-    const buffer = req.file.buffer;
-    let rows = [];
-
-    if (req.file.originalname.match(/\.csv$/i)) {
-      const text = buffer.toString('utf-8');
-      const parsed = Papa.parse(text, { header: true, skipEmptyLines: true });
-      rows = parsed.data;
-    } else {
-      const workbook = XLSX.read(buffer, { type: 'buffer' });
-      const sheetName = workbook.SheetNames[0];
-      const sheet = workbook.Sheets[sheetName];
-      rows = XLSX.utils.sheet_to_json(sheet);
-    }
+    const rows = parseSpreadsheetRows(req.file);
 
     let validRows = 0;
     let invalidRows = 0;
@@ -471,7 +480,7 @@ export const getInstitutions = async (req, res) => {
     const names = list.map((item) => item.name);
     const finalNames = names.length > 0 ? names : adoniInstitutionsList;
     res.json({ success: true, data: finalNames });
-  } catch (err) {
+  } catch {
     res.json({ success: true, data: adoniInstitutionsList });
   }
 };

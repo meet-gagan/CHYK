@@ -3,6 +3,18 @@ import Registration from '../models/Registration.js';
 import ContactMessage from '../models/ContactMessage.js';
 import { normalizeEmail, normalizePhone } from '../utils/validationUtils.js';
 
+const buildContactFilter = (user) => {
+  const cleanEmail = normalizeEmail(user.email);
+  const cleanPhone = normalizePhone(user.phone);
+  return {
+    $or: [
+      { userId: user._id },
+      ...(cleanEmail ? [{ email: cleanEmail }] : []),
+      ...(cleanPhone ? [{ phone: cleanPhone }] : []),
+    ],
+  };
+};
+
 const buildMarathonRegistrationFilter = (marathonUser) => {
   const orConditions = [{ marathonUserId: marathonUser._id }, { userId: marathonUser._id }];
   const cleanEmail = normalizeEmail(marathonUser.email);
@@ -75,16 +87,7 @@ export const getMarathonUserRegistrations = async (req, res) => {
 export const getMarathonUserActivities = async (req, res) => {
   try {
     const user = req.marathonUser;
-    const cleanEmail = normalizeEmail(user.email);
-    const cleanPhone = normalizePhone(user.phone);
-
-    const contactFilter = {
-      $or: [
-        { userId: user._id },
-        ...(cleanEmail ? [{ email: cleanEmail }] : []),
-        ...(cleanPhone ? [{ phone: cleanPhone }] : []),
-      ],
-    };
+    const contactFilter = buildContactFilter(user);
 
     const [marathonRegistrations, contactMessages] = await Promise.all([
       fetchCombinedUserRegistrations(user),
@@ -117,17 +120,7 @@ export const getMarathonUserActivities = async (req, res) => {
  */
 export const getMarathonUserConnections = async (req, res) => {
   try {
-    const user = req.marathonUser;
-    const cleanEmail = normalizeEmail(user.email);
-    const cleanPhone = normalizePhone(user.phone);
-
-    const messages = await ContactMessage.find({
-      $or: [
-        { userId: user._id },
-        ...(cleanEmail ? [{ email: cleanEmail }] : []),
-        ...(cleanPhone ? [{ phone: cleanPhone }] : []),
-      ],
-    })
+    const messages = await ContactMessage.find(buildContactFilter(req.marathonUser))
       .sort({ createdAt: -1 })
       .lean();
 

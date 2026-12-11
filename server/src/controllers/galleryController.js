@@ -4,7 +4,6 @@ import GalleryMedia from '../models/GalleryMedia.js';
 import { uploadToR2, deleteFromR2 } from '../config/r2.js';
 import { seedGalleryInitialData } from '../utils/gallerySeed.js';
 
-// Helper to sanitize slug
 const generateSlug = (name) => {
   return (name || '')
     .toString()
@@ -16,8 +15,19 @@ const generateSlug = (name) => {
     .replace(/^-+|-+$/g, '');
 };
 
-// Helper to check valid ObjectId
 const isValidObjectId = (id) => mongoose.Types.ObjectId.isValid(id);
+
+const escapeRegex = (str) => str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+const formatGalleryMediaItem = (item, isTempleFolder) => ({
+  ...item,
+  category: '',
+  tag: isTempleFolder ? '' : (item.tag || ''),
+  media_url: item.url,
+  media_type: item.mediaType,
+  thumbnail_url: item.thumbnailUrl || (item.mediaType === 'video' ? '' : item.url),
+  display_order: item.displayOrder,
+});
 
 // PUBLIC ENDPOINTS
 
@@ -35,7 +45,6 @@ export const getPublicFolders = async (req, res) => {
       .sort({ displayOrder: 1, createdAt: -1 })
       .lean();
 
-    // Calculate media counts for each folder
     const folderIds = folders.map((f) => f._id);
     const mediaCounts = await GalleryMedia.aggregate([
       {
@@ -60,7 +69,7 @@ export const getPublicFolders = async (req, res) => {
 
     const countMap = {};
     mediaCounts.forEach((c) => {
-      countMap[c._id.toString()] = c;
+      if (c._id) countMap[c._id.toString()] = c;
     });
 
     const enrichedFolders = folders.map((f) => {
@@ -104,7 +113,6 @@ export const getPublicFolder = async (req, res) => {
 
     let folder = await GalleryFolder.findOne(query).lean();
 
-    // If initial folder query fails, try seeding first
     if (!folder) {
       await seedGalleryInitialData();
       folder = await GalleryFolder.findOne(query).lean();
@@ -204,7 +212,7 @@ export const getPublicFolderMedia = async (req, res) => {
     }
 
     if (search && search.trim()) {
-      const q = new RegExp(search.trim(), 'i');
+      const q = new RegExp(escapeRegex(search.trim()), 'i');
       mediaFilter.$or = [
         { title: q },
         { description: q },
@@ -218,16 +226,7 @@ export const getPublicFolderMedia = async (req, res) => {
       .lean();
 
     const isTempleFolder = folder.slug === 'shri-shantamalleshwara-swami-temple-images';
-
-    const formattedMedia = media.map((item) => ({
-      ...item,
-      category: '',
-      tag: isTempleFolder ? '' : (item.tag || ''),
-      media_url: item.url,
-      media_type: item.mediaType,
-      thumbnail_url: item.thumbnailUrl || (item.mediaType === 'video' ? '' : item.url),
-      display_order: item.displayOrder,
-    }));
+    const formattedMedia = media.map((item) => formatGalleryMediaItem(item, isTempleFolder));
 
     res.json({
       success: true,
@@ -272,7 +271,7 @@ export const getAdminFolders = async (req, res) => {
     }
 
     if (search && search.trim()) {
-      const q = new RegExp(search.trim(), 'i');
+      const q = new RegExp(escapeRegex(search.trim()), 'i');
       filter.$or = [{ name: q }, { slug: q }, { description: q }];
     }
 
@@ -280,7 +279,6 @@ export const getAdminFolders = async (req, res) => {
       .sort({ displayOrder: 1, createdAt: -1 })
       .lean();
 
-    // Aggregate counts
     const [mediaCounts, totalMediaCount, totalImageCount, totalVideoCount, publishedFoldersCount, draftFoldersCount] =
       await Promise.all([
         GalleryMedia.aggregate([
@@ -306,7 +304,7 @@ export const getAdminFolders = async (req, res) => {
 
     const countMap = {};
     mediaCounts.forEach((c) => {
-      countMap[c._id.toString()] = c;
+      if (c._id) countMap[c._id.toString()] = c;
     });
 
     const enrichedFolders = folders.map((f) => {
@@ -429,7 +427,6 @@ export const createFolder = async (req, res) => {
       slug = `folder-${Date.now()}`;
     }
 
-    // Check duplicate slug
     const existing = await GalleryFolder.findOne({ slug });
     if (existing) {
       return res.status(400).json({
@@ -441,7 +438,6 @@ export const createFolder = async (req, res) => {
 
     let finalCoverImage = coverImage || '';
 
-    // If file uploaded as cover image
     if (req.file) {
       const folderPath = 'chinmaya/gallery/covers';
       const result = await uploadToR2(
@@ -637,7 +633,6 @@ export const deleteFolder = async (req, res) => {
       });
     }
 
-    // Find and delete all media items in this folder
     const mediaItems = await GalleryMedia.find({ folderId: folder._id });
     for (const item of mediaItems) {
       if (item.publicId) {
@@ -646,7 +641,6 @@ export const deleteFolder = async (req, res) => {
     }
     await GalleryMedia.deleteMany({ folderId: folder._id });
 
-    // Delete folder
     await GalleryFolder.findByIdAndDelete(id);
 
     res.json({
@@ -702,7 +696,7 @@ export const getAdminFolderMedia = async (req, res) => {
     }
 
     if (search && search.trim()) {
-      const q = new RegExp(search.trim(), 'i');
+      const q = new RegExp(escapeRegex(search.trim()), 'i');
       filter.$or = [{ title: q }, { description: q }, { tag: q }];
     }
 
@@ -711,16 +705,7 @@ export const getAdminFolderMedia = async (req, res) => {
       .lean();
 
     const isTempleFolder = folder.slug === 'shri-shantamalleshwara-swami-temple-images';
-
-    const formattedMedia = media.map((item) => ({
-      ...item,
-      category: '',
-      tag: isTempleFolder ? '' : (item.tag || ''),
-      media_url: item.url,
-      media_type: item.mediaType,
-      thumbnail_url: item.thumbnailUrl || (item.mediaType === 'video' ? '' : item.url),
-      display_order: item.displayOrder,
-    }));
+    const formattedMedia = media.map((item) => formatGalleryMediaItem(item, isTempleFolder));
 
     res.json({
       success: true,
@@ -790,6 +775,11 @@ export const uploadFolderMedia = async (req, res) => {
     }
     const insertedMedia = [];
 
+    const parsedDisplayOrder =
+      displayOrder !== undefined && displayOrder !== '' && Number.isFinite(Number(displayOrder))
+        ? Number(displayOrder)
+        : null;
+
     // CASE 1: Uploading files (multipart)
     if (files && files.length > 0) {
       const currentHighestOrderDoc = await GalleryMedia.findOne({ folderId: folder._id })
@@ -799,7 +789,7 @@ export const uploadFolderMedia = async (req, res) => {
       let nextOrder = (currentHighestOrderDoc?.displayOrder || 0) + 1;
 
       for (const file of files) {
-        const isVideo = file.mimetype.startsWith('video/');
+        const isVideo = (file.mimetype || '').startsWith('video/');
         const targetType = isVideo ? 'video' : 'image';
         const folderR2Path = `chinmaya/gallery/${targetType}s`;
 
@@ -810,7 +800,7 @@ export const uploadFolderMedia = async (req, res) => {
           file.originalname
         );
 
-        const cleanOriginalName = file.originalname.replace(/\.[^/.]+$/, '').replace(/[-_]/g, ' ');
+        const cleanOriginalName = (file.originalname || 'media').replace(/\.[^/.]+$/, '').replace(/[-_]/g, ' ');
         const mediaDoc = new GalleryMedia({
           folderId: folder._id,
           mediaType: targetType,
@@ -819,8 +809,8 @@ export const uploadFolderMedia = async (req, res) => {
           title: (title && files.length === 1) ? title.trim() : cleanOriginalName,
           description: (description && files.length === 1) ? description.trim() : '',
           category: (category || '').trim(),
-          tag: tag.trim() || '',
-          displayOrder: (displayOrder !== undefined && files.length === 1) ? Number(displayOrder) : nextOrder++,
+          tag: (tag || '').trim(),
+          displayOrder: (parsedDisplayOrder !== null && files.length === 1) ? parsedDisplayOrder : nextOrder++,
           status: ['published', 'draft'].includes((status || '').toLowerCase()) ? status.toLowerCase() : 'published',
           fileSize: file.size || file.buffer.length,
           mimeType: file.mimetype,
@@ -855,8 +845,8 @@ export const uploadFolderMedia = async (req, res) => {
         title: (title || '').trim() || 'Media Item',
         description: (description || '').trim(),
         category: (category || '').trim(),
-        tag: tag.trim() || '',
-        displayOrder: displayOrder !== undefined ? Number(displayOrder) : nextOrder,
+        tag: (tag || '').trim(),
+        displayOrder: parsedDisplayOrder !== null ? parsedDisplayOrder : nextOrder,
         status: ['published', 'draft'].includes((status || '').toLowerCase()) ? status.toLowerCase() : 'published',
         publicId: `ext_${Date.now()}`,
         createdBy: req.user?._id,
@@ -1021,7 +1011,7 @@ export const reorderFolderMedia = async (req, res) => {
           update: { displayOrder: index + 1 },
         },
       }));
-      await GalleryMedia.bulkWrite(bulkOps);
+      if (bulkOps.length > 0) await GalleryMedia.bulkWrite(bulkOps);
     } else if (Array.isArray(items)) {
       const bulkOps = items.map((item) => ({
         updateOne: {
@@ -1029,7 +1019,7 @@ export const reorderFolderMedia = async (req, res) => {
           update: { displayOrder: Number(item.displayOrder) || 0 },
         },
       }));
-      await GalleryMedia.bulkWrite(bulkOps);
+      if (bulkOps.length > 0) await GalleryMedia.bulkWrite(bulkOps);
     } else {
       return res.status(400).json({
         success: false,

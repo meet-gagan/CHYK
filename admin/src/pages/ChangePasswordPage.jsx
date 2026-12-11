@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { adminAuthService } from '../services/adminApi';
-import { KeyRound, Lock, Eye, EyeOff, Save, CheckCircle, AlertTriangle } from 'lucide-react';
+import { KeyRound, Eye, EyeOff, CheckCircle, AlertTriangle } from 'lucide-react';
 
 export const ChangePasswordPage = () => {
   const [form, setForm] = useState({

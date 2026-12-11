@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
-import { CountdownTimer } from '../CountdownTimer';
 import heroRunnersImage from '../../assets/hero-runners-2026-new.jpg';
 import { renderNoBreakMiniMarathon, formatMiniMarathonText } from '../../utils/textUtils';
 import {
@@ -13,7 +12,7 @@ import {
   ChevronDown,
 } from 'lucide-react';
 
-export const SectionRenderer = ({ section, eventConfig, banners, activities, faqs }) => {
+export const SectionRenderer = ({ section, faqs }) => {
   const [openFaq, setOpenFaq] = useState(null);
   const { isUserAuthenticated, openAuthModal } = useAuth();
   const navigate = useNavigate();
@@ -35,8 +34,6 @@ export const SectionRenderer = ({ section, eventConfig, banners, activities, faq
   };
 
   if (!section || !section.isEnabled) return null;
-
-  const eventDateStr = eventConfig?.eventDate || '2027-01-31T06:00:00.000+05:30';
 
   switch (section.type) {
     case 'hero': {
@@ -67,7 +64,8 @@ export const SectionRenderer = ({ section, eventConfig, banners, activities, faq
               alt={formatMiniMarathonText(section.title || 'Anti-Drug Movement Mini-Marathon Runners')}
               className="w-full h-full object-cover object-[center_right] lg:object-right"
               onError={(e) => {
-                e.target.src = heroRunnersImage;
+                e.currentTarget.onerror = null;
+                e.currentTarget.src = heroRunnersImage;
               }}
             />
             <div className="absolute inset-0 bg-gradient-to-r from-[#FFFDF9] via-[#FFFDF9]/90 md:via-[#FFFDF9]/80 to-[#FFFDF9]/25 lg:to-transparent" />
@@ -178,6 +176,7 @@ export const SectionRenderer = ({ section, eventConfig, banners, activities, faq
               {(faqs || []).map((faq, idx) => (
                 <div key={faq._id || idx} className="rounded-2xl bg-white border border-[rgba(11,35,64,0.08)] shadow-[0_1px_3px_rgba(11,35,64,0.04),0_4px_12px_rgba(11,35,64,0.04)] overflow-hidden hover:shadow-[0_4px_12px_rgba(11,35,64,0.06),0_8px_24px_rgba(11,35,64,0.08)] transition-all duration-300">
                   <button
+                    type="button"
                     onClick={() => setOpenFaq(openFaq === idx ? null : idx)}
                     className="w-full flex items-center justify-between p-4 sm:p-5 text-left font-bold text-sm text-[var(--text-primary)] hover:text-[var(--orange)] transition-colors gap-3"
                   >
@@ -245,7 +244,7 @@ export const SectionRenderer = ({ section, eventConfig, banners, activities, faq
             )}
             {section.imageUrl && (
               <div className="rounded-2xl overflow-hidden max-h-[350px]">
-                <img src={section.imageUrl} alt={section.title} className="w-full object-cover" />
+                <img src={section.imageUrl} alt={section.title || ''} className="w-full object-cover" />
               </div>
             )}
           </div>
@@ -310,7 +309,6 @@ export const QuoteBanner = ({ content }) => {
   const rawQuote =
     content?.quoteText ||
     'The youth are not useless , they are used less. The youth are not careless , they are cared less.';
-  // Clean up punctuation (remove spaces before commas)
   const cleanQuote = rawQuote
     .replace(/\s+,/g, ',')
     .replace(/^["“]|["”]$/g, '')

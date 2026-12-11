@@ -250,9 +250,7 @@ img {
   transform: translateY(-2px);
 }
 
-/* ==========================================================================
-   Classic, Clean, Professional Card Design System
-   ========================================================================== */
+/* Card Design System */
 
 /* Standard Card: White background, subtle border, gentle shadow, flexible flex-col layout */
 .card-standard,

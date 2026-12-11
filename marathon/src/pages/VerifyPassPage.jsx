@@ -3,48 +3,51 @@ import { useParams, Link } from 'react-router-dom';
 import { registrationService } from '../services/api';
 import {
   ShieldCheck,
-  AlertCircle,
-  Award,
   Calendar,
   MapPin,
-  CheckCircle2,
   XCircle,
-  Shirt,
-  User,
-  GraduationCap,
   ArrowLeft,
-  Flame,
 } from 'lucide-react';
 
 export const VerifyPassPage = () => {
   const { passId } = useParams();
-  const [loading, setLoading] = useState(true);
-  const [verificationData, setVerificationData] = useState(null);
-  const [error, setError] = useState(null);
+  const [result, setResult] = useState({ passId: null, data: null, error: null });
 
   useEffect(() => {
-    if (!passId) {
-      setError('No pass identifier provided.');
-      setLoading(false);
-      return;
-    }
+    if (!passId) return undefined;
+    let cancelled = false;
 
     registrationService
       .verifyPass(passId)
       .then((res) => {
+        if (cancelled) return;
         if (res.data?.success && res.data?.data) {
-          setVerificationData(res.data.data);
+          setResult({ passId, data: res.data.data, error: null });
         } else {
-          setError(res.data?.message || 'Pass verification failed');
+          setResult({ passId, data: null, error: res.data?.message || 'Pass verification failed' });
         }
       })
       .catch((err) => {
-        setError(err.response?.data?.message || 'Invalid or unconfirmed entry pass');
-      })
-      .finally(() => {
-        setLoading(false);
+        if (cancelled) return;
+        setResult({
+          passId,
+          data: null,
+          error: err.response?.data?.message || 'Invalid or unconfirmed entry pass',
+        });
       });
+
+    return () => {
+      cancelled = true;
+    };
   }, [passId]);
+
+  const loading = Boolean(passId) && result.passId !== passId;
+  const verificationData = result.passId === passId ? result.data : null;
+  const error = !passId
+    ? 'No pass identifier provided.'
+    : result.passId === passId
+    ? result.error
+    : null;
 
   return (
     <div className="min-h-[85vh] flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8">

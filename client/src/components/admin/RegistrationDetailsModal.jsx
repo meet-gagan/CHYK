@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { X, User, Phone, Building, Calendar, Shirt, Award, Hash, CheckCircle, AlertCircle, FileText } from 'lucide-react';
+import { X, FileText } from 'lucide-react';
 import { EntryPassModal } from '../EntryPassModal';
 
 export const RegistrationDetailsModal = ({ registration, onClose, onEdit }) => {
@@ -25,6 +25,7 @@ export const RegistrationDetailsModal = ({ registration, onClose, onEdit }) => {
             </h3>
           </div>
           <button
+            type="button"
             onClick={onClose}
             className="p-2 rounded-full bg-[var(--bg-tertiary)] text-[var(--text-muted)] hover:text-red-500 transition-colors"
           >
@@ -93,16 +94,18 @@ export const RegistrationDetailsModal = ({ registration, onClose, onEdit }) => {
 
           <div className="p-3.5 rounded-2xl bg-[var(--bg-primary)] border border-[var(--border-color)]">
             <span className="text-[10px] font-bold text-[var(--text-muted)] uppercase block">T-Shirt Size</span>
-            <span className="text-sm font-black text-[var(--yellow)] mt-0.5 block">{registration.tShirtSize}</span>
+            <span className="text-sm font-black text-[var(--yellow)] mt-0.5 block">{registration.tShirtSize || 'N/A'}</span>
           </div>
 
           <div className="p-3.5 rounded-2xl bg-[var(--bg-primary)] border border-[var(--border-color)]">
             <span className="text-[10px] font-bold text-[var(--text-muted)] uppercase block">Registration Date & Time</span>
             <span className="text-sm font-bold text-[var(--text-primary)] mt-0.5 block">
-              {new Date(registration.createdAt).toLocaleString('en-IN', {
-                dateStyle: 'medium',
-                timeStyle: 'short',
-              })}
+              {registration.createdAt
+                ? new Date(registration.createdAt).toLocaleString('en-IN', {
+                    dateStyle: 'medium',
+                    timeStyle: 'short',
+                  })
+                : 'N/A'}
             </span>
           </div>
 
@@ -135,6 +138,7 @@ export const RegistrationDetailsModal = ({ registration, onClose, onEdit }) => {
 
         <div className="flex items-center justify-end gap-3 pt-4 border-t border-[var(--border-color)]">
           <button
+            type="button"
             onClick={() => setShowPass(true)}
             className="btn-secondary py-2 px-4 text-xs border-[var(--cyan)] text-[var(--cyan)] hover:bg-[var(--cyan)]/10 flex items-center gap-1.5"
           >
@@ -142,6 +146,7 @@ export const RegistrationDetailsModal = ({ registration, onClose, onEdit }) => {
             <span>VIEW ENTRY PASS</span>
           </button>
           <button
+            type="button"
             onClick={() => {
               onClose();
               if (onEdit) onEdit(registration);
@@ -151,6 +156,7 @@ export const RegistrationDetailsModal = ({ registration, onClose, onEdit }) => {
             EDIT REGISTRATION
           </button>
           <button
+            type="button"
             onClick={onClose}
             className="btn-primary py-2 px-5 text-xs"
           >

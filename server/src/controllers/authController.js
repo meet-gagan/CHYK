@@ -15,12 +15,23 @@ const generateToken = (id, role = 'user') => {
 const normalizePhone = (rawPhone) => {
   if (!rawPhone) return '';
   let digits = rawPhone.toString().replace(/\D/g, '');
-  // If phone starts with 91 and has 12 digits, strip country code
   if (digits.length === 12 && digits.startsWith('91')) {
     digits = digits.substring(2);
   }
   return digits;
 };
+
+const formatUserPayload = (user) => ({
+  _id: user._id,
+  fullName: user.fullName,
+  email: user.email,
+  phone: user.phone,
+  age: user.age,
+  dob: user.dob || null,
+  profession: user.profession,
+  role: user.role,
+  createdAt: user.createdAt,
+});
 
 /**
  * Calculate age accurately from Date of Birth
@@ -156,17 +167,7 @@ export const signupUser = async (req, res) => {
     await newUser.save();
 
     const token = generateToken(newUser._id, newUser.role);
-    const userPayload = {
-      _id: newUser._id,
-      fullName: newUser.fullName,
-      email: newUser.email,
-      phone: newUser.phone,
-      age: newUser.age,
-      dob: newUser.dob || null,
-      profession: newUser.profession,
-      role: newUser.role,
-      createdAt: newUser.createdAt,
-    };
+    const userPayload = formatUserPayload(newUser);
 
     return res.status(201).json({
       success: true,
@@ -211,7 +212,7 @@ export const loginUser = async (req, res) => {
       const cleanPhone = normalizePhone(phone);
       user = await User.findOne({ phone: cleanPhone });
     } else if (email) {
-      user = await User.findOne({ email: email.toLowerCase().trim() });
+      user = await User.findOne({ email: email.toString().toLowerCase().trim() });
     } else {
       return res.status(400).json({
         success: false,
@@ -238,18 +239,7 @@ export const loginUser = async (req, res) => {
     }
 
     const token = generateToken(user._id, user.role);
-
-    const userPayload = {
-      _id: user._id,
-      fullName: user.fullName,
-      phone: user.phone,
-      age: user.age,
-      dob: user.dob || null,
-      profession: user.profession,
-      email: user.email,
-      role: user.role,
-      createdAt: user.createdAt,
-    };
+    const userPayload = formatUserPayload(user);
 
     return res.json({
       success: true,
@@ -272,7 +262,7 @@ export const loginUser = async (req, res) => {
 };
 
 /**
- * Dedicated Admin Login (preserved for backward compatibility)
+ * Dedicated Admin Login
  * POST /api/auth/admin/login
  */
 export const loginAdmin = async (req, res) => {
@@ -399,7 +389,7 @@ export const updateProfile = async (req, res) => {
     }
 
     if (email !== undefined && email !== null) {
-      const cleanEmail = email.toLowerCase().trim();
+      const cleanEmail = email.toString().toLowerCase().trim();
       if (cleanEmail) {
         const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
         if (!emailRegex.test(cleanEmail)) {
@@ -474,22 +464,12 @@ export const updateProfile = async (req, res) => {
     }
 
     if (profession !== undefined) {
-      user.profession = profession.trim();
+      user.profession = (profession || '').trim();
     }
 
     await user.save();
 
-    const userPayload = {
-      _id: user._id,
-      fullName: user.fullName,
-      email: user.email,
-      phone: user.phone,
-      age: user.age,
-      dob: user.dob || null,
-      profession: user.profession,
-      role: user.role,
-      createdAt: user.createdAt,
-    };
+    const userPayload = formatUserPayload(user);
 
     res.json({
       success: true,
@@ -546,6 +526,13 @@ export const changePassword = async (req, res) => {
     }
 
     const user = await User.findById(req.user._id);
+    if (!user) {
+      return res.status(404).json({
+        success: false,
+        message: 'User not found',
+        errorCode: 'USER_NOT_FOUND',
+      });
+    }
     const isMatch = await user.comparePassword(currentPassword);
     if (!isMatch) {
       return res.status(400).json({
@@ -571,5 +558,4 @@ export const changePassword = async (req, res) => {
   }
 };
 
-// Aliases for admin password change
 export const changeAdminPassword = changePassword;

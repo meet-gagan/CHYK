@@ -1,6 +1,5 @@
 import React, { useState, useEffect } from 'react';
 import {
-  Flame,
   BookOpen,
   Heart,
   ShieldCheck,
@@ -9,8 +8,6 @@ import {
   Sun,
   Globe,
   CheckCircle2,
-  Shield,
-  Award,
 } from 'lucide-react';
 import { UnifiedBookingModal, POOJA_SERVICES } from '../components/TempleSevaSection';
 
@@ -22,7 +19,6 @@ export const MagaMasamPoojaluPage = () => {
     window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
   }, []);
 
-  // Retrieve Magha Masam Poojalu service definition from POOJA_SERVICES or fallback
   const maghaMasamService =
     POOJA_SERVICES.find((p) => p.id === 'maha-shivaratri') || {
       id: 'maha-shivaratri',
@@ -134,7 +130,7 @@ export const MagaMasamPoojaluPage = () => {
       <section className="py-10 sm:py-14 px-4 sm:px-6 lg:px-8 bg-white">
         <div className="max-w-4xl mx-auto space-y-8">
           <div className="space-y-6 text-sm sm:text-base text-slate-700 leading-relaxed font-normal bg-[#FAFAFA] p-6 sm:p-10 rounded-3xl border border-slate-200/90 shadow-sm">
-            <p className="first-letter:text-4xl first-letter:font-bold first-letter:text-[var(--orange)] first-letter:mr-2 first-letter:float-left">
+            <p>
               Magha Masam holds a special place in our Sanatana Dharma as an auspicious period for spiritual practices, worship, prayer, and devotion. It is an opportunity to turn our minds towards the Divine through sacred rituals, Vedic chanting, and selfless service.
             </p>
 
@@ -317,10 +313,6 @@ export const MagaMasamPoojaluPage = () => {
                   className="bg-white rounded-2xl p-5 sm:p-6 border border-orange-200/80 shadow-sm flex flex-col justify-between h-full transition-all duration-300 hover:shadow-lg hover:border-orange-300 hover:-translate-y-1"
                 >
                   <div className="space-y-4 flex flex-col flex-1">
-                    <div className="w-10 h-10 rounded-xl bg-orange-50 border border-orange-200 flex items-center justify-center text-[var(--orange)] font-bold shrink-0">
-                      {idx === 0 ? 'ॐ' : idx === 1 ? '🔱' : '✶'}
-                    </div>
-
                     <div className="space-y-1.5 flex-1 flex flex-col">
                       <h4 className="font-bold text-sm sm:text-base text-slate-900 leading-snug min-h-[3rem] sm:min-h-[3.75rem]">
                         {opt.name}
@@ -385,9 +377,7 @@ export const MagaMasamPoojaluPage = () => {
         <UnifiedBookingModal
           service={activeBookingService}
           onClose={() => setActiveBookingService(null)}
-          onBookingSuccess={() => {
-            // Optional callback
-          }}
+          onBookingSuccess={() => {}}
         />
       )}
     </div>

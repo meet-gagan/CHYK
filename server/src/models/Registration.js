@@ -81,7 +81,6 @@ const registrationSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
-// High Performance Compound Indexes for Admin Search, Filter & Pagination
 registrationSchema.index({ status: 1, createdAt: -1 });
 registrationSchema.index({ registrationType: 1, status: 1, createdAt: -1 });
 registrationSchema.index({ institutionName: 1 });

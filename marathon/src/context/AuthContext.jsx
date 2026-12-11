@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useEffect, useState, useCallback, useMemo } from 'react';
+import React, { createContext, useContext, useEffect, useState, useCallback } from 'react';
 import { authService, AUTH_KEYS, getAdminToken, getUserToken } from '../services/api';
 
 const AuthContext = createContext();
@@ -33,7 +33,7 @@ export const AuthProvider = ({ children }) => {
 
   const [loading, setLoading] = useState(false);
 
-  // Global Auth Modal State (Prompts Login/Signup when clicking Register Now or on /register)
+  // Controls the global login/signup modal triggered by protected actions
   const [authModalState, setAuthModalState] = useState({
     isOpen: false,
     mode: 'signup', // 'signup' | 'login'
@@ -69,7 +69,7 @@ export const AuthProvider = ({ children }) => {
     setAuthModalState((prev) => ({ ...prev, isOpen: false }));
   }, []);
 
-  // Synchronize state across separate browser tabs via storage events
+  // Sync session state across browser tabs via storage events
   useEffect(() => {
     const handleStorageChange = (e) => {
       if (!e.key || e.key === AUTH_KEYS.ADMIN_TOKEN || e.key === AUTH_KEYS.ADMIN_USER) {
@@ -116,26 +116,15 @@ export const AuthProvider = ({ children }) => {
     };
   }, []);
 
-  // Check if current active page is within the Admin panel
   const isCurrentTabAdmin = () => {
     if (typeof window === 'undefined') return false;
     return window.location.pathname.startsWith('/admin');
   };
 
-  // Strictly segregated context user: Admin panel ONLY gets adminUser, User panel ONLY gets normalUser
-  const activeUser = useMemo(() => {
-    if (isCurrentTabAdmin()) {
-      return adminUser || null;
-    }
-    return normalUser || null;
-  }, [adminUser, normalUser]);
-
-  const activeToken = useMemo(() => {
-    if (isCurrentTabAdmin()) {
-      return adminToken || '';
-    }
-    return normalToken || '';
-  }, [adminToken, normalToken]);
+  // Keep admin and participant sessions isolated by route
+  const isAdminRoute = isCurrentTabAdmin();
+  const activeUser = isAdminRoute ? adminUser || null : normalUser || null;
+  const activeToken = isAdminRoute ? adminToken || '' : normalToken || '';
 
   const saveMarathonSession = (payload) => {
     const { token: nestedToken, ...userData } = payload.data;
@@ -189,7 +178,6 @@ export const AuthProvider = ({ children }) => {
     }
   };
 
-  // Dedicated Admin Login Handler (Strictly verifies admin role)
   const loginAdmin = async (email, password) => {
     setLoading(true);
     try {
@@ -204,9 +192,13 @@ export const AuthProvider = ({ children }) => {
           };
         }
         setAdminUser(adminData);
-        setAdminToken(jwtToken);
-        localStorage.setItem(AUTH_KEYS.ADMIN_USER, JSON.stringify(adminData));
-        localStorage.setItem(AUTH_KEYS.ADMIN_TOKEN, jwtToken);
+        setAdminToken(jwtToken || '');
+        try {
+          localStorage.setItem(AUTH_KEYS.ADMIN_USER, JSON.stringify(adminData));
+          if (jwtToken) {
+            localStorage.setItem(AUTH_KEYS.ADMIN_TOKEN, jwtToken);
+          }
+        } catch {}
         return { success: true, user: adminData };
       }
       return { success: false, message: res.data?.message || 'Admin authentication failed' };
@@ -220,7 +212,6 @@ export const AuthProvider = ({ children }) => {
     }
   };
 
-  // Update Profile details for User
   const updateProfile = async (profileData) => {
     setLoading(true);
     try {
@@ -229,7 +220,9 @@ export const AuthProvider = ({ children }) => {
         const updated = res.data.data;
         setNormalUser((prev) => {
           const next = { ...prev, ...updated };
-          localStorage.setItem(AUTH_KEYS.USER_USER, JSON.stringify(next));
+          try {
+            localStorage.setItem(AUTH_KEYS.USER_USER, JSON.stringify(next));
+          } catch {}
           return next;
         });
         return { success: true, data: updated, message: res.data.message };
@@ -245,7 +238,6 @@ export const AuthProvider = ({ children }) => {
     }
   };
 
-  // Change Password
   const changePassword = async (passwords) => {
     setLoading(true);
     try {
@@ -286,7 +278,7 @@ export const AuthProvider = ({ children }) => {
     } catch {}
   }, []);
 
-  const refreshUser = async () => {
+  const refreshUser = useCallback(async () => {
     if (adminToken) {
       try {
         const res = await authService.verifySession('admin');
@@ -323,9 +315,8 @@ export const AuthProvider = ({ children }) => {
         }
       }
     }
-  };
+  }, [adminToken, normalToken, logoutAdmin, logoutUser]);
 
-  // Context-aware generic logout
   const logout = useCallback(() => {
     if (isCurrentTabAdmin()) {
       logoutAdmin();
@@ -334,7 +325,6 @@ export const AuthProvider = ({ children }) => {
     }
   }, [logoutAdmin, logoutUser]);
 
-  // Global Full Logout
   const logoutAll = useCallback(() => {
     logoutAdmin();
     logoutUser();
@@ -370,7 +360,7 @@ export const AuthProvider = ({ children }) => {
         logoutAll,
         isAdminAuthenticated,
         isUserAuthenticated,
-        isAuthenticated: isCurrentTabAdmin() ? isAdminAuthenticated : isUserAuthenticated,
+        isAuthenticated: isAdminRoute ? isAdminAuthenticated : isUserAuthenticated,
         isAdmin: isAdminAuthenticated,
         authModalState,
         openAuthModal,

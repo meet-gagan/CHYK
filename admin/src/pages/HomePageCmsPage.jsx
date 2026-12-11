@@ -1,16 +1,11 @@
 import React, { useEffect, useState } from 'react';
 import { adminHomepageService } from '../services/adminApi';
 import {
-  Layout,
   Save,
   RefreshCw,
   CheckCircle,
   AlertTriangle,
-  Plus,
   Trash2,
-  Palette,
-  Eye,
-  Settings,
   ArrowUp,
   ArrowDown,
 } from 'lucide-react';
@@ -20,16 +15,14 @@ export const HomePageCmsPage = () => {
   const [saving, setSaving] = useState(false);
   const [feedback, setFeedback] = useState({ type: null, message: '' });
 
-  // Main CMS State
   const [isEnabled, setIsEnabled] = useState(true);
   const [disabledTitle, setDisabledTitle] = useState('Website Updates In Progress');
   const [disabledMessage, setDisabledMessage] = useState(
     'The public homepage is currently undergoing scheduled updates. Please check back soon!'
   );
   const [sections, setSections] = useState([]);
-  const [activeTab, setActiveTab] = useState('SECTIONS'); // SECTIONS | THEME | MAINTENANCE
+  const [activeTab, setActiveTab] = useState('SECTIONS');
 
-  // Theme Settings
   const [theme, setTheme] = useState({
     primaryColor: '#0B2340',
     secondaryColor: '#FF7A00',
@@ -89,9 +82,9 @@ export const HomePageCmsPage = () => {
   };
 
   const handleToggleSection = (idx) => {
-    const updated = [...sections];
-    updated[idx].isEnabled = !updated[idx].isEnabled;
-    setSections(updated);
+    setSections((prev) =>
+      prev.map((sec, i) => (i === idx ? { ...sec, isEnabled: sec.isEnabled === false } : sec))
+    );
   };
 
   const handleMoveSection = (idx, direction) => {

@@ -43,9 +43,6 @@ const calculateAgeFromDob = (dobString) => {
   return age >= 0 ? age : null;
 };
 
-/**
- * Normalize registration type filter for queries
- */
 const normalizeTypeQuery = (type) => {
   if (!type || type === 'ALL' || type === 'all') return null;
   const upper = String(type).toUpperCase();
@@ -67,6 +64,8 @@ const normalizeTypeQuery = (type) => {
   }
   return null;
 };
+
+const escapeRegex = (value) => String(value).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 export const registrationService = {
   /**
@@ -189,7 +188,7 @@ export const registrationService = {
         try {
           registration.googleSheetsSync = syncResult;
           await registration.save();
-        } catch (e) {}
+        } catch {}
       })
       .catch(() => {});
 
@@ -513,7 +512,7 @@ export const registrationService = {
         try {
           registration.googleSheetsSync = syncResult;
           await registration.save();
-        } catch (e) {}
+        } catch {}
       })
       .catch(() => {});
 
@@ -629,12 +628,11 @@ export const registrationService = {
           try {
             reg.googleSheetsSync = syncResult;
             await reg.save();
-          } catch (e) {}
+          } catch {}
         })
         .catch(() => {});
     }
 
-    // Save BulkBatch metadata record
     const bulkBatch = new BulkBatch({
       batchId,
       institutionName: institutionName.trim(),
@@ -678,15 +676,13 @@ export const registrationService = {
   } = {}) {
     const query = { status: 'CONFIRMED' };
 
-    // Registration Type Filter (All, Individual, School/College)
     const typeCondition = normalizeTypeQuery(type);
     if (typeCondition) {
       Object.assign(query, typeCondition);
     }
 
-    // Search across ID, Name, Email, Phone, Institution, Standard
     if (search && search.trim()) {
-      const searchRegex = new RegExp(search.trim(), 'i');
+      const searchRegex = new RegExp(escapeRegex(search.trim()), 'i');
       const searchConditions = [
         { registrationId: searchRegex },
         { fullName: searchRegex },
@@ -703,19 +699,16 @@ export const registrationService = {
       }
     }
 
-    // Standard / Class Filter
     if (standard && standard !== 'ALL') {
       query.standard = standard.trim();
     }
 
-    // T-Shirt Size Filter
     if (size && size !== 'ALL') {
       query.tShirtSize = size.toUpperCase();
     }
 
-    // Institution Filter
     if (institution && institution !== 'ALL') {
-      query.institutionName = new RegExp(institution.trim(), 'i');
+      query.institutionName = new RegExp(escapeRegex(institution.trim()), 'i');
     }
 
     const pageNum = Math.max(1, parseInt(page, 10) || 1);

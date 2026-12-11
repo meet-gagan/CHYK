@@ -10,7 +10,6 @@ import Footer from '../models/Footer.js';
 import Media from '../models/Media.js';
 import Thought from '../models/Thought.js';
 import Video from '../models/Video.js';
-import { extractYouTubeId, getYouTubeThumbnailUrl } from './youtube.js';
 import { defaultFooterConfig } from '../controllers/footerController.js';
 import { seedGalleryInitialData } from './gallerySeed.js';
 import { ensureLegalDoc } from '../controllers/legalController.js';
@@ -95,24 +94,33 @@ export const seedInitialData = async () => {
         eventTime: '6:00 AM onwards',
         organizers: ['Chinmaya Mission, Adoni', 'Chinmaya Yuva Kendra, Adoni'],
         registrationOpen: true,
+        registrationEndDate: new Date('2027-01-30T23:59:59.000+05:30'),
       });
       console.log('[Seed] Event configuration initialized.');
     } else {
+      let configDirty = false;
       if (
         new Date(configExists.eventDate).getTime() === new Date('2026-12-20T06:00:00.000+05:30').getTime() ||
         new Date(configExists.eventDate).getTime() === new Date('2027-01-24T06:00:00.000+05:30').getTime() ||
         new Date(configExists.eventDate).getFullYear() === 2026
       ) {
         configExists.eventDate = new Date('2027-01-31T06:00:00.000+05:30');
-        await configExists.save();
+        configDirty = true;
+      }
+      if (!configExists.registrationEndDate || new Date(configExists.registrationEndDate).getUTCFullYear() <= 2026) {
+        configExists.registrationEndDate = new Date('2027-01-30T23:59:59.000+05:30');
+        configDirty = true;
       }
       if (configExists.programName === 'ANTI-DRUG MOVEMENT MARATHON RUN 2026' || configExists.programName === 'ANTI-DRUG MOVEMENT MINI-MARATHON RUN 2026') {
         configExists.programName = 'ANTI-DRUG MOVEMENT MINI-MARATHON RUN 2027';
-        await configExists.save();
+        configDirty = true;
       }
       if (configExists.slogan === 'YOUR LIFE. YOUR CHOICE.' || !configExists.slogan || configExists.subSlogan === 'RUN FOR LIFE. STAND AGAINST DRUGS') {
         configExists.slogan = 'WE RISE. WE RUN. WE RESIST.';
         configExists.subSlogan = 'Anti Drug Mini-Marathon';
+        configDirty = true;
+      }
+      if (configDirty) {
         await configExists.save();
       }
     }
@@ -190,7 +198,7 @@ export const seedInitialData = async () => {
       },
       {
         question: 'Is there an entry fee for registration?',
-        answer: 'Registration is free for all , Anyone can particpate .',
+        answer: 'Registration is free for all. Anyone can participate.',
         order: 3,
       },
       {
@@ -200,7 +208,7 @@ export const seedInitialData = async () => {
       },
       {
         question: 'Will certificates be provided to participants?',
-        answer: 'Yes! physical certificates will be given after the completion of the run.',
+        answer: 'Yes! Physical certificates will be given after the completion of the run.',
         order: 5,
       },
     ];
@@ -456,9 +464,9 @@ export const seedInitialData = async () => {
           fileName: 'hero_main_horiz.jpg',
           originalFileName: 'hero_marathon_banner.jpg',
           title: 'Hero Main Horizontal Banner',
-          description: 'Main horizontal hero banner image for the Anti-Drug Movement Marathon 2026.',
-          caption: 'WE RISE. WE RUN. WE RESIST. — Anti-Drug Movement 2026',
-          altText: 'Anti-Drug Movement Marathon Run 2026 Hero Banner',
+          description: 'Main horizontal hero banner image for the Anti-Drug Movement Mini-Marathon 2027.',
+          caption: 'WE RISE. WE RUN. WE RESIST. — Anti-Drug Movement 2027',
+          altText: 'Anti-Drug Movement Mini-Marathon Run 2027 Hero Banner',
           url: 'https://images.unsplash.com/photo-1452626038306-9aae5e071dd3?q=80&w=1600&auto=format&fit=crop',
           publicId: 'hero_main_horiz',
           mimeType: 'image/jpeg',
@@ -794,14 +802,14 @@ export const seedInitialData = async () => {
       console.log(`[Seed] ${initialMediaList.length} website media assets seeded into central Media Library.`);
     }
 
-    // 10b. Ensure All Marathon Page Images Are Seeded & Synchronized
+    // Seed and synchronize Marathon media assets
     const marathonMediaAssets = [
       {
         fileName: 'hero-runners-graphic.png',
         originalFileName: 'hero-runners-graphic.png',
         title: 'Hero Runners Graphic',
-        description: 'Dynamic runners graphic featured on the Anti-Drug Marathon 2026 homepage hero section.',
-        caption: 'We Rise. We Run. We Resist. — Anti-Drug Movement 2026',
+        description: 'Dynamic runners graphic featured on the Anti-Drug Mini-Marathon 2027 homepage hero section.',
+        caption: 'We Rise. We Run. We Resist. — Anti-Drug Movement 2027',
         altText: 'Anti-Drug Marathon Runners Graphic',
         url: '/assets/images/hero-runners-graphic.png',
         publicId: 'marathon_hero_runners',
@@ -963,7 +971,7 @@ export const seedInitialData = async () => {
         originalFileName: 'move_inspire_connect.jpg',
         title: 'Movement Poster 7 - Move Inspire Connect',
         description: 'Vertical poster inspiring dynamic youth action.',
-        caption: 'Move. Inspire. Connect. Adoni 2026',
+        caption: 'Move. Inspire. Connect. Adoni 2027',
         altText: 'Move Inspire Connect Poster',
         url: 'https://images.unsplash.com/photo-1544367567-0f2fcb009e0b?q=80&w=800&auto=format&fit=crop',
         publicId: 'marathon_poster_7',
@@ -999,7 +1007,7 @@ export const seedInitialData = async () => {
         originalFileName: 'chyk-marathon.jpg',
         title: 'CHYK Marathon Emblem Poster',
         description: 'Official Chinmaya Yuva Kendra marathon promotion card.',
-        caption: 'Anti-Drug Movement Marathon Run 2026',
+        caption: 'Anti-Drug Movement Mini-Marathon Run 2027',
         altText: 'CHYK Marathon Emblem Poster',
         url: '/assets/chyk-marathon.jpg',
         publicId: 'marathon_chyk_emblem',
@@ -1208,7 +1216,7 @@ export const seedInitialData = async () => {
     }
     console.log('[Seed] Marathon page media assets checked and synchronized.');
 
-    // 10c. Ensure Ongoing & Upcoming Events Media Assets Are Seeded & Synchronized
+    // Seed and synchronize Ongoing and Upcoming events media assets
     const eventsMediaAssets = [
       {
         fileName: 'karthika-masam.jpg',
@@ -1479,7 +1487,7 @@ export const seedInitialData = async () => {
         {
           youtubeUrl: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
           youtubeId: 'dQw4w9WgXcQ',
-          title: 'Anti-Drug Movement Marathon 2026 — Official Awareness Anthem',
+          title: 'Anti-Drug Movement Mini-Marathon 2027 — Official Awareness Anthem',
           description: 'Adoni youth united for health, vitality, and a drug-free future.',
           thumbnailUrl: 'https://img.youtube.com/vi/dQw4w9WgXcQ/hqdefault.jpg',
         },

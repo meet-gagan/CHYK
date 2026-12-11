@@ -26,7 +26,6 @@ export const WellnessCentersPage = () => {
     window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
   }, []);
 
-  // Summary statistics derived directly from dataset
   const stats = useMemo(() => {
     const total = WELLNESS_CENTERS.length;
     const government = WELLNESS_CENTERS.filter((c) => c.type === 'Government').length;
@@ -34,17 +33,14 @@ export const WellnessCentersPage = () => {
     return { total, government, ngo };
   }, []);
 
-  // Filtered centers based on search query and district selection
   const filteredCenters = useMemo(() => {
     const query = searchTerm.trim().toLowerCase();
 
     return WELLNESS_CENTERS.filter((center) => {
-      // District filter
       if (selectedDistrict !== 'All Districts' && center.district !== selectedDistrict) {
         return false;
       }
 
-      // Search query filter (matches center name, district, organization, doctor, address, contact numbers, additional info)
       if (query) {
         const matchesName = center.name.toLowerCase().includes(query);
         const matchesDistrict = center.district.toLowerCase().includes(query);
@@ -71,7 +67,6 @@ export const WellnessCentersPage = () => {
     });
   }, [searchTerm, selectedDistrict]);
 
-  // Copy address to clipboard handler
   const handleCopyAddress = async (id, address) => {
     try {
       if (navigator?.clipboard?.writeText) {
@@ -79,7 +74,7 @@ export const WellnessCentersPage = () => {
         setCopiedAddressId(id);
         setTimeout(() => setCopiedAddressId(null), 2000);
       }
-    } catch (_) {
+    } catch {
       // Fallback if clipboard API is constrained
       setCopiedAddressId(id);
       setTimeout(() => setCopiedAddressId(null), 2000);
