@@ -20,7 +20,7 @@ const DEFAULT_SECTIONS = [
     sectionId: 'marathon-1',
     type: 'marathon',
     title: 'EVENT DETAILS & COUNTDOWN',
-    subtitle: 'Sunday, 24 January 2027 • 6:00 AM Onwards',
+    subtitle: 'Sunday, 31 January 2027 • 6:00 AM Onwards',
     description: 'Starting from Chinmaya Mission, Adoni, Andhra Pradesh.',
     badgeText: 'EVENT INFORMATION',
     primaryButtonText: 'REGISTER FOR MINI-MARATHON',
@@ -96,8 +96,14 @@ const getOrCreateHomePage = async () => {
       needsSave = true;
     }
     const marathonSection = homePage.sections?.find((s) => s.type === 'marathon' || s.sectionId === 'marathon-1');
-    if (marathonSection && (marathonSection.subtitle?.includes('20 December 2026') || marathonSection.subtitle?.includes('20 Dec 2026'))) {
-      marathonSection.subtitle = 'Sunday, 24 January 2027 • 6:00 AM Onwards';
+    if (
+      marathonSection &&
+      (marathonSection.subtitle?.includes('20 December 2026') ||
+        marathonSection.subtitle?.includes('20 Dec 2026') ||
+        marathonSection.subtitle?.includes('24 January 2027') ||
+        marathonSection.subtitle?.includes('24 Jan 2027'))
+    ) {
+      marathonSection.subtitle = 'Sunday, 31 January 2027 • 6:00 AM Onwards';
       needsSave = true;
     }
     if (needsSave) {

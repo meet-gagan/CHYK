@@ -8,7 +8,7 @@ import {
 } from 'lucide-react';
 
 export const MarathonComingSoonPage = () => {
-  const targetDate = '2027-01-24T06:00:00.000+05:30';
+  const targetDate = '2027-01-31T06:00:00.000+05:30';
 
   const calculateTimeLeft = () => {
     const eventTime = Date.parse(targetDate);
@@ -110,7 +110,7 @@ export const MarathonComingSoonPage = () => {
           <div className="flex items-center justify-between border-b border-white/10 pb-3 text-xs font-extrabold uppercase tracking-wider text-slate-300">
             <span className="flex items-center gap-1.5 text-[#06B6D4]">
               <Calendar className="w-4 h-4" />
-              <span>Sunday, 24 Jan 2027</span>
+              <span>Sunday, 31 Jan 2027</span>
             </span>
             <span className="flex items-center gap-1.5 text-[#FFD12D]">
               <Clock className="w-4 h-4" />

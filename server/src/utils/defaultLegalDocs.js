@@ -235,7 +235,7 @@ export const DEFAULT_LEGAL_DOCUMENTS = {
         order: 6,
         title: 'Event Schedule & Assembly Instructions',
         content:
-          'The Anti-Drug Movement Mini-Marathon Run will take place on Sunday, 24 January 2027, flagging off at 6:00 AM sharp from Municipal High School, Adoni, and concluding at Chinmaya Mission, Adoni. All participants must report to the assembly holding zone by 5:30 AM with their digital or printed Entry Pass.',
+          'The Anti-Drug Movement Mini-Marathon Run will take place on Sunday, 31 January 2027, flagging off at 6:00 AM sharp from Municipal High School, Adoni, and concluding at Chinmaya Mission, Adoni. All participants must report to the assembly holding zone by 5:30 AM with their digital or printed Entry Pass.',
       },
       {
         id: 'mar-terms-7',

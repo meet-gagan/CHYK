@@ -745,7 +745,7 @@ export const DEFAULT_WEBSITE_PAGES = {
           fields: [
             { key: 'badgeText', label: 'Section Badge', type: 'text', value: 'EVENT INFORMATION' },
             { key: 'title', label: 'Section Title', type: 'text', value: 'EVENT DETAILS & COUNTDOWN' },
-            { key: 'subtitle', label: 'Date & Time', type: 'text', value: 'Sunday, 24 January 2027 • 6:00 AM Onwards' },
+            { key: 'subtitle', label: 'Date & Time', type: 'text', value: 'Sunday, 31 January 2027 • 6:00 AM Onwards' },
             { key: 'description', label: 'Venue Location', type: 'textarea', value: 'Starting from Chinmaya Mission, Adoni, Andhra Pradesh.' },
             { key: 'primaryButtonText', label: 'Action Button Label', type: 'text', value: 'REGISTER FOR MINI-MARATHON' },
             { key: 'primaryButtonLink', label: 'Action Button Link', type: 'link', value: '/register' },
@@ -840,7 +840,7 @@ export const DEFAULT_WEBSITE_PAGES = {
             { key: 'subtitle', label: 'Subtitle Description', type: 'textarea', value: 'Clear answers to everything you need to know about the Anti-Drug Mini-Marathon Run 2027.' },
           ],
           items: [
-            { itemId: 'faq-1', title: 'When and where is the Anti-Drug Mini-Marathon Run 2027?', description: 'The mini-marathon will be held on Sunday, 24 January 2027, starting at 6:00 AM from Chinmaya Mission, Adoni, Andhra Pradesh. All runners must assemble by 5:30 AM.', order: 1 },
+            { itemId: 'faq-1', title: 'When and where is the Anti-Drug Mini-Marathon Run 2027?', description: 'The mini-marathon will be held on Sunday, 31 January 2027, starting at 6:00 AM from Chinmaya Mission, Adoni, Andhra Pradesh. All runners must assemble by 5:30 AM.', order: 1 },
             { itemId: 'faq-2', title: 'Who can participate in the mini-marathon?', description: 'The mini-marathon is open to everyone! Students from schools and colleges, working professionals, families, youth, and senior citizens in Adoni are all warmly invited to join.', order: 2 },
             { itemId: 'faq-3', title: 'Is there an entry fee for registration?', description: 'No, participation in the Anti-Drug Movement Mini-Marathon Run 2027 is completely FREE. It is a community awareness initiative organized by Chinmaya Mission, Adoni & Chinmaya Yuva Kendra, Adoni.', order: 3 },
             { itemId: 'faq-4', title: 'How can schools and colleges submit registrations?', description: 'Educational institutions can register multiple students at once through bulk registrations. Individual students can also register directly online through our student registration form.', order: 4 },

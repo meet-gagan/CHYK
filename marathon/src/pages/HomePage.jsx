@@ -37,7 +37,7 @@ const DEFAULT_HOMEPAGE_SECTIONS = [
     sectionId: 'marathon-1',
     type: 'marathon',
     title: 'EVENT DETAILS & COUNTDOWN',
-    subtitle: 'Sunday, 24 January 2027 • 6:00 AM Onwards',
+    subtitle: 'Sunday, 31 January 2027 • 6:00 AM Onwards',
     description: 'Starting from Chinmaya Mission, Adoni, Andhra Pradesh.',
     badgeText: 'EVENT INFORMATION',
     primaryButtonText: 'REGISTER FOR MINI\u2011MARATHON',
@@ -89,7 +89,7 @@ const DEFAULT_FAQS = [
   {
     _id: 'faq-1',
     question: 'When and where is the Anti-Drug Mini-Marathon Run 2027?',
-    answer: 'The event will take place on Sunday, 24 January 2027, starting at 6:00 AM from Chinmaya Mission, Adoni, Andhra Pradesh.',
+    answer: 'The event will take place on Sunday, 31 January 2027, starting at 6:00 AM from Chinmaya Mission, Adoni, Andhra Pradesh.',
   },
   {
     _id: 'faq-2',
@@ -353,8 +353,8 @@ export const HomePage = () => {
         ? s.subtitle
             .replace(/(?<!mini[- ])marathon/gi, 'Mini-Marathon')
             .replace(/(mini[-\u2011\s]?marathon(?:\s+run)?)\s+2026\b/gi, '$1 2027')
-            .replace(/20\s*December\s*2026/gi, '24 January 2027')
-            .replace(/20\s*Dec\s*2026/gi, '24 Jan 2027')
+            .replace(/20\s*December\s*2026|24\s*January\s*2027/gi, '31 January 2027')
+            .replace(/20\s*Dec\s*2026|24\s*Jan\s*2027/gi, '31 Jan 2027')
         : s.subtitle,
       description: s.description
         ? s.description
@@ -372,7 +372,7 @@ export const HomePage = () => {
   return (
     <div className="min-h-screen space-y-2">
       <section className="w-full pt-1 sm:pt-2 pb-1">
-        <CountdownTimer targetDate={eventConfig?.eventDate || '2027-01-24T06:00:00.000+05:30'} />
+        <CountdownTimer targetDate={eventConfig?.eventDate || '2027-01-31T06:00:00.000+05:30'} />
       </section>
 
       {sections.length > 0 ? (

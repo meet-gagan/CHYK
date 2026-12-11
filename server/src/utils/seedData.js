@@ -91,15 +91,19 @@ export const seedInitialData = async () => {
         subSlogan: 'Anti Drug Mini-Marathon',
         location: 'Adoni, Andhra Pradesh, India',
         venue: 'Chinmaya Mission, Adoni',
-        eventDate: new Date('2027-01-24T06:00:00.000+05:30'),
+        eventDate: new Date('2027-01-31T06:00:00.000+05:30'),
         eventTime: '6:00 AM onwards',
         organizers: ['Chinmaya Mission, Adoni', 'Chinmaya Yuva Kendra, Adoni'],
         registrationOpen: true,
       });
       console.log('[Seed] Event configuration initialized.');
     } else {
-      if (new Date(configExists.eventDate).getTime() === new Date('2026-12-20T06:00:00.000+05:30').getTime() || new Date(configExists.eventDate).getFullYear() === 2026) {
-        configExists.eventDate = new Date('2027-01-24T06:00:00.000+05:30');
+      if (
+        new Date(configExists.eventDate).getTime() === new Date('2026-12-20T06:00:00.000+05:30').getTime() ||
+        new Date(configExists.eventDate).getTime() === new Date('2027-01-24T06:00:00.000+05:30').getTime() ||
+        new Date(configExists.eventDate).getFullYear() === 2026
+      ) {
+        configExists.eventDate = new Date('2027-01-31T06:00:00.000+05:30');
         await configExists.save();
       }
       if (configExists.programName === 'ANTI-DRUG MOVEMENT MARATHON RUN 2026' || configExists.programName === 'ANTI-DRUG MOVEMENT MINI-MARATHON RUN 2026') {
@@ -176,7 +180,7 @@ export const seedInitialData = async () => {
     const defaultFaqsList = [
       {
         question: 'When and where is the Anti-Drug Mini-Marathon Run 2027?',
-        answer: 'The event will take place on Sunday, 24 January 2027, starting at 6:00 AM from Chinmaya Mission, Adoni, Andhra Pradesh.',
+        answer: 'The event will take place on Sunday, 31 January 2027, starting at 6:00 AM from Chinmaya Mission, Adoni, Andhra Pradesh.',
         order: 1,
       },
       {
@@ -385,7 +389,7 @@ export const seedInitialData = async () => {
             sectionId: 'marathon-1',
             type: 'marathon',
             title: 'EVENT DETAILS & COUNTDOWN',
-            subtitle: 'Sunday, 24 January 2027 • 6:00 AM Onwards',
+            subtitle: 'Sunday, 31 January 2027 • 6:00 AM Onwards',
             description: 'Starting from Chinmaya Mission, Adoni, Andhra Pradesh.',
             badgeText: 'EVENT INFORMATION',
             primaryButtonText: 'REGISTER FOR MINI-MARATHON',

@@ -53,7 +53,7 @@ const DEFAULT_MARATHON_TERMS = {
       number: 6,
       title: 'Event Schedule & Assembly Instructions',
       content:
-        'The Anti-Drug Movement Mini-Marathon Run will take place on Sunday, 24 January 2027, flagging off at 6:00 AM sharp from Municipal High School, Adoni, and concluding at Chinmaya Mission, Adoni. All participants must report to the assembly holding zone by 5:30 AM with their digital or printed Entry Pass.',
+        'The Anti-Drug Movement Mini-Marathon Run will take place on Sunday, 31 January 2027, flagging off at 6:00 AM sharp from Municipal High School, Adoni, and concluding at Chinmaya Mission, Adoni. All participants must report to the assembly holding zone by 5:30 AM with their digital or printed Entry Pass.',
     },
     {
       number: 7,
@@ -95,10 +95,25 @@ const DEFAULT_MARATHON_TERMS = {
 };
 
 export const TermsPage = () => {
+  const normalizeTermsSections = (sections) =>
+    sections.map((sec) => ({
+      ...sec,
+      content: sec.content
+        ? sec.content.replace(/24\s*January\s*2027/gi, '31 January 2027').replace(/24\s*Jan\s*2027/gi, '31 Jan 2027')
+        : sec.content,
+    }));
+
   const [doc, setDoc] = useState(() => {
     try {
       const cached = localStorage.getItem('cached_legal_marathon_terms');
-      return cached ? JSON.parse(cached) : DEFAULT_MARATHON_TERMS;
+      if (cached) {
+        const parsed = JSON.parse(cached);
+        return {
+          ...parsed,
+          sections: Array.isArray(parsed.sections) ? normalizeTermsSections(parsed.sections) : DEFAULT_MARATHON_TERMS.sections,
+        };
+      }
+      return DEFAULT_MARATHON_TERMS;
     } catch (_) {
       return DEFAULT_MARATHON_TERMS;
     }
@@ -121,7 +136,7 @@ export const TermsPage = () => {
             subtitle: res.data.data.subtitle || DEFAULT_MARATHON_TERMS.subtitle,
             lastUpdated: res.data.data.lastUpdated || DEFAULT_MARATHON_TERMS.lastUpdated,
             sections: Array.isArray(res.data.data.sections) && res.data.data.sections.length > 0
-              ? res.data.data.sections
+              ? normalizeTermsSections(res.data.data.sections)
               : DEFAULT_MARATHON_TERMS.sections,
           };
           setDoc(fresh);
@@ -241,7 +256,7 @@ export const TermsPage = () => {
         <div className="p-6 rounded-3xl bg-gradient-to-r from-orange-500/10 via-amber-500/10 to-yellow-500/10 border border-[var(--orange)]/30 flex flex-col sm:flex-row items-center justify-between gap-4 text-center sm:text-left shadow-sm">
           <div className="space-y-1">
             <h4 className="text-sm font-black text-[var(--text-primary)] font-heading">
-              Ready to Join the Movement on 24 January 2027?
+              Ready to Join the Movement on 31 January 2027?
             </h4>
             <p className="text-xs text-[var(--text-muted)] font-medium">
               Free individual and school/college bulk registrations are currently open.

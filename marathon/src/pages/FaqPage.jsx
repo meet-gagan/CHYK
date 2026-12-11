@@ -17,7 +17,7 @@ const DEFAULT_MARATHON_FAQS = [
   {
     _id: 'faq-1',
     question: 'When and where is the Anti-Drug Mini-Marathon Run 2027?',
-    answer: 'The mini-marathon will be held on Sunday, 24 January 2027, starting at 6:00 AM from Chinmaya Mission, Adoni, Andhra Pradesh. All runners must assemble by 5:30 AM.',
+    answer: 'The mini-marathon will be held on Sunday, 31 January 2027, starting at 6:00 AM from Chinmaya Mission, Adoni, Andhra Pradesh. All runners must assemble by 5:30 AM.',
   },
   {
     _id: 'faq-2',
@@ -97,8 +97,8 @@ export const FaqPage = () => {
               answer: (it.description || '')
                 .replace(/(?<!mini[- ])marathon/gi, 'mini-marathon')
                 .replace(/(mini[-\u2011\s]?marathon(?:\s+run)?)\s+2026\b/gi, '$1 2027')
-                .replace(/20\s*December\s*2026/gi, '24 January 2027')
-                .replace(/20\s*Dec\s*2026/gi, '24 Jan 2027'),
+                .replace(/20\s*December\s*2026|24\s*January\s*2027/gi, '31 January 2027')
+                .replace(/20\s*Dec\s*2026|24\s*Jan\s*2027/gi, '31 Jan 2027'),
             })));
             setLoading(false);
             return;
@@ -116,8 +116,8 @@ export const FaqPage = () => {
             answer: (it.answer || '')
               .replace(/(?<!mini[- ])marathon/gi, 'mini-marathon')
               .replace(/(mini[-\u2011\s]?marathon(?:\s+run)?)\s+2026\b/gi, '$1 2027')
-              .replace(/20\s*December\s*2026/gi, '24 January 2027')
-              .replace(/20\s*Dec\s*2026/gi, '24 Jan 2027'),
+              .replace(/20\s*December\s*2026|24\s*January\s*2027/gi, '31 January 2027')
+              .replace(/20\s*Dec\s*2026|24\s*Jan\s*2027/gi, '31 Jan 2027'),
           })));
         }
       } catch (err) {

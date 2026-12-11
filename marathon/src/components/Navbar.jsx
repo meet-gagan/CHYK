@@ -2,7 +2,6 @@ import React, { useState, useEffect, useRef } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { LeftLogo } from './common/LogoGroup';
-import { MarathonEmblem } from './common/MarathonEmblem';
 import {
   Menu,
   X,
@@ -95,14 +94,12 @@ export const Navbar = () => {
           <LeftLogo />
         </div>
 
-        {/* CENTER SECTION: Running Emblem + MINI-MARATHON 2027 / Anti-Drug Movement Run */}
+        {/* CENTER SECTION: MINI-MARATHON 2027 / Anti-Drug Movement Run */}
         <Link
           to="/"
-          className="justify-self-center flex items-center justify-center gap-2.5 sm:gap-3 min-w-0 no-underline group"
+          className="justify-self-center flex items-center justify-center min-w-0 no-underline group"
           aria-label="Mini-Marathon 2027 Home"
         >
-          <MarathonEmblem className="w-9 h-9 sm:w-10 sm:h-10 lg:w-11 lg:h-11 shrink-0 transition-transform duration-200 group-hover:scale-105" />
-
           <div className="flex flex-col items-center justify-center text-center min-w-0">
             <span className="font-heading font-extrabold text-[13px] sm:text-[16px] lg:text-[18px] xl:text-[21px] tracking-[0.03em] text-[#111827] leading-[1.1] whitespace-nowrap">
               MINI-MARATHON <span className="text-[#E84118]">2027</span>

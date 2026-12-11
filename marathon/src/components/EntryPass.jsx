@@ -21,7 +21,7 @@ export const EntryPass = ({ registration, eventConfig, id = 'official-entry-pass
         day: 'numeric',
         month: 'long',
       })
-    : 'Sunday, 24 January';
+    : 'Sunday, 31 January';
 
   const displayLocation = eventConfig?.venue || 'Chinmaya Mission, Adoni';
 

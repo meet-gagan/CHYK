@@ -823,7 +823,7 @@ export const registrationService = {
       groupId: reg.groupId || null,
       groupRole: reg.groupRole || null,
       event: 'ANTI-DRUG MOVEMENT MINI-MARATHON RUN 2027',
-      date: 'Sunday, 24 January 2027',
+      date: 'Sunday, 31 January 2027',
       venue: 'Chinmaya Mission, Adoni, Andhra Pradesh',
       message: isConfirmed ? 'Entry pass verified and active.' : `Entry pass is ${reg.status}.`,
     };

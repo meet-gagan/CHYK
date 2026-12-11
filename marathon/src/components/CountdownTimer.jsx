@@ -1,9 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import { Clock, MapPin } from 'lucide-react';
 
-export const CountdownTimer = ({ targetDate = '2027-01-24T06:00:00.000+05:30' }) => {
+export const CountdownTimer = ({ targetDate = '2027-01-31T06:00:00.000+05:30' }) => {
   const calculateTimeLeft = () => {
-    const eventTime = Date.parse(targetDate) || Date.parse('2027-01-24T06:00:00.000+05:30');
+    const eventTime = Date.parse(targetDate) || Date.parse('2027-01-31T06:00:00.000+05:30');
     const difference = eventTime - new Date().getTime();
 
     if (difference <= 0) {
@@ -42,7 +42,7 @@ export const CountdownTimer = ({ targetDate = '2027-01-24T06:00:00.000+05:30' })
           
           <div className="text-center lg:text-left space-y-1 sm:space-y-1.5">
             <h3 className="text-2xl sm:text-3xl md:text-4xl font-black font-heading text-[var(--text-primary)] tracking-tight">
-              24 JANUARY <span className="text-[var(--orange)]">2027</span>
+              31 JANUARY <span className="text-[var(--orange)]">2027</span>
             </h3>
             <p className="text-xs sm:text-sm font-bold text-[var(--text-muted)] flex flex-wrap items-center justify-center lg:justify-start gap-2 pt-0.5">
               <span className="inline-flex items-center gap-1.5">

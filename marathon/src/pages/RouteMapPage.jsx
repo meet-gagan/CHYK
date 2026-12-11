@@ -61,7 +61,7 @@ export const RouteMapPage = () => {
                 <Calendar className="w-4 h-4 shrink-0" />
                 <span>Event Date</span>
               </div>
-              <p className="text-sm sm:text-base font-black text-[var(--text-primary)] leading-tight">Sun, 24 Jan 2027</p>
+              <p className="text-sm sm:text-base font-black text-[var(--text-primary)] leading-tight">Sun, 31 Jan 2027</p>
               <p className="text-[11px] text-[var(--text-muted)] font-medium">Flag-off at 6:00 AM</p>
             </div>
 

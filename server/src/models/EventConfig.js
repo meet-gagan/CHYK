@@ -7,7 +7,7 @@ const eventConfigSchema = new mongoose.Schema(
     subSlogan: { type: String, default: 'Anti Drug Mini-Marathon' },
     location: { type: String, default: 'Adoni, Andhra Pradesh, India' },
     venue: { type: String, default: 'Chinmaya Mission, Adoni' },
-    eventDate: { type: Date, default: new Date('2027-01-24T06:00:00.000+05:30') },
+    eventDate: { type: Date, default: new Date('2027-01-31T06:00:00.000+05:30') },
     eventTime: { type: String, default: '6:00 AM onwards' },
     organizers: {
       type: [String],
