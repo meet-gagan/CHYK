@@ -40,7 +40,7 @@ const SOCIAL_MEDIA_LINKS = [
   },
   {
     name: 'Instagram',
-    url: 'https://www.instagram.com/chinmayamission_adoni?srtk=ZDNlZDc0MzIxNw==',
+    url: 'https://www.instagram.com/chykadoni?avpt=ZDNlZDc0MzIxNw==',
     ariaLabel: 'Instagram',
     icon: InstagramIcon,
     hoverBg: 'hover:bg-gradient-to-tr hover:from-[#F58529] hover:via-[#DD2A7B] hover:to-[#8134AF] hover:border-transparent',
@@ -408,16 +408,36 @@ export const Footer = ({ overrideData = null }) => {
               </div>
 
               {(() => {
-                const rawPhones = contact.phoneNumbers || [];
+                const rawPhones = (contact.phoneNumbers || [])
+                  .map((p) => (typeof p === 'string' ? p.trim() : ''))
+                  .filter(
+                    (p) =>
+                      p &&
+                      !/^\+?91[\s-]*98765[\s-]*43210$/i.test(p) &&
+                      !/^\+?91[\s-]*85122[\s-]*34567$/i.test(p)
+                  );
                 const phonesToDisplay =
-                  rawPhones.length === 0 || rawPhones.some((p) => p.includes('98765') || p.includes('85122'))
-                    ? ['+91 8825611612', '+91 8111869368']
-                    : rawPhones;
+                  rawPhones.length > 0 ? rawPhones : ['+91 8825611612', '+91 8111869368'];
                 return (
-                  <p className="flex items-center gap-2">
-                    <Phone className="w-4 h-4 text-cyan-400 flex-shrink-0" />
-                    <span>{phonesToDisplay.join(' / ')}</span>
-                  </p>
+                  <div className="flex items-start gap-2">
+                    <Phone className="w-4 h-4 text-cyan-400 flex-shrink-0 mt-0.5" />
+                    <div className="flex flex-col gap-1">
+                      {phonesToDisplay.map((phone, idx) => {
+                        const telDigits = phone.replace(/[^\d+]/g, '');
+                        return telDigits ? (
+                          <a
+                            key={idx}
+                            href={`tel:${telDigits}`}
+                            className="hover:text-white transition-colors text-decoration-none font-medium"
+                          >
+                            {phone}
+                          </a>
+                        ) : (
+                          <span key={idx}>{phone}</span>
+                        );
+                      })}
+                    </div>
+                  </div>
                 );
               })()}
 

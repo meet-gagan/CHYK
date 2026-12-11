@@ -67,6 +67,7 @@ export const defaultFooterConfig = {
 // @access  Public
 export const getPublicFooter = async (req, res) => {
   try {
+    res.set('Cache-Control', 'no-store');
     let footer = await Footer.findOne().lean();
     if (!footer) {
       footer = defaultFooterConfig;
@@ -89,6 +90,7 @@ export const getPublicFooter = async (req, res) => {
 // @access  Private/Admin
 export const getAdminFooter = async (req, res) => {
   try {
+    res.set('Cache-Control', 'no-store');
     let footer = await Footer.findOne();
     if (!footer) {
       footer = await Footer.create({
@@ -151,8 +153,22 @@ export const updateFooter = async (req, res) => {
   try {
     let footer = await Footer.findOne();
 
+    const { _id, __v, createdAt, updatedAt, createdBy, ...cleanBody } = req.body || {};
+    if (cleanBody.contact && typeof cleanBody.contact === 'object') {
+      if (Array.isArray(cleanBody.contact.phoneNumbers)) {
+        cleanBody.contact.phoneNumbers = cleanBody.contact.phoneNumbers
+          .map((p) => (typeof p === 'string' ? p.trim() : ''))
+          .filter(Boolean);
+      }
+      if (Array.isArray(cleanBody.contact.emails)) {
+        cleanBody.contact.emails = cleanBody.contact.emails
+          .map((em) => (typeof em === 'string' ? em.trim() : ''))
+          .filter(Boolean);
+      }
+    }
+
     const updateData = {
-      ...req.body,
+      ...cleanBody,
       updatedBy: req.user?._id,
     };
 

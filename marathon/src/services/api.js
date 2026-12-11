@@ -334,7 +334,7 @@ export const homepageService = {
 };
 
 export const footerService = {
-  getPublicFooter: () => api.get('/footer'),
+  getPublicFooter: () => api.get('/footer', { params: { _t: Date.now() } }),
   getAdminFooter: () => api.get('/footer/admin'),
   createFooter: (data) => api.post('/footer/admin', data),
   updateFooter: (data) => api.put('/footer/admin', data),

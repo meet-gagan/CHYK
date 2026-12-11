@@ -130,30 +130,56 @@ export const ContinuousVerticalBannerSlider = ({ banners = [] }) => {
                 }
               }}
               title="Click to view full photo"
-              className="w-64 sm:w-72 h-88 sm:h-96 flex-shrink-0 rounded-3xl overflow-hidden relative group border border-white/15 shadow-2xl transition-all duration-300 hover:scale-[1.03] hover:border-[var(--orange)] hover:shadow-[0_0_30px_rgba(249,115,22,0.35)] cursor-pointer bg-slate-900 select-none"
+              className="w-64 h-64 sm:w-72 sm:h-72 aspect-square flex-shrink-0 flex flex-col rounded-2xl overflow-hidden relative group border border-white/15 shadow-2xl transition-all duration-300 hover:scale-[1.03] hover:border-[var(--orange)] hover:shadow-[0_0_30px_rgba(249,115,22,0.35)] cursor-pointer bg-[#091224] select-none"
             >
-              <img
-                src={item.imageUrl}
-                alt={item.title || 'Chinmaya Yuva Kendra, Adoni'}
-                className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700 filter brightness-90 group-hover:brightness-100 block"
-                loading="lazy"
-              />
+              <div className="relative w-full flex-1 min-h-0 overflow-hidden bg-slate-950">
+                <img
+                  src={item.imageUrl}
+                  alt=""
+                  aria-hidden="true"
+                  style={{
+                    position: 'absolute',
+                    inset: 0,
+                    width: '100%',
+                    height: '100%',
+                    objectFit: 'cover',
+                    filter: 'blur(14px) brightness(0.45)',
+                    transform: 'scale(1.12)',
+                  }}
+                  loading="lazy"
+                />
 
-              <div className="absolute top-3.5 right-3.5 opacity-0 group-hover:opacity-100 transition-all duration-300 transform translate-y-1 group-hover:translate-y-0 px-2.5 py-1 rounded-full bg-black/75 backdrop-blur-md border border-white/20 text-white text-[10px] font-bold flex items-center gap-1.5 shadow-lg z-10 pointer-events-none">
-                <ZoomIn className="w-3 h-3 text-[var(--orange)]" />
-                <span>Click to expand</span>
+                <img
+                  src={item.imageUrl}
+                  alt={item.title || 'Chinmaya Yuva Kendra, Adoni'}
+                  style={{
+                    position: 'relative',
+                    zIndex: 1,
+                    width: '100%',
+                    height: '100%',
+                    objectFit: 'contain',
+                    display: 'block',
+                  }}
+                  className="group-hover:scale-[1.03] transition-transform duration-700"
+                  loading="lazy"
+                />
+
+                <div className="absolute top-2.5 right-2.5 opacity-0 group-hover:opacity-100 transition-all duration-300 transform translate-y-1 group-hover:translate-y-0 px-2.5 py-1 rounded-full bg-black/75 backdrop-blur-md border border-white/20 text-white text-[10px] font-bold flex items-center gap-1.5 shadow-lg z-20 pointer-events-none">
+                  <ZoomIn className="w-3 h-3 text-[var(--orange)]" />
+                  <span>Click to expand</span>
+                </div>
               </div>
-              
-              <div className="absolute inset-0 bg-gradient-to-t from-black/95 via-black/40 to-transparent p-5 sm:p-6 flex flex-col justify-end text-left space-y-2">
+
+              <div className="shrink-0 px-3.5 py-2.5 bg-[#091224] border-t border-white/10 text-left space-y-1">
                 {cleanTag && cleanTag.toLowerCase() !== 'banner' ? (
-                  <span className="inline-block self-start px-2.5 py-1 text-[10px] font-black tracking-wider rounded-lg bg-[var(--orange)] text-white shadow-md uppercase">
+                  <span className="inline-block px-2 py-0.5 text-[9px] font-black tracking-wider rounded-md bg-[var(--orange)] text-white uppercase">
                     {cleanTag}
                   </span>
                 ) : null}
-                <h4 className="text-base font-extrabold text-white leading-snug font-heading group-hover:text-[var(--yellow)] transition-colors line-clamp-2">
+                <h4 className="text-sm font-extrabold text-white leading-tight font-heading group-hover:text-[var(--yellow)] transition-colors line-clamp-1">
                   {item.title}
                 </h4>
-                <p className="text-xs text-[var(--yellow)] font-bold tracking-wider uppercase">
+                <p className="text-[11px] text-[var(--yellow)] font-bold tracking-wider uppercase truncate">
                   CHINMAYA YUVA KENDRA, ADONI
                 </p>
               </div>
@@ -235,7 +261,7 @@ export const ContinuousVerticalBannerSlider = ({ banners = [] }) => {
                   {activeItem.title}
                 </h4>
                 <p className="text-xs text-slate-400 font-bold tracking-wider uppercase">
-                  CHINMAYA YUVA KENDRA, ADONI • Anti-Drug Movement 2027
+                  CHINMAYA YUVA KENDRA, ADONI
                 </p>
               </div>
 

@@ -375,7 +375,7 @@ export const seedInitialData = async () => {
             type: 'hero',
             title: 'ANTI-DRUG MOVEMENT MINI-MARATHON RUN 2027',
             subtitle: 'WE RISE. WE RUN. WE RESIST.',
-            description: 'Anti Drug Mini-Marathon',
+            description: '',
             badgeText: 'CHINMAYA MISSION, ADONI & CHINMAYA YUVA KENDRA, ADONI',
             primaryButtonText: 'REGISTER NOW',
             primaryButtonLink: '/register',
@@ -434,10 +434,10 @@ export const seedInitialData = async () => {
       console.log('[Seed] Default HomePage CMS configuration created.');
     } else {
       const heroSection = homePageExists.sections?.find((s) => s.type === 'hero' || s.sectionId === 'hero-1');
-      if (heroSection && (/YOUR LIFE/i.test(heroSection.subtitle) || /Run for a Drug-Free/i.test(heroSection.description) || /RUN FOR LIFE/i.test(heroSection.description) || heroSection.title === 'ANTI-DRUG MOVEMENT MARATHON RUN 2026' || heroSection.title === 'ANTI-DRUG MOVEMENT MINI-MARATHON RUN 2026')) {
+      if (heroSection && (/YOUR LIFE/i.test(heroSection.subtitle) || /Run for a Drug-Free/i.test(heroSection.description) || /RUN FOR LIFE/i.test(heroSection.description) || /^Anti[- ]Drug Mini/i.test((heroSection.description || '').trim()) || heroSection.title === 'ANTI-DRUG MOVEMENT MARATHON RUN 2026' || heroSection.title === 'ANTI-DRUG MOVEMENT MINI-MARATHON RUN 2026')) {
         heroSection.title = 'ANTI-DRUG MOVEMENT MINI-MARATHON RUN 2027';
         heroSection.subtitle = 'WE RISE. WE RUN. WE RESIST.';
-        heroSection.description = 'Anti Drug Mini-Marathon';
+        heroSection.description = '';
         await homePageExists.save();
         console.log('[Seed] HomePage hero slogans updated.');
       }

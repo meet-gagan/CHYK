@@ -116,8 +116,7 @@ export const VideosPage = () => {
             "Fly high, Choose a meaningful Life"
           </p>
           <p className="text-xs sm:text-sm lg:text-base text-[var(--text-primary,#0B2340)]/75 font-medium leading-relaxed">
-            Watch event highlights, inspirational messages, youth movements, and <span className="whitespace-nowrap inline-block">mini&#8209;marathon</span> stories
-            from the Anti-Drug Movement <span className="whitespace-nowrap inline-block">Mini&#8209;Marathon</span> 2027.
+            Watch event highlights, inspirational messages.
           </p>
         </div>
 

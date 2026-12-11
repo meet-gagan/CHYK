@@ -701,7 +701,7 @@ export const DEFAULT_WEBSITE_PAGES = {
             { key: 'badgeText', label: 'Organizers Badge', type: 'text', value: 'CHINMAYA MISSION, ADONI & CHINMAYA YUVA KENDRA, ADONI' },
             { key: 'title', label: 'Event Title', type: 'text', value: 'ANTI-DRUG MOVEMENT MINI-MARATHON RUN 2027' },
             { key: 'subtitle', label: 'Movement Slogan', type: 'text', value: 'WE RISE. WE RUN. WE RESIST.' },
-            { key: 'description', label: 'Callout Tagline', type: 'textarea', value: 'Anti Drug Mini-Marathon' },
+            { key: 'description', label: 'Callout Tagline', type: 'textarea', value: '' },
             { key: 'primaryButtonText', label: 'Primary Button Label', type: 'text', value: 'REGISTER NOW' },
             { key: 'primaryButtonLink', label: 'Primary Button Link', type: 'link', value: '/register' },
             { key: 'secondaryButtonText', label: 'Secondary Button Label', type: 'text', value: 'EXPLORE THE MOVEMENT' },

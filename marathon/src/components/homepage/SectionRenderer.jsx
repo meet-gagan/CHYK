@@ -48,10 +48,12 @@ export const SectionRenderer = ({ section, eventConfig, banners, activities, faq
           ? 'WE RISE. WE RUN. WE RESIST.'
           : rawSubtitle;
 
-      const rawDescription = section.description || '';
+      const rawDescription = (section.description || '').trim();
       const displayDescription =
-        /Run for a Drug-Free Future|RUN FOR LIFE/i.test(rawDescription) || !rawDescription
-          ? 'Anti Drug Mini-Marathon'
+        /^(?:Run for a Drug-Free Future|RUN FOR LIFE(?:\.\s*STAND AGAINST DRUGS)?|Anti[- ]Drug Mini[-\u2011]?Marathon)$/i.test(
+          rawDescription
+        )
+          ? ''
           : rawDescription;
 
       return (

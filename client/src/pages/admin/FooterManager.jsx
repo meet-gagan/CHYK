@@ -1,7 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { footerService } from '../../services/api';
 import { Footer } from '../../components/Footer';
-import { formatPhoneInput } from '../../utils/phoneUtils';
 import {
   Save,
   RotateCcw,
@@ -118,19 +117,62 @@ export const FooterManager = () => {
     }, 4000);
   };
 
-  const handleSave = async (e) => {
-    if (e) e.preventDefault();
+  const persistFooter = async (nextData, successMsg = 'Footer configuration updated successfully!') => {
     setSaving(true);
     try {
-      const res = await footerService.updateFooter(formData);
+      const mergedPhones = (nextData.contact?.phoneNumbers || [])
+        .map((p) => (p || '').trim())
+        .filter(Boolean);
+      const mergedEmails = (nextData.contact?.emails || [])
+        .map((em) => (em || '').trim())
+        .filter(Boolean);
+
+      const payload = {
+        ...nextData,
+        contact: {
+          ...nextData.contact,
+          phoneNumbers: mergedPhones,
+          emails: mergedEmails,
+        },
+      };
+
+      const res = await footerService.updateFooter(payload);
       if (res.data?.success) {
         setFormData(res.data.data);
-        showNotification('success', 'Footer configuration updated successfully!');
+        showNotification('success', successMsg);
+        return true;
       }
+      return false;
     } catch (err) {
       showNotification('error', err.response?.data?.message || 'Failed to update footer configuration.');
+      return false;
     } finally {
       setSaving(false);
+    }
+  };
+
+  const handleSave = async (e) => {
+    if (e) e.preventDefault();
+    const pendingPhones = [
+      ...(formData.contact?.phoneNumbers || []),
+      ...(newPhone.trim() ? [newPhone.trim()] : []),
+    ];
+    const pendingEmails = [
+      ...(formData.contact?.emails || []),
+      ...(newEmail.trim() ? [newEmail.trim()] : []),
+    ];
+
+    const ok = await persistFooter({
+      ...formData,
+      contact: {
+        ...formData.contact,
+        phoneNumbers: pendingPhones,
+        emails: pendingEmails,
+      },
+    });
+    if (ok) {
+      setNewPhone('');
+      setNewEmail('');
     }
   };
 
@@ -210,29 +252,51 @@ export const FooterManager = () => {
     updateNestedState('quickNavigation', 'links', links);
   };
 
-  // Contact Phone & Email Arrays
-  const handleAddPhone = () => {
-    if (!newPhone.trim()) return;
-    const phones = [...(formData.contact?.phoneNumbers || []), newPhone.trim()];
-    updateNestedState('contact', 'phoneNumbers', phones);
+  // Contact Phone & Email Arrays (immediately persist to DB so changes reflect live)
+  const handleAddPhone = async () => {
+    const cleaned = newPhone.trim();
+    if (!cleaned) return;
+    const phones = [...(formData.contact?.phoneNumbers || []), cleaned];
+    const nextData = {
+      ...formData,
+      contact: { ...formData.contact, phoneNumbers: phones },
+    };
+    setFormData(nextData);
     setNewPhone('');
+    await persistFooter(nextData, 'Contact phone number saved and published!');
   };
 
-  const handleDeletePhone = (index) => {
+  const handleDeletePhone = async (index) => {
     const phones = [...(formData.contact?.phoneNumbers || [])].filter((_, i) => i !== index);
-    updateNestedState('contact', 'phoneNumbers', phones);
+    const nextData = {
+      ...formData,
+      contact: { ...formData.contact, phoneNumbers: phones },
+    };
+    setFormData(nextData);
+    await persistFooter(nextData, 'Contact phone number removed and published!');
   };
 
-  const handleAddEmail = () => {
-    if (!newEmail.trim()) return;
-    const emails = [...(formData.contact?.emails || []), newEmail.trim()];
-    updateNestedState('contact', 'emails', emails);
+  const handleAddEmail = async () => {
+    const cleaned = newEmail.trim();
+    if (!cleaned) return;
+    const emails = [...(formData.contact?.emails || []), cleaned];
+    const nextData = {
+      ...formData,
+      contact: { ...formData.contact, emails },
+    };
+    setFormData(nextData);
     setNewEmail('');
+    await persistFooter(nextData, 'Contact email saved and published!');
   };
 
-  const handleDeleteEmail = (index) => {
+  const handleDeleteEmail = async (index) => {
     const emails = [...(formData.contact?.emails || [])].filter((_, i) => i !== index);
-    updateNestedState('contact', 'emails', emails);
+    const nextData = {
+      ...formData,
+      contact: { ...formData.contact, emails },
+    };
+    setFormData(nextData);
+    await persistFooter(nextData, 'Contact email removed and published!');
   };
 
   if (loading) {
@@ -555,13 +619,22 @@ export const FooterManager = () => {
         </div>
 
         <div className="bg-[var(--bg-secondary)] border border-[var(--border-color)] rounded-3xl p-6 space-y-6">
-          <div className="flex items-center justify-between border-b border-[var(--border-color)] pb-4">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-color)] pb-4">
             <div className="flex items-center gap-3">
               <MapPin className="w-5 h-5 text-rose-500" />
               <h3 className="text-base font-extrabold font-heading text-[var(--text-primary)]">
                 E. EVENT LOCATION & CONTACT DETAILS
               </h3>
             </div>
+            <button
+              type="button"
+              onClick={handleSave}
+              disabled={saving}
+              className="btn-primary text-xs py-2 px-4 cursor-pointer"
+            >
+              <Save className="w-3.5 h-3.5" />
+              <span>{saving ? 'Saving...' : 'Save Location & Contact'}</span>
+            </button>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
@@ -621,11 +694,21 @@ export const FooterManager = () => {
               <Phone className="w-4 h-4 text-cyan-400" />
               <span>Contact Phone Numbers:</span>
             </label>
-            <div className="flex flex-wrap gap-2">
+            <div className="space-y-2">
               {(formData.contact?.phoneNumbers || []).map((phone, idx) => (
-                <div key={idx} className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-[var(--bg-primary)] border border-[var(--border-color)] text-xs font-bold">
-                  <span>{phone}</span>
-                  <button type="button" onClick={() => handleDeletePhone(idx)} className="text-red-500 hover:text-red-400">
+                <div key={idx} className="flex items-center gap-2">
+                  <input
+                    type="text"
+                    value={phone}
+                    onChange={(e) => {
+                      const updated = [...(formData.contact?.phoneNumbers || [])];
+                      updated[idx] = e.target.value;
+                      updateNestedState('contact', 'phoneNumbers', updated);
+                    }}
+                    placeholder={`Contact Number ${idx + 1}`}
+                    className="p-2 rounded-xl bg-[var(--bg-primary)] border border-[var(--border-color)] text-xs font-bold text-[var(--text-primary)] w-64"
+                  />
+                  <button type="button" onClick={() => handleDeletePhone(idx)} className="text-red-500 hover:text-red-400 font-bold px-2">
                     ×
                   </button>
                 </div>
@@ -634,11 +717,17 @@ export const FooterManager = () => {
             <div className="flex items-center gap-2">
               <input
                 type="text"
-                placeholder="+91 98765 43210"
+                placeholder="+91 8825611612"
                 value={newPhone}
-                onChange={(e) => setNewPhone(formatPhoneInput(e.target.value))}
-                maxLength={15}
-                className="p-2 rounded-xl bg-[var(--bg-primary)] border border-[var(--border-color)] text-xs text-[var(--text-primary)] w-48"
+                onChange={(e) => setNewPhone(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    e.preventDefault();
+                    handleAddPhone();
+                  }
+                }}
+                maxLength={60}
+                className="p-2 rounded-xl bg-[var(--bg-primary)] border border-[var(--border-color)] text-xs text-[var(--text-primary)] w-64"
               />
               <button type="button" onClick={handleAddPhone} className="btn-secondary py-2 px-3 text-xs">
                 + Add Phone

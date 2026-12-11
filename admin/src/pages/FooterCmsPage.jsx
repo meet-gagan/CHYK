@@ -47,7 +47,7 @@ const DEFAULT_FORM_DATA = {
       state: 'Andhra Pradesh',
       country: 'India',
     },
-    phoneNumbers: ['+91 98765 43210', '+91 85122 34567'],
+    phoneNumbers: ['+91 8825611612', '+91 8111869368'],
     emails: ['contact@chinmayamissionadoni.org'],
   },
 };
@@ -56,6 +56,8 @@ export const FooterCmsPage = () => {
   const [form, setForm] = useState(DEFAULT_FORM_DATA);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [newPhone, setNewPhone] = useState('');
+  const [newEmail, setNewEmail] = useState('');
   const [feedback, setFeedback] = useState({ type: null, message: '' });
 
   const fetchFooter = async () => {
@@ -76,26 +78,125 @@ export const FooterCmsPage = () => {
     fetchFooter();
   }, []);
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
+  const persistFooter = async (nextForm, successMsg = 'Footer CMS settings published live successfully!') => {
     setSaving(true);
     setFeedback({ type: null, message: '' });
-
     try {
-      const res = await adminFooterService.updateFooter(form);
+      const mergedPhones = (nextForm.contact?.phoneNumbers || [])
+        .map((p) => (p || '').trim())
+        .filter(Boolean);
+      const mergedEmails = (nextForm.contact?.emails || [])
+        .map((em) => (em || '').trim())
+        .filter(Boolean);
+
+      const payload = {
+        ...nextForm,
+        contact: {
+          ...nextForm.contact,
+          phoneNumbers: mergedPhones,
+          emails: mergedEmails,
+        },
+      };
+
+      const res = await adminFooterService.updateFooter(payload);
       if (res.data?.success) {
-        setFeedback({
-          type: 'success',
-          message: 'Footer CMS settings published live successfully!',
-        });
+        if (res.data?.data) setForm(res.data.data);
+        setFeedback({ type: 'success', message: successMsg });
+        return true;
       }
-    } catch (err) {
-      setFeedback({
-        type: 'error',
-        message: 'Failed to update footer configuration.',
-      });
+      return false;
+    } catch {
+      setFeedback({ type: 'error', message: 'Failed to update footer configuration.' });
+      return false;
     } finally {
       setSaving(false);
+    }
+  };
+
+  const handleAddPhone = async () => {
+    const cleaned = newPhone.trim();
+    if (!cleaned) return;
+    const nextForm = {
+      ...form,
+      contact: {
+        ...form.contact,
+        phoneNumbers: [...(form.contact?.phoneNumbers || []), cleaned],
+      },
+    };
+    setForm(nextForm);
+    setNewPhone('');
+    await persistFooter(nextForm, 'Contact phone number saved live!');
+  };
+
+  const handleUpdatePhone = (idx, value) => {
+    setForm((prev) => {
+      const updated = [...(prev.contact?.phoneNumbers || [])];
+      updated[idx] = value;
+      return {
+        ...prev,
+        contact: { ...prev.contact, phoneNumbers: updated },
+      };
+    });
+  };
+
+  const handleDeletePhone = async (idx) => {
+    const nextForm = {
+      ...form,
+      contact: {
+        ...form.contact,
+        phoneNumbers: (form.contact?.phoneNumbers || []).filter((_, i) => i !== idx),
+      },
+    };
+    setForm(nextForm);
+    await persistFooter(nextForm, 'Contact phone number removed live!');
+  };
+
+  const handleAddEmail = async () => {
+    const cleaned = newEmail.trim();
+    if (!cleaned) return;
+    const nextForm = {
+      ...form,
+      contact: {
+        ...form.contact,
+        emails: [...(form.contact?.emails || []), cleaned],
+      },
+    };
+    setForm(nextForm);
+    setNewEmail('');
+    await persistFooter(nextForm, 'Contact email saved live!');
+  };
+
+  const handleDeleteEmail = async (idx) => {
+    const nextForm = {
+      ...form,
+      contact: {
+        ...form.contact,
+        emails: (form.contact?.emails || []).filter((_, i) => i !== idx),
+      },
+    };
+    setForm(nextForm);
+    await persistFooter(nextForm, 'Contact email removed live!');
+  };
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    const ok = await persistFooter({
+      ...form,
+      contact: {
+        ...form.contact,
+        phoneNumbers: [
+          ...(form.contact?.phoneNumbers || []),
+          ...(newPhone.trim() ? [newPhone.trim()] : []),
+        ],
+        emails: [
+          ...(form.contact?.emails || []),
+          ...(newEmail.trim() ? [newEmail.trim()] : []),
+        ],
+      },
+    });
+    if (ok) {
+      setNewPhone('');
+      setNewEmail('');
     }
   };
 
@@ -266,6 +367,108 @@ export const FooterCmsPage = () => {
                 }}
                 className="w-full py-2.5 px-3 rounded-xl bg-[#0B132B] border border-white/10 font-semibold text-white focus:outline-none focus:border-[#FF7B00]"
               />
+            </div>
+          </div>
+
+          <div className="space-y-3 pt-2 border-t border-white/10">
+            <label className="font-bold text-white uppercase flex items-center gap-2">
+              <Phone className="w-4 h-4 text-[#00B4D8]" />
+              <span>Contact Phone Numbers</span>
+            </label>
+
+            <div className="space-y-2">
+              {(form.contact?.phoneNumbers || []).map((phone, idx) => (
+                <div key={idx} className="flex items-center gap-2">
+                  <input
+                    type="text"
+                    value={phone}
+                    onChange={(e) => handleUpdatePhone(idx, e.target.value)}
+                    placeholder={`Contact Number ${idx + 1} (e.g. +91 98765 43210)`}
+                    className="flex-1 py-2 px-3 rounded-xl bg-[#0B132B] border border-white/10 font-semibold text-white focus:outline-none focus:border-[#00B4D8]"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => handleDeletePhone(idx)}
+                    className="p-2 rounded-xl bg-red-500/15 text-red-400 border border-red-500/25 hover:bg-red-500/25 transition-colors cursor-pointer"
+                    title="Remove phone number"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </button>
+                </div>
+              ))}
+            </div>
+
+            <div className="flex items-center gap-2">
+              <input
+                type="text"
+                placeholder="Add new phone number (e.g. +91 8825611612)"
+                value={newPhone}
+                onChange={(e) => setNewPhone(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    e.preventDefault();
+                    handleAddPhone();
+                  }
+                }}
+                className="flex-1 py-2 px-3 rounded-xl bg-[#0B132B] border border-white/10 font-semibold text-white focus:outline-none focus:border-[#00B4D8]"
+              />
+              <button
+                type="button"
+                onClick={handleAddPhone}
+                className="btn-secondary py-2 px-3.5 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                <span>Add Phone</span>
+              </button>
+            </div>
+          </div>
+
+          <div className="space-y-3 pt-2 border-t border-white/10">
+            <label className="font-bold text-white uppercase flex items-center gap-2">
+              <Mail className="w-4 h-4 text-emerald-400" />
+              <span>Contact Email Addresses</span>
+            </label>
+
+            <div className="flex flex-wrap gap-2">
+              {(form.contact?.emails || []).map((email, idx) => (
+                <div
+                  key={idx}
+                  className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-[#0B132B] border border-white/10 text-xs font-semibold text-white"
+                >
+                  <span>{email}</span>
+                  <button
+                    type="button"
+                    onClick={() => handleDeleteEmail(idx)}
+                    className="text-red-400 hover:text-red-300 font-bold cursor-pointer"
+                  >
+                    ×
+                  </button>
+                </div>
+              ))}
+            </div>
+
+            <div className="flex items-center gap-2">
+              <input
+                type="email"
+                placeholder="Add email (e.g. contact@chinmayamissionadoni.org)"
+                value={newEmail}
+                onChange={(e) => setNewEmail(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    e.preventDefault();
+                    handleAddEmail();
+                  }
+                }}
+                className="flex-1 py-2 px-3 rounded-xl bg-[#0B132B] border border-white/10 font-semibold text-white focus:outline-none focus:border-[#00B4D8]"
+              />
+              <button
+                type="button"
+                onClick={handleAddEmail}
+                className="btn-secondary py-2 px-3.5 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                <span>Add Email</span>
+              </button>
             </div>
           </div>
         </div>

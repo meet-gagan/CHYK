@@ -23,7 +23,7 @@ const DEFAULT_HOMEPAGE_SECTIONS = [
     type: 'hero',
     title: 'ANTI-DRUG MOVEMENT MINI\u2011MARATHON RUN 2027',
     subtitle: 'WE RISE. WE RUN. WE RESIST.',
-    description: 'Anti Drug Mini\u2011Marathon',
+    description: '',
     badgeText: 'CHINMAYA MISSION, ADONI & CHINMAYA YUVA KENDRA, ADONI',
     primaryButtonText: 'REGISTER NOW',
     primaryButtonLink: '/register',
@@ -357,9 +357,11 @@ export const HomePage = () => {
             .replace(/20\s*Dec\s*2026|24\s*Jan\s*2027/gi, '31 Jan 2027')
         : s.subtitle,
       description: s.description
-        ? s.description
-            .replace(/(?<!mini[- ])marathon/gi, 'mini-marathon')
-            .replace(/(mini[-\u2011\s]?marathon(?:\s+run)?)\s+2026\b/gi, '$1 2027')
+        ? /^Anti[- ]Drug Mini[-\u2011]?Marathon$/i.test(s.description.trim())
+          ? ''
+          : s.description
+              .replace(/(?<!mini[- ])marathon/gi, 'mini-marathon')
+              .replace(/(mini[-\u2011\s]?marathon(?:\s+run)?)\s+2026\b/gi, '$1 2027')
         : s.description,
       badgeText: s.badgeText
         ? s.badgeText
