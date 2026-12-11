@@ -89,7 +89,7 @@ export const CommunityStoryBoardSection = ({ content }) => {
     const fetchThoughts = async () => {
       try {
         const res = await thoughtService.getApprovedThoughts({ limit: 4 });
-        if (isMounted && res.data?.data && res.data.data.length > 0) {
+        if (isMounted && Array.isArray(res.data?.data) && res.data.data.length > 0) {
           setThoughts(res.data.data.slice(0, 4));
         }
       } catch {

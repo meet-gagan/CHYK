@@ -52,7 +52,7 @@ const API_BASE_URL = normalizeApiBaseUrl(
 
 const api = axios.create({
   baseURL: API_BASE_URL,
-  timeout: 25000,
+  timeout: 60000,
   withCredentials: true,
   headers: {
     'Content-Type': 'application/json',
@@ -381,8 +381,8 @@ export const mediaService = {
 export const thoughtService = {
   createThought: (data) =>
     api.post('/marathon/thoughts', data, { headers: { 'X-Auth-Scope': 'marathon' } }),
-  getApprovedThoughts: (params) => api.get('/thoughts', { params, timeout: 25000 }),
-  getApprovedThoughtById: (id) => api.get(`/thoughts/${id}`, { timeout: 25000 }),
+  getApprovedThoughts: (params) => api.get('/thoughts', { params, timeout: 60000 }),
+  getApprovedThoughtById: (id) => api.get(`/thoughts/${id}`, { timeout: 60000 }),
 };
 
 export const webContentService = {

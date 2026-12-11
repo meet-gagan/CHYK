@@ -207,7 +207,7 @@ export const EntryPass = ({ registration, eventConfig, id = 'official-entry-pass
                 value={
                   typeof window !== 'undefined'
                     ? `${window.location.origin}/verify-pass/${passCode}`
-                    : `https://chyk.vercel.app/verify-pass/${passCode}`
+                    : `https://marathon.chinmayamissionadoni.org/verify-pass/${passCode}`
                 }
                 size={64}
                 level="M"

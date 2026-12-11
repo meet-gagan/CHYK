@@ -40,7 +40,10 @@ import { AdminLoginPage } from './pages/AdminLoginPage';
 import { AdminDashboardPage } from './pages/AdminDashboardPage';
 
 const MARATHON_PORTAL_URL =
-  import.meta.env.VITE_MARATHON_URL || 'https://chyk.vercel.app';
+  typeof window !== 'undefined' &&
+  (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')
+    ? 'http://localhost:5175'
+    : (import.meta.env.VITE_MARATHON_URL || 'https://marathon.chinmayamissionadoni.org');
 
 function MarathonPortalRedirect({ path = '' }) {
   useEffect(() => {
