@@ -22,6 +22,7 @@ import { sevaBookingService } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import { AuthModal } from './auth/AuthModal';
 import { PaymentQrBox } from './common/PaymentQrBox';
+import { MaghaMasamDateSchedule, MAGHA_MASAM_DATE_LABEL } from './common/MaghaMasamDateSchedule';
 import './TempleSevaSection.css';
 
 const SUPABASE_URL = 'https://eybtrqwqaprfefwlgled.supabase.co';
@@ -63,6 +64,26 @@ function formatReceiptDate(value) {
     month: 'long',
     year: 'numeric',
   });
+}
+
+function formatSevaDateDisplay(rawDate) {
+  if (!rawDate) return 'As Scheduled by Priest';
+  if (/^\d{4}-\d{2}-\d{2}$/.test(rawDate)) {
+    return new Date(`${rawDate}T00:00:00`).toLocaleDateString('en-GB', {
+      day: 'numeric',
+      month: 'short',
+      year: 'numeric',
+    });
+  }
+  const parsed = new Date(rawDate);
+  if (!Number.isNaN(parsed.getTime()) && /^\d{4}-\d{2}-\d{2}T/.test(rawDate)) {
+    return parsed.toLocaleDateString('en-GB', {
+      day: 'numeric',
+      month: 'short',
+      year: 'numeric',
+    });
+  }
+  return rawDate;
 }
 
 function resolveDefaultOption(service) {
@@ -157,7 +178,7 @@ async function savePujaToSupabase(booking) {
         phone: booking.phone,
         puja_name: booking.pujaName,
         puja_type: booking.pujaType || 'general',
-        puja_date: booking.date,
+        puja_date: /^\d{4}-\d{2}-\d{2}$/.test(booking.date || '') ? booking.date : '2027-02-07',
         amount: booking.amount || 0,
         gotra: booking.gotra || null,
         nakshetra: booking.nakshetra || null,
@@ -293,11 +314,11 @@ export const POOJA_SERVICES = [
     options: [
       { name: 'Daily Sankalpam Rudrabhishekam Pooja (30 Days)', price: 1221 },
       {
-        name: 'Shiva Parvati Kalyanam Seva + Daily Sankalpam Rudrabhishekam Pooja (30 Days)',
+        name: 'Shiva Parvati Kalyanam Seva (1 Day) + Daily Sankalpam Rudrabhishekam Pooja (30 Days)',
         price: 10008,
       },
       {
-        name: 'Shiva Parvati Kalyanam Seva + Anna Prasadam Seva + Daily Sankalpam Rudrabhishekam Pooja (30 Days)',
+        name: 'Shiva Parvati Kalyanam Seva (1 Day) + Anna Prasadam Seva (1 Day) + Daily Sankalpam Rudrabhishekam Pooja (30 Days)',
         price: 15116,
       },
     ],
@@ -346,6 +367,9 @@ function UnifiedBookingModalContent({ service, onClose, onBookingSuccess }) {
 
   const currentAmount = selectedOption ? selectedOption.price : service.fixedAmount || 0;
   const serviceDisplayName = (service.name || service.title || 'Sacred Seva').replace('|', ' ');
+  const isFixedMaghaMasam =
+    service?.id === 'maha-shivaratri' || service?.pujaType === 'maha_shivaratri';
+  const effectiveSevaDate = isFixedMaghaMasam ? MAGHA_MASAM_DATE_LABEL : formData.dob;
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -377,10 +401,12 @@ function UnifiedBookingModalContent({ service, onClose, onBookingSuccess }) {
       newErrors.email = 'Please enter a valid email address';
     }
 
-    if (!formData.dob) {
-      newErrors.dob = 'Please select a Seva Date (at least 2 days in advance)';
-    } else if (formData.dob < minSevaDate) {
-      newErrors.dob = 'Bookings must be made at least 2 days in advance. Past dates, today, and tomorrow are unavailable.';
+    if (!isFixedMaghaMasam) {
+      if (!formData.dob) {
+        newErrors.dob = 'Please select a Seva Date (at least 2 days in advance)';
+      } else if (formData.dob < minSevaDate) {
+        newErrors.dob = 'Bookings must be made at least 2 days in advance. Past dates, today, and tomorrow are unavailable.';
+      }
     }
 
     setErrors(newErrors);
@@ -440,7 +466,7 @@ function UnifiedBookingModalContent({ service, onClose, onBookingSuccess }) {
       nakshatra: formData.nakshatra.trim(),
       phone: trimmedPhone,
       email: trimmedEmail,
-      date: formData.dob || todayStr(),
+      date: effectiveSevaDate || todayStr(),
       address: formData.address.trim(),
       utrId: formData.utrId?.trim() || `WA-${now.toString(36).toUpperCase()}`,
       screenshotName: formData.screenshot || 'Sent via WhatsApp/Email',
@@ -514,13 +540,7 @@ function UnifiedBookingModalContent({ service, onClose, onBookingSuccess }) {
     ? formatReceiptDate(receiptTimestamp)
     : draftMeta?.dateStr || 'Pending';
 
-  const printDobStr = formData.dob
-    ? new Date(formData.dob).toLocaleDateString('en-IN', {
-        day: 'numeric',
-        month: 'short',
-        year: 'numeric',
-      })
-    : 'As Scheduled by Priest';
+  const printDobStr = formatSevaDateDisplay(effectiveSevaDate);
 
   return (
     <>
@@ -1181,31 +1201,35 @@ function UnifiedBookingModalContent({ service, onClose, onBookingSuccess }) {
                   )}
                 </div>
 
-                <div className="space-y-1.5">
-                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
-                    Seva Date <span className="text-red-500">*</span>
-                  </label>
-                  <div className="relative">
-                    <Calendar className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-                    <input
-                      type="date"
-                      name="dob"
-                      min={minSevaDate}
-                      value={formData.dob}
-                      onChange={handleChange}
-                      required
-                      className={`w-full pl-10 pr-3.5 py-2.5 text-sm bg-slate-50 border rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-[var(--orange)] focus:border-transparent transition-all cursor-pointer ${
-                        errors.dob ? 'border-red-400 bg-red-50/20' : 'border-slate-200 text-[#0A192F]'
-                      }`}
-                    />
+                {isFixedMaghaMasam ? (
+                  <MaghaMasamDateSchedule />
+                ) : (
+                  <div className="space-y-1.5">
+                    <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
+                      Seva Date <span className="text-red-500">*</span>
+                    </label>
+                    <div className="relative">
+                      <Calendar className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                      <input
+                        type="date"
+                        name="dob"
+                        min={minSevaDate}
+                        value={formData.dob}
+                        onChange={handleChange}
+                        required
+                        className={`w-full pl-10 pr-3.5 py-2.5 text-sm bg-slate-50 border rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-[var(--orange)] focus:border-transparent transition-all cursor-pointer ${
+                          errors.dob ? 'border-red-400 bg-red-50/20' : 'border-slate-200 text-[#0A192F]'
+                        }`}
+                      />
+                    </div>
+                    <p className="text-[11px] text-slate-500 font-medium">
+                      Bookings must be made at least 2 days in advance. Past dates, today, and tomorrow are unavailable.
+                    </p>
+                    {errors.dob && (
+                      <p className="text-xs text-red-500 font-medium">{errors.dob}</p>
+                    )}
                   </div>
-                  <p className="text-[11px] text-slate-500 font-medium">
-                    Bookings must be made at least 2 days in advance. Past dates, today, and tomorrow are unavailable.
-                  </p>
-                  {errors.dob && (
-                    <p className="text-xs text-red-500 font-medium">{errors.dob}</p>
-                  )}
-                </div>
+                )}
 
                 <div className="space-y-1.5 sm:col-span-2">
                   <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
@@ -1332,13 +1356,7 @@ function UnifiedBookingModalContent({ service, onClose, onBookingSuccess }) {
                       Seva Date
                     </span>
                     <span className="font-semibold text-slate-800">
-                      {formData.dob
-                        ? new Date(formData.dob).toLocaleDateString('en-GB', {
-                            day: 'numeric',
-                            month: 'short',
-                            year: 'numeric',
-                          })
-                        : 'As Scheduled by Priest'}
+                      {formatSevaDateDisplay(effectiveSevaDate)}
                     </span>
                   </div>
 
@@ -1569,15 +1587,11 @@ function UnifiedBookingModalContent({ service, onClose, onBookingSuccess }) {
                       </span>
                     </div>
                   )}
-                  {(bookingReceipt.date || formData.dob) && (
+                  {(bookingReceipt.date || effectiveSevaDate) && (
                     <div className="flex justify-between">
                       <span className="text-slate-500 font-medium">Seva Date:</span>
                       <span className="font-semibold text-slate-800">
-                        {new Date(bookingReceipt.date || formData.dob).toLocaleDateString('en-GB', {
-                          day: 'numeric',
-                          month: 'short',
-                          year: 'numeric',
-                        })}
+                        {formatSevaDateDisplay(bookingReceipt.date || effectiveSevaDate)}
                       </span>
                     </div>
                   )}

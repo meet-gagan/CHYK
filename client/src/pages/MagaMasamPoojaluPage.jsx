@@ -30,11 +30,11 @@ export const MagaMasamPoojaluPage = () => {
       options: [
         { name: 'Daily Sankalpam Rudrabhishekam Pooja (30 Days)', price: 1221 },
         {
-          name: 'Shiva Parvati Kalyanam Seva + Daily Sankalpam Rudrabhishekam Pooja (30 Days)',
+          name: 'Shiva Parvati Kalyanam Seva (1 Day) + Daily Sankalpam Rudrabhishekam Pooja (30 Days)',
           price: 10008,
         },
         {
-          name: 'Shiva Parvati Kalyanam Seva + Anna Prasadam Seva + Daily Sankalpam Rudrabhishekam Pooja (30 Days)',
+          name: 'Shiva Parvati Kalyanam Seva (1 Day) + Anna Prasadam Seva (1 Day) + Daily Sankalpam Rudrabhishekam Pooja (30 Days)',
           price: 15116,
         },
       ],
@@ -314,7 +314,7 @@ export const MagaMasamPoojaluPage = () => {
                 >
                   <div className="space-y-4 flex flex-col flex-1">
                     <div className="space-y-1.5 flex-1 flex flex-col">
-                      <h4 className="font-bold text-sm sm:text-base text-slate-900 leading-snug min-h-[3rem] sm:min-h-[3.75rem]">
+                      <h4 className="font-bold text-sm sm:text-base text-slate-900 leading-snug min-h-[3rem] sm:min-h-[4.75rem]">
                         {opt.name}
                       </h4>
                       <p className="text-xs text-slate-500 min-h-[2.5rem] flex-1">
