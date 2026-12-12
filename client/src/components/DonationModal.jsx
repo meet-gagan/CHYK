@@ -12,13 +12,13 @@ import {
   ArrowLeft,
   CheckCircle2,
   Edit3,
-  QrCode,
   ShieldCheck,
   Check,
   AlertTriangle,
 } from 'lucide-react';
 import { sevaBookingService } from '../services/api';
 import { useAuth } from '../context/AuthContext';
+import { PaymentQrBox } from './common/PaymentQrBox';
 
 const AMOUNT_PRESETS = [501, 1001, 2501, 5001, 11000, 25000];
 
@@ -401,7 +401,7 @@ const DonationModalContent = ({ onClose, modalTitle, modalSubtitle }) => {
                     ) : (
                       <div style={{ fontSize: '11px', color: '#64748b', marginTop: '2px' }}>
                         Payment Mode:{' '}
-                        <strong style={{ fontFamily: 'monospace' }}>UPI / PhonePe QR</strong>
+                        <strong style={{ fontFamily: 'monospace' }}>UPI QR Code</strong>
                       </div>
                     )}
                   </div>
@@ -606,7 +606,7 @@ const DonationModalContent = ({ onClose, modalTitle, modalSubtitle }) => {
               </span>
               <h2 className="text-lg sm:text-xl font-bold font-heading text-[#0A192F] leading-tight truncate">
                 {step === 'form' && modalTitle}
-                {step === 'review' && 'Review Donation & PhonePe QR'}
+                {step === 'review' && 'Review Donation & UPI QR'}
                 {step === 'proof' && 'Submit Payment Verification'}
                 {step === 'confirmed' && 'Contribution Received With Gratitude'}
               </h2>
@@ -932,54 +932,12 @@ const DonationModalContent = ({ onClose, modalTitle, modalSubtitle }) => {
                 </div>
               </div>
 
-              <div className="bg-gradient-to-br from-orange-50/40 via-amber-50/30 to-slate-50 rounded-2xl border-2 border-dashed border-orange-200 p-5 sm:p-6 text-center space-y-4 shadow-inner">
-                <div className="flex items-center justify-center gap-2">
-                  <div className="w-9 h-9 rounded-xl bg-[#5f259f] text-white flex items-center justify-center font-bold text-xs shadow-sm">
-                    पे
-                  </div>
-                  <h5 className="font-heading font-bold text-lg text-[#0A192F]">
-                    PhonePe UPI QR Code
-                  </h5>
-                </div>
-
-                <p className="text-xs sm:text-sm text-slate-600 max-w-md mx-auto">
-                  Scan this QR code using <strong>PhonePe</strong>, Google Pay, Paytm, or any UPI
-                  app to complete your donation of{' '}
-                  <strong className="text-[#0A192F]">
-                    ₹{Number(formData.amount || 0).toLocaleString('en-IN')}
-                  </strong>
-                  .
-                </p>
-
-                <div className="bg-white rounded-2xl p-6 border-2 border-dashed border-orange-200 max-w-xs mx-auto shadow-sm text-center space-y-3">
-                  <div className="w-44 h-44 sm:w-48 sm:h-48 mx-auto bg-gradient-to-br from-slate-50 to-orange-50/30 rounded-xl border border-slate-200 flex flex-col items-center justify-center p-3 relative">
-                    <div className="w-14 h-14 rounded-2xl bg-purple-50 border border-purple-200 flex items-center justify-center mb-2 shadow-sm">
-                      <QrCode className="w-9 h-9 text-[#5f259f]" />
-                    </div>
-                    <span className="inline-block px-2.5 py-0.5 rounded-full bg-[#5f259f] text-white text-[10px] font-bold tracking-wider uppercase mb-1">
-                      PhonePe UPI
-                    </span>
-                    <p className="text-xs font-bold text-[#0A192F]">
-                      Pay ₹{Number(formData.amount || 0).toLocaleString('en-IN')}
-                    </p>
-                    <p className="text-[10px] text-slate-500 mt-0.5">
-                      PhonePe QR will be placed here
-                    </p>
-                  </div>
-                </div>
-
-                <div className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white border border-orange-200 text-xs font-bold text-[var(--orange)]">
-                  <span>✨ PhonePe QR code will be added here. Once paid, click Done below!</span>
-                </div>
-
-                <div className="bg-white p-3.5 rounded-xl border border-slate-200 text-xs text-slate-600 max-w-md mx-auto">
-                  <p>
-                    <strong>Next Step:</strong> After completing the payment, note your{' '}
-                    <strong>12-digit UTR ID</strong> and take a screenshot of the payment receipt.
-                    Then click <strong>"Done / I Have Paid"</strong> below.
-                  </p>
-                </div>
-              </div>
+              <PaymentQrBox
+                amount={formData.amount}
+                title="UPI Payment QR Code"
+                purposeLabel="donation"
+                nextStepText='After completing the payment, note your 12-digit UTR ID and take a screenshot of the payment receipt. Then click "Done / I Have Paid" below.'
+              />
 
               <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
                 <button

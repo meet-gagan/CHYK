@@ -14,7 +14,6 @@ import {
   ArrowLeft,
   CheckCircle2,
   Edit3,
-  QrCode,
   ShieldCheck,
   Check,
   AlertTriangle,
@@ -22,6 +21,7 @@ import {
 import { sevaBookingService } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import { AuthModal } from './auth/AuthModal';
+import { PaymentQrBox } from './common/PaymentQrBox';
 import './TempleSevaSection.css';
 
 const SUPABASE_URL = 'https://eybtrqwqaprfefwlgled.supabase.co';
@@ -1362,22 +1362,12 @@ function UnifiedBookingModalContent({ service, onClose, onBookingSuccess }) {
                 </div>
               </div>
 
-              <div className="bg-gradient-to-br from-orange-50/40 via-amber-50/30 to-slate-50 rounded-2xl border-2 border-dashed border-orange-200 p-6 text-center space-y-3 shadow-inner">
-                <div className="w-16 h-16 rounded-2xl bg-white border border-orange-200 flex items-center justify-center mx-auto text-[var(--orange)] shadow-sm">
-                  <QrCode className="w-8 h-8 text-[var(--orange)]" />
-                </div>
-                <div className="space-y-1">
-                  <h5 className="font-heading font-bold text-base text-[#0A192F]">
-                    Payment QR Code
-                  </h5>
-                  <p className="text-xs sm:text-sm text-slate-600 max-w-md mx-auto">
-                    The official seva payment QR code will be displayed here for direct UPI / Net Banking transfer.
-                  </p>
-                </div>
-                <div className="inline-block px-3.5 py-1.5 rounded-full bg-white border border-orange-200 text-xs font-bold text-[var(--orange)]">
-                  ✨ QR Code will be printed / activated here shortly
-                </div>
-              </div>
+              <PaymentQrBox
+                amount={currentAmount}
+                title="Payment QR Code"
+                purposeLabel="seva offering"
+                nextStepText='After completing the payment, take a screenshot of the payment receipt and note your 12-digit UTR ID. Then click "Done / I Have Paid" below.'
+              />
 
               <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
                 <button
