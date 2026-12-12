@@ -239,12 +239,17 @@ app.use((req, res) => {
 // Global error handler
 app.use((err, req, res, _next) => {
   console.error('[Global Express Error]:', err.stack || err.message);
-  
+
+  const isMulterError = err?.name === 'MulterError';
+  const status = err.status || (isMulterError ? 400 : 500);
   const isProduction = process.env.NODE_ENV === 'production';
-  res.status(err.status || 500).json({
+  res.status(status).json({
     success: false,
-    message: isProduction && !err.isPublic ? 'An internal server error occurred' : err.message || 'Internal Server Error',
-    errorCode: err.errorCode || 'INTERNAL_SERVER_ERROR',
+    message:
+      isProduction && !err.isPublic && !isMulterError
+        ? 'An internal server error occurred'
+        : err.message || 'Internal Server Error',
+    errorCode: err.errorCode || (isMulterError ? err.code || 'UPLOAD_VALIDATION_ERROR' : 'INTERNAL_SERVER_ERROR'),
   });
 });
 

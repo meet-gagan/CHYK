@@ -2,6 +2,11 @@ import React, { useCallback, useState, useEffect, useMemo, useRef } from 'react'
 import { adminWebContentService } from '../services/adminApi';
 import { ScrollingAnnouncementEditor } from '../components/ScrollingAnnouncementEditor';
 import {
+  ACCEPTED_ANY_IMAGE_FORMATS,
+  isSupportedImageFile,
+  prepareImageForUpload,
+} from '../utils/imageUploadUtils';
+import {
   Globe,
   Layers,
   Search,
@@ -426,8 +431,8 @@ export const UpdateContentPage = () => {
     const file = e.target.files?.[0];
     if (!file) return;
 
-    if (!file.type.startsWith('image/')) {
-      alert('Please upload a valid image file.');
+    if (!isSupportedImageFile(file)) {
+      alert('Please upload a valid image file (PNG, JPG, WEBP, GIF, HEIC).');
       return;
     }
 
@@ -435,8 +440,9 @@ export const UpdateContentPage = () => {
     setUploadingFieldKey(uploadKey);
 
     try {
+      const preparedFile = await prepareImageForUpload(file);
       const formData = new FormData();
-      formData.append('image', file);
+      formData.append('image', preparedFile);
       formData.append('folder', `${selectedWebsite}_content`);
 
       const res = await adminWebContentService.uploadPageImage(activePage._id, formData);
@@ -940,7 +946,7 @@ export const UpdateContentPage = () => {
                                                   </span>
                                                   <input
                                                     type="file"
-                                                    accept="image/*"
+                                                    accept={ACCEPTED_ANY_IMAGE_FORMATS}
                                                     disabled={uploadingFieldKey === `${sIdx}-${field.key}`}
                                                     onChange={(e) => handleImageUpload(e, sIdx, field.key)}
                                                     className="hidden"

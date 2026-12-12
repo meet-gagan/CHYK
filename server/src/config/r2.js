@@ -3,6 +3,7 @@ import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import dotenv from 'dotenv';
 import path from 'path';
 import crypto from 'crypto';
+import { normalizeImageForWeb } from '../utils/imageConverter.js';
 
 dotenv.config();
 
@@ -52,11 +53,26 @@ if (isR2Configured()) {
 const buildObjectKey = (folder, originalName = 'upload', mimeType = 'image/jpeg') => {
   const ext =
     path.extname(originalName).toLowerCase() ||
-    (mimeType.includes('png') ? '.png' : mimeType.includes('gif') ? '.gif' : mimeType.includes('webp') ? '.webp' : mimeType.includes('pdf') ? '.pdf' : '.jpg');
-  const base = path.basename(originalName, path.extname(originalName))
+    (mimeType.includes('png')
+      ? '.png'
+      : mimeType.includes('gif')
+      ? '.gif'
+      : mimeType.includes('webp')
+      ? '.webp'
+      : mimeType.includes('svg')
+      ? '.svg'
+      : mimeType.includes('avif')
+      ? '.avif'
+      : mimeType.includes('pdf')
+      ? '.pdf'
+      : '.jpg');
+  const rawBase = path
+    .basename(originalName, path.extname(originalName))
     .toLowerCase()
     .replace(/[^a-z0-9_-]/g, '_')
+    .replace(/^_+|_+$/g, '')
     .substring(0, 40);
+  const base = rawBase || 'upload';
   const rand = crypto.randomBytes(4).toString('hex');
   const cleanFolder = folder.replace(/\/+$/, '');
   return `${cleanFolder}/${base}_${rand}${ext}`;
@@ -86,24 +102,32 @@ const getPublicUrl = (key) => {
  * @returns {Promise<{ url: string, public_id: string }>}
  */
 export const uploadToR2 = async (buffer, folder = 'chinmaya_assets', mimeType = 'image/jpeg', originalName = 'upload') => {
+  const normalized = await normalizeImageForWeb(buffer, mimeType, originalName);
+  const finalBuffer = normalized.buffer;
+  const finalMimeType = normalized.mimeType || mimeType;
+  const finalOriginalName = normalized.originalName || originalName;
+
   if (!isR2Configured()) {
     // Development fallback: base64 data URI
-    const base64Str = buffer.toString('base64');
-    const dataUrl = `data:${mimeType};base64,${base64Str}`;
-    const devKey = buildObjectKey(folder, originalName, mimeType);
+    const base64Str = finalBuffer.toString('base64');
+    const dataUrl = `data:${finalMimeType};base64,${base64Str}`;
+    const devKey = buildObjectKey(folder, finalOriginalName, finalMimeType);
     return {
       url: dataUrl,
       public_id: `dev_${devKey}`,
+      mimeType: finalMimeType,
+      fileSize: finalBuffer.length,
+      fileName: finalOriginalName,
     };
   }
 
-  const key = buildObjectKey(folder, originalName, mimeType);
+  const key = buildObjectKey(folder, finalOriginalName, finalMimeType);
 
   const command = new PutObjectCommand({
     Bucket: process.env.R2_BUCKET_NAME,
     Key: key,
-    Body: buffer,
-    ContentType: mimeType,
+    Body: finalBuffer,
+    ContentType: finalMimeType,
     // Cache-Control for long-lived media assets
     CacheControl: 'public, max-age=31536000, immutable',
   });
@@ -113,6 +137,9 @@ export const uploadToR2 = async (buffer, folder = 'chinmaya_assets', mimeType = 
   return {
     url: getPublicUrl(key),
     public_id: key, // Use the object key as the "public_id" (replaces Cloudinary public_id)
+    mimeType: finalMimeType,
+    fileSize: finalBuffer.length,
+    fileName: finalOriginalName,
   };
 };
 

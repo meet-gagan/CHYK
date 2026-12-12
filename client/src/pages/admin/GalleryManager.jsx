@@ -1,6 +1,13 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { galleryService } from '../../services/api';
 import {
+  ACCEPTED_GALLERY_IMAGE_FORMATS,
+  ACCEPTED_ANY_IMAGE_FORMATS,
+  isSupportedImageFile,
+  prepareImageForUpload,
+  prepareImagesForUpload,
+} from '../../utils/imageUploadUtils';
+import {
   Folder,
   FolderPlus,
   Image as ImageIcon,
@@ -38,6 +45,42 @@ const getYouTubeEmbedUrl = (url) => {
     /(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/
   );
   return match ? `https://www.youtube.com/embed/${match[1]}` : url;
+};
+
+const AdminImageThumbnail = ({ src, alt, className = 'relative z-10 max-h-full max-w-full object-contain', withBlur = true }) => {
+  const [failed, setFailed] = useState(!src);
+
+  if (failed || !src) {
+    return (
+      <div className="w-full h-full flex flex-col items-center justify-center text-slate-400 p-4 text-center">
+        <ImageIcon className="w-8 h-8 opacity-40 mb-1.5" />
+        <span className="text-[11px] font-semibold opacity-75">Image preview unavailable</span>
+      </div>
+    );
+  }
+
+  return (
+    <>
+      {withBlur && (
+        <img
+          src={src}
+          alt=""
+          aria-hidden="true"
+          className="absolute inset-0 w-full h-full object-cover blur-md opacity-30 scale-110 pointer-events-none"
+          onError={(e) => {
+            e.currentTarget.style.display = 'none';
+          }}
+        />
+      )}
+      <img
+        src={src}
+        alt={alt}
+        className={className}
+        loading="lazy"
+        onError={() => setFailed(true)}
+      />
+    </>
+  );
 };
 
 export const GalleryManager = () => {
@@ -224,7 +267,13 @@ export const GalleryManager = () => {
       formData.append('displayOrder', folderForm.displayOrder);
 
       if (folderForm.coverFile) {
-        formData.append('file', folderForm.coverFile);
+        if (!isSupportedImageFile(folderForm.coverFile)) {
+          showNotification('error', 'Unsupported cover image format. Please choose JPG, PNG, WEBP, or HEIC.');
+          setSubmitting(false);
+          return;
+        }
+        const preparedCover = await prepareImageForUpload(folderForm.coverFile);
+        formData.append('file', preparedCover);
       } else if (folderForm.coverImage.trim()) {
         formData.append('coverImage', folderForm.coverImage.trim());
       }
@@ -263,7 +312,13 @@ export const GalleryManager = () => {
       formData.append('displayOrder', folderForm.displayOrder);
 
       if (folderForm.coverFile) {
-        formData.append('file', folderForm.coverFile);
+        if (!isSupportedImageFile(folderForm.coverFile)) {
+          showNotification('error', 'Unsupported cover image format. Please choose JPG, PNG, WEBP, or HEIC.');
+          setSubmitting(false);
+          return;
+        }
+        const preparedCover = await prepareImageForUpload(folderForm.coverFile);
+        formData.append('file', preparedCover);
       } else if (folderForm.coverImage.trim()) {
         formData.append('coverImage', folderForm.coverImage.trim());
       }
@@ -342,10 +397,20 @@ export const GalleryManager = () => {
       return;
     }
 
+    const invalidFile = imageUploadForm.files.find((f) => !isSupportedImageFile(f));
+    if (invalidFile) {
+      showNotification(
+        'error',
+        `Unsupported image format for "${invalidFile.name}". Supported: JPG, JPEG, PNG, WEBP, HEIC.`
+      );
+      return;
+    }
+
     setSubmitting(true);
     try {
+      const preparedFiles = await prepareImagesForUpload(imageUploadForm.files);
       const formData = new FormData();
-      for (const file of imageUploadForm.files) {
+      for (const file of preparedFiles) {
         formData.append('files', file);
       }
       formData.append('title', imageUploadForm.title.trim());
@@ -710,6 +775,9 @@ export const GalleryManager = () => {
                             alt=""
                             aria-hidden="true"
                             className="absolute inset-0 w-full h-full object-cover blur-md opacity-30 scale-110 pointer-events-none"
+                            onError={(e) => {
+                              e.currentTarget.style.display = 'none';
+                            }}
                           />
                           <img
                             src={folder.coverImage || folder.cover_image}
@@ -878,6 +946,9 @@ export const GalleryManager = () => {
                   src={selectedFolder.coverImage || selectedFolder.cover_image}
                   alt={selectedFolder.name}
                   className="w-16 h-16 rounded-2xl object-cover border border-[var(--border-color)] shrink-0"
+                  onError={(e) => {
+                    e.currentTarget.style.display = 'none';
+                  }}
                 />
               ) : (
                 <div className="w-16 h-16 rounded-2xl bg-[var(--bg-secondary)] border border-[var(--border-color)] flex flex-col items-center justify-center shrink-0 text-[var(--text-muted)]">
@@ -1016,24 +1087,11 @@ export const GalleryManager = () => {
                           />
                         )
                       ) : (
-                        <>
-                          <img
-                            src={item.url}
-                            alt=""
-                            aria-hidden="true"
-                            className="absolute inset-0 w-full h-full object-cover blur-md opacity-30 scale-110 pointer-events-none"
-                          />
-                          <img
-                            src={item.url}
-                            alt={item.title}
-                            className="relative z-10 max-h-full max-w-full object-contain"
-                            loading="lazy"
-                            onError={(e) => {
-                              e.currentTarget.onerror = null;
-                              e.currentTarget.src = '/assets/images/temple-seva-shiva-kalyanam.jpg';
-                            }}
-                          />
-                        </>
+                        <AdminImageThumbnail
+                          key={`${item._id}:${item.url}`}
+                          src={item.url}
+                          alt={item.title}
+                        />
                       )}
 
                       {isVideo && (
@@ -1216,7 +1274,7 @@ export const GalleryManager = () => {
                 <div className="space-y-2">
                   <input
                     type="file"
-                    accept="image/*"
+                    accept={ACCEPTED_ANY_IMAGE_FORMATS}
                     onChange={(e) =>
                       setFolderForm({
                         ...folderForm,
@@ -1351,7 +1409,7 @@ export const GalleryManager = () => {
                 <div className="space-y-2">
                   <input
                     type="file"
-                    accept="image/*"
+                    accept={ACCEPTED_ANY_IMAGE_FORMATS}
                     onChange={(e) =>
                       setFolderForm({
                         ...folderForm,
@@ -1489,7 +1547,7 @@ export const GalleryManager = () => {
                 <input
                   type="file"
                   multiple
-                  accept="image/jpeg,image/png,image/webp,image/jpg"
+                  accept={ACCEPTED_GALLERY_IMAGE_FORMATS}
                   required
                   onChange={(e) =>
                     setImageUploadForm({
@@ -1500,8 +1558,26 @@ export const GalleryManager = () => {
                   className="w-full p-3 bg-[var(--bg-primary)] border border-[var(--border-color)] rounded-xl text-xs text-[var(--text-primary)] file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-[var(--orange)] file:text-white file:font-bold file:text-xs"
                 />
                 <span className="text-[10px] text-[var(--text-muted)] block mt-1">
-                  Supported: JPG, JPEG, PNG, WEBP (Max 20MB per image). You can select multiple images at once.
+                  Supported: JPG, JPEG, PNG, WEBP, HEIC (Max 20MB per image). You can select multiple images at once.
                 </span>
+                {imageUploadForm.files.length > 0 && (
+                  <div className="mt-2 p-2.5 rounded-xl bg-[var(--bg-primary)] border border-[var(--border-color)] text-[11px] text-[var(--text-primary)] max-h-24 overflow-y-auto space-y-1">
+                    <span className="font-bold text-[var(--cyan)] block">
+                      {imageUploadForm.files.length} file(s) ready to upload:
+                    </span>
+                    <div className="flex flex-wrap gap-1.5">
+                      {imageUploadForm.files.map((f, idx) => (
+                        <span
+                          key={`${f.name}-${idx}`}
+                          className="px-2 py-0.5 rounded-md bg-[var(--bg-secondary)] border border-[var(--border-color)] text-[10px] truncate max-w-[180px]"
+                          title={f.name}
+                        >
+                          {f.name}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                )}
               </div>
 
               <div>
@@ -1584,7 +1660,7 @@ export const GalleryManager = () => {
                   disabled={submitting}
                   className="px-6 py-2.5 rounded-xl bg-[var(--orange)] hover:bg-[var(--orange)]/90 text-white text-xs font-bold shadow-lg disabled:opacity-50"
                 >
-                  {submitting ? 'Uploading...' : 'Upload Images'}
+                  {submitting ? 'Preparing & Uploading...' : 'Upload Images'}
                 </button>
               </div>
             </form>
@@ -1940,9 +2016,11 @@ export const GalleryManager = () => {
                   />
                 )
               ) : (
-                <img
+                <AdminImageThumbnail
+                  key={`preview:${previewItem._id}:${previewItem.url}`}
                   src={previewItem.url}
                   alt={previewItem.title}
+                  withBlur={false}
                   className="max-h-[60vh] max-w-full object-contain rounded-2xl"
                 />
               )}

@@ -789,7 +789,9 @@ export const uploadFolderMedia = async (req, res) => {
       let nextOrder = (currentHighestOrderDoc?.displayOrder || 0) + 1;
 
       for (const file of files) {
-        const isVideo = (file.mimetype || '').startsWith('video/');
+        const isVideo =
+          (file.mimetype || '').toLowerCase().startsWith('video/') ||
+          /\.(mp4|webm|ogg|ogv|mov|mkv|avi|m4v)$/i.test(file.originalname || '');
         const targetType = isVideo ? 'video' : 'image';
         const folderR2Path = `chinmaya/gallery/${targetType}s`;
 
@@ -812,8 +814,8 @@ export const uploadFolderMedia = async (req, res) => {
           tag: (tag || '').trim(),
           displayOrder: (parsedDisplayOrder !== null && files.length === 1) ? parsedDisplayOrder : nextOrder++,
           status: ['published', 'draft'].includes((status || '').toLowerCase()) ? status.toLowerCase() : 'published',
-          fileSize: file.size || file.buffer.length,
-          mimeType: file.mimetype,
+          fileSize: uploadResult.fileSize || file.size || file.buffer.length,
+          mimeType: uploadResult.mimeType || file.mimetype,
           publicId: uploadResult.public_id,
           createdBy: req.user?._id,
           updatedBy: req.user?._id,

@@ -2,6 +2,11 @@ import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { webContentService } from '../../services/api';
 import { ScrollingAnnouncementEditor } from '../../components/admin/ScrollingAnnouncementEditor';
 import {
+  ACCEPTED_ANY_IMAGE_FORMATS,
+  isSupportedImageFile,
+  prepareImageForUpload,
+} from '../../utils/imageUploadUtils';
+import {
   Globe,
   Layers,
   Search,
@@ -464,13 +469,8 @@ export const UpdateContentManager = () => {
     const file = e.target.files?.[0];
     if (!file) return;
 
-    if (!file.type.startsWith('image/')) {
-      alert('Please upload a valid image file (PNG, JPG, WEBP, GIF).');
-      return;
-    }
-
-    if (file.size > 10 * 1024 * 1024) {
-      alert('Image file size exceeds 10MB limit.');
+    if (!isSupportedImageFile(file)) {
+      alert('Please upload a valid image file (PNG, JPG, WEBP, GIF, HEIC).');
       return;
     }
 
@@ -478,8 +478,14 @@ export const UpdateContentManager = () => {
     setUploadingFieldKey(uploadKey);
 
     try {
+      const preparedFile = await prepareImageForUpload(file);
+      if (preparedFile.size > 20 * 1024 * 1024) {
+        alert('Image file size exceeds 20MB limit.');
+        return;
+      }
+
       const formData = new FormData();
-      formData.append('image', file);
+      formData.append('image', preparedFile);
       formData.append('folder', `${selectedWebsite}_content`);
 
       const res = await webContentService.uploadPageImage(activePage._id, formData);
@@ -1134,7 +1140,7 @@ export const UpdateContentManager = () => {
                                                   <span>Upload</span>
                                                   <input
                                                     type="file"
-                                                    accept="image/*"
+                                                    accept={ACCEPTED_ANY_IMAGE_FORMATS}
                                                     onChange={(e) => handleImageUpload(e, sIdx, field.key)}
                                                     className="hidden"
                                                   />
@@ -1299,7 +1305,7 @@ export const UpdateContentManager = () => {
                                                 <span>Upload</span>
                                                 <input
                                                   type="file"
-                                                  accept="image/*"
+                                                  accept={ACCEPTED_ANY_IMAGE_FORMATS}
                                                   onChange={(e) => handleImageUpload(e, sIdx, null, itIdx)}
                                                   className="hidden"
                                                 />

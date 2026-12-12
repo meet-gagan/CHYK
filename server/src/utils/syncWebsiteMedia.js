@@ -250,23 +250,6 @@ export const CHINMAYA_MISSION_MEDIA = [
     displayOrder: 14,
     usedIn: [{ page: 'Sevas', section: 'Seva Booking Cards', component: 'SevaCards' }],
   },
-  {
-    fileName: 'temple-seva-shiva-kalyanam.jpg',
-    title: 'Sri Shiva Parvati Kalyanam Pooja',
-    description: 'Divine celestial wedding seva pass image of Lord Shiva and Goddess Parvati.',
-    caption: 'Sri Shiva Parvati Kalyanam Mahotsav Pooja',
-    altText: 'Sri Shiva Parvati Kalyanam Pooja',
-    url: '/assets/images/temple-seva-shiva-kalyanam.jpg',
-    publicId: 'temple-seva-shiva-kalyanam',
-    mimeType: 'image/jpeg',
-    category: 'Temples & Sevas',
-    page: 'Chinmaya Mission',
-    section: 'Sevas & Bookings',
-    tags: ['kalyanam', 'shiva', 'parvati', 'seva'],
-    status: 'ACTIVE',
-    displayOrder: 15,
-    usedIn: [{ page: 'Sevas', section: 'Seva Booking Cards', component: 'SevaCards' }],
-  },
 
   {
     fileName: 'karthika-masam.jpg',

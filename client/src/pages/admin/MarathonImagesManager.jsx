@@ -1,6 +1,11 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { mediaService } from '../../services/api';
 import {
+  ACCEPTED_ANY_IMAGE_FORMATS,
+  isSupportedImageFile,
+  prepareImageForUpload,
+} from '../../utils/imageUploadUtils';
+import {
   Image as ImageIcon,
   Plus,
   Trash2,
@@ -160,8 +165,14 @@ export const MarathonImagesManager = () => {
     setUploading(true);
     try {
       if (addMode === 'file') {
+        if (!isSupportedImageFile(addForm.file)) {
+          showNotice('error', 'Unsupported image format. Supported: JPG, PNG, WEBP, HEIC.');
+          setUploading(false);
+          return;
+        }
+        const preparedFile = await prepareImageForUpload(addForm.file);
         const formData = new FormData();
-        formData.append('image', addForm.file);
+        formData.append('image', preparedFile);
         formData.append('title', addForm.title.trim());
         formData.append('category', 'Marathon');
         formData.append('page', 'Marathon');
@@ -234,8 +245,14 @@ export const MarathonImagesManager = () => {
     setUpdating(true);
     try {
       if (editForm.file) {
+        if (!isSupportedImageFile(editForm.file)) {
+          showNotice('error', 'Unsupported image format. Supported: JPG, PNG, WEBP, HEIC.');
+          setUpdating(false);
+          return;
+        }
+        const preparedFile = await prepareImageForUpload(editForm.file);
         const formData = new FormData();
-        formData.append('image', editForm.file);
+        formData.append('image', preparedFile);
         formData.append('title', editForm.title);
         formData.append('section', editForm.section);
         formData.append('category', 'Marathon');
@@ -693,12 +710,12 @@ export const MarathonImagesManager = () => {
               {addMode === 'file' ? (
                 <div>
                   <label className="block text-xs font-bold text-[var(--text-primary)] mb-1">
-                    Select Image File * (PNG, JPG, WebP)
+                    Select Image File * (PNG, JPG, WebP, HEIC)
                   </label>
                   <input
                     type="file"
                     required
-                    accept="image/*"
+                    accept={ACCEPTED_ANY_IMAGE_FORMATS}
                     onChange={(e) => setAddForm({ ...addForm, file: e.target.files?.[0] || null })}
                     className="w-full px-3 py-2 rounded-xl bg-[var(--bg-primary)] border border-[var(--border-color)] text-xs font-semibold text-[var(--text-primary)]"
                   />
@@ -853,7 +870,7 @@ export const MarathonImagesManager = () => {
                 </label>
                 <input
                   type="file"
-                  accept="image/*"
+                  accept={ACCEPTED_ANY_IMAGE_FORMATS}
                   onChange={(e) => setEditForm({ ...editForm, file: e.target.files?.[0] || null })}
                   className="w-full px-3 py-2 rounded-xl bg-[var(--bg-primary)] border border-[var(--border-color)] text-xs font-semibold text-[var(--text-primary)]"
                 />

@@ -1,6 +1,13 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { adminGalleryService } from '../services/adminApi';
 import {
+  ACCEPTED_GALLERY_IMAGE_FORMATS,
+  ACCEPTED_ANY_IMAGE_FORMATS,
+  isSupportedImageFile,
+  prepareImageForUpload,
+  prepareImagesForUpload,
+} from '../utils/imageUploadUtils';
+import {
   Folder,
   FolderPlus,
   Image as ImageIcon,
@@ -43,6 +50,29 @@ const getVideoEmbedUrl = (rawUrl) => {
     return rawUrl.replace('watch?v=', 'embed/');
   }
   return rawUrl.replace('watch?v=', 'embed/');
+};
+
+const AdminGalleryImage = ({ src, alt, className }) => {
+  const [failed, setFailed] = useState(!src);
+
+  if (failed || !src) {
+    return (
+      <div className="w-full h-full flex flex-col items-center justify-center text-white/40 p-4 text-center">
+        <ImageIcon className="w-8 h-8 opacity-40 mb-1.5" />
+        <span className="text-[11px] font-semibold">Image preview unavailable</span>
+      </div>
+    );
+  }
+
+  return (
+    <img
+      src={src}
+      alt={alt}
+      className={className}
+      loading="lazy"
+      onError={() => setFailed(true)}
+    />
+  );
 };
 
 export const GalleryManagementPage = () => {
@@ -234,7 +264,13 @@ export const GalleryManagementPage = () => {
       formData.append('displayOrder', folderForm.displayOrder);
 
       if (folderForm.coverFile) {
-        formData.append('file', folderForm.coverFile);
+        if (!isSupportedImageFile(folderForm.coverFile)) {
+          showNotification('error', 'Unsupported cover image format. Supported: JPG, PNG, WEBP, HEIC.');
+          setSubmitting(false);
+          return;
+        }
+        const preparedCover = await prepareImageForUpload(folderForm.coverFile);
+        formData.append('file', preparedCover);
       } else if (folderForm.coverImage.trim()) {
         formData.append('coverImage', folderForm.coverImage.trim());
       }
@@ -270,7 +306,13 @@ export const GalleryManagementPage = () => {
       formData.append('displayOrder', folderForm.displayOrder);
 
       if (folderForm.coverFile) {
-        formData.append('file', folderForm.coverFile);
+        if (!isSupportedImageFile(folderForm.coverFile)) {
+          showNotification('error', 'Unsupported cover image format. Supported: JPG, PNG, WEBP, HEIC.');
+          setSubmitting(false);
+          return;
+        }
+        const preparedCover = await prepareImageForUpload(folderForm.coverFile);
+        formData.append('file', preparedCover);
       } else if (folderForm.coverImage.trim()) {
         formData.append('coverImage', folderForm.coverImage.trim());
       }
@@ -346,10 +388,20 @@ export const GalleryManagementPage = () => {
       return;
     }
 
+    const invalidFile = imageUploadForm.files.find((f) => !isSupportedImageFile(f));
+    if (invalidFile) {
+      showNotification(
+        'error',
+        `Unsupported image format for "${invalidFile.name}". Supported: JPG, JPEG, PNG, WEBP, HEIC.`
+      );
+      return;
+    }
+
     setSubmitting(true);
     try {
+      const preparedFiles = await prepareImagesForUpload(imageUploadForm.files);
       const formData = new FormData();
-      for (const file of imageUploadForm.files) {
+      for (const file of preparedFiles) {
         formData.append('files', file);
       }
       formData.append('title', imageUploadForm.title.trim());
@@ -863,7 +915,12 @@ export const GalleryManagementPage = () => {
                           <video src={item.url} className="w-full h-full object-cover" />
                         )
                       ) : (
-                        <img src={item.url} alt={item.title} className="w-full h-full object-cover" loading="lazy" />
+                        <AdminGalleryImage
+                          key={`${item._id}:${item.url}`}
+                          src={item.url}
+                          alt={item.title}
+                          className="w-full h-full object-cover"
+                        />
                       )}
                       {isVideo && (
                         <div
@@ -1009,7 +1066,7 @@ export const GalleryManagementPage = () => {
                 <label className="text-xs font-bold text-white block mb-1">Cover Image</label>
                 <input
                   type="file"
-                  accept="image/*"
+                  accept={ACCEPTED_ANY_IMAGE_FORMATS}
                   onChange={(e) => setFolderForm({ ...folderForm, coverFile: e.target.files[0] || null })}
                   className="w-full p-2 bg-[#0B132B] border border-white/10 rounded-xl text-xs text-white file:mr-3 file:py-1 file:px-3 file:rounded-lg file:border-0 file:bg-[#00B4D8] file:text-white file:font-bold file:text-xs"
                 />
@@ -1090,7 +1147,7 @@ export const GalleryManagementPage = () => {
                 <label className="text-xs font-bold text-white block mb-1">Cover Image</label>
                 <input
                   type="file"
-                  accept="image/*"
+                  accept={ACCEPTED_ANY_IMAGE_FORMATS}
                   onChange={(e) => setFolderForm({ ...folderForm, coverFile: e.target.files[0] || null })}
                   className="w-full p-2 bg-[#0B132B] border border-white/10 rounded-xl text-xs text-white file:mr-3 file:py-1 file:px-3 file:rounded-lg file:border-0 file:bg-[#00B4D8] file:text-white file:font-bold file:text-xs"
                 />
@@ -1180,7 +1237,7 @@ export const GalleryManagementPage = () => {
                 <input
                   type="file"
                   multiple
-                  accept="image/jpeg,image/png,image/webp,image/jpg"
+                  accept={ACCEPTED_GALLERY_IMAGE_FORMATS}
                   required
                   onChange={(e) =>
                     setImageUploadForm({
@@ -1190,6 +1247,9 @@ export const GalleryManagementPage = () => {
                   }
                   className="w-full p-3 bg-[#0B132B] border border-white/10 rounded-xl text-xs text-white file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-[#F0441D] file:text-white file:font-bold file:text-xs"
                 />
+                <span className="text-[10px] text-white/50 block mt-1">
+                  Supported: JPG, JPEG, PNG, WEBP, HEIC. You can select multiple images at once.
+                </span>
               </div>
               <div>
                 <label className="text-xs font-bold text-white block mb-1">Title (Optional for bulk)</label>
@@ -1425,7 +1485,12 @@ export const GalleryManagementPage = () => {
                   <video src={previewItem.url} controls autoPlay className="max-h-[60vh] max-w-full rounded-2xl" />
                 )
               ) : (
-                <img src={previewItem.url} alt={previewItem.title} className="max-h-[60vh] max-w-full object-contain rounded-2xl" />
+                <AdminGalleryImage
+                  key={`preview:${previewItem._id}:${previewItem.url}`}
+                  src={previewItem.url}
+                  alt={previewItem.title}
+                  className="max-h-[60vh] max-w-full object-contain rounded-2xl"
+                />
               )}
             </div>
           </div>

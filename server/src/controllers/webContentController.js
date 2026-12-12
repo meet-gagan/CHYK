@@ -437,9 +437,9 @@ export const uploadPageImage = async (req, res) => {
       data: {
         url: result.url,
         publicId: result.public_id,
-        fileName: req.file.originalname,
-        fileSize: req.file.size,
-        mimeType: req.file.mimetype,
+        fileName: result.fileName || req.file.originalname,
+        fileSize: result.fileSize || req.file.size,
+        mimeType: result.mimeType || req.file.mimetype,
       },
     });
   } catch (err) {

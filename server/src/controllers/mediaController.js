@@ -213,9 +213,9 @@ export const uploadMedia = async (req, res) => {
       const result = await uploadToR2(req.file.buffer, folder, req.file.mimetype, req.file.originalname);
       finalUrl = result.url;
       publicId = result.public_id;
-      mimeType = req.file.mimetype;
-      fileSize = req.file.size || req.file.buffer.length;
-      originalName = req.file.originalname || 'uploaded_image';
+      mimeType = result.mimeType || req.file.mimetype;
+      fileSize = result.fileSize || req.file.size || req.file.buffer.length;
+      originalName = result.fileName || req.file.originalname || 'uploaded_image';
     } else if (imageUrl) {
       originalName = imageUrl.split('/').pop()?.split('?')[0] || 'remote_image.jpg';
       publicId = `ext_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
@@ -556,12 +556,12 @@ export const updateMedia = async (req, res) => {
       media.url = result.url;
       media.thumbnailUrl = result.url;
       media.publicId = result.public_id;
-      media.mimeType = req.file.mimetype;
-      media.fileSize = req.file.size || req.file.buffer.length;
+      media.mimeType = result.mimeType || req.file.mimetype;
+      media.fileSize = result.fileSize || req.file.size || req.file.buffer.length;
       if (req.file.originalname) {
-        media.originalFileName = req.file.originalname;
+        media.originalFileName = result.fileName || req.file.originalname;
         if (!title && !media.title) {
-          media.fileName = req.file.originalname.replace(/[^a-zA-Z0-9_.-]/g, '_');
+          media.fileName = (result.fileName || req.file.originalname).replace(/[^a-zA-Z0-9_.-]/g, '_');
         }
       }
     }
@@ -641,9 +641,9 @@ export const replaceMediaFile = async (req, res) => {
     media.url = result.url;
     media.thumbnailUrl = result.url;
     media.publicId = result.public_id;
-    media.mimeType = req.file.mimetype;
-    media.fileSize = req.file.size || req.file.buffer.length;
-    media.originalFileName = req.file.originalname || media.originalFileName;
+    media.mimeType = result.mimeType || req.file.mimetype;
+    media.fileSize = result.fileSize || req.file.size || req.file.buffer.length;
+    media.originalFileName = result.fileName || req.file.originalname || media.originalFileName;
     media.updatedBy = req.user?._id;
 
     await media.save();

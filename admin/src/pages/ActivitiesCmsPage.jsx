@@ -1,6 +1,11 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { adminActivityService } from '../services/adminApi';
 import {
+  ACCEPTED_ANY_IMAGE_FORMATS,
+  isSupportedImageFile,
+  prepareImageForUpload,
+} from '../utils/imageUploadUtils';
+import {
   Upload,
   Trash2,
   CheckCircle,
@@ -50,12 +55,18 @@ export const ActivitiesCmsPage = () => {
       return;
     }
 
+    if (!isSupportedImageFile(form.file)) {
+      alert('Unsupported image format. Supported: JPG, PNG, WEBP, GIF, HEIC.');
+      return;
+    }
+
     setUploading(true);
     setFeedback({ type: null, message: '' });
 
     try {
+      const preparedFile = await prepareImageForUpload(form.file);
       const formData = new FormData();
-      formData.append('image', form.file);
+      formData.append('image', preparedFile);
       formData.append('title', form.title);
       formData.append('category', form.category);
       formData.append('description', form.description);
@@ -216,7 +227,7 @@ export const ActivitiesCmsPage = () => {
               ref={fileInputRef}
               type="file"
               required
-              accept="image/*"
+              accept={ACCEPTED_ANY_IMAGE_FORMATS}
               onChange={(e) => setForm({ ...form, file: e.target.files?.[0] || null })}
               className="w-full py-2 px-3 rounded-xl bg-[#0B132B] border border-white/10 font-semibold text-[#94A3B8] focus:outline-none focus:border-[#00B4D8] file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-[#00B4D8] file:text-white"
             />

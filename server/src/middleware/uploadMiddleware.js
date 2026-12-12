@@ -12,9 +12,42 @@ const IMAGE_TYPES = [
   'image/gif',
   'image/svg+xml',
   'image/avif',
+  'image/heic',
+  'image/heif',
+  'image/heic-sequence',
+  'image/heif-sequence',
 ];
 
 const VIDEO_TYPES = ['video/mp4', 'video/webm', 'video/ogg', 'video/quicktime'];
+
+const IMAGE_EXT_REGEX = /\.(jpe?g|png|webp|gif|svg|avif|heic|heif)$/i;
+const VIDEO_EXT_REGEX = /\.(mp4|webm|ogg|ogv|mov|m4v)$/i;
+
+const isAllowedImageFile = (file) => {
+  const mime = (file?.mimetype || '').toLowerCase();
+  const name = file?.originalname || '';
+  if (IMAGE_TYPES.includes(mime)) return true;
+  if (
+    IMAGE_EXT_REGEX.test(name) &&
+    (!mime || mime.startsWith('image/') || mime === 'application/octet-stream')
+  ) {
+    return true;
+  }
+  return false;
+};
+
+const isAllowedVideoFile = (file) => {
+  const mime = (file?.mimetype || '').toLowerCase();
+  const name = file?.originalname || '';
+  if (VIDEO_TYPES.includes(mime)) return true;
+  if (
+    VIDEO_EXT_REGEX.test(name) &&
+    (!mime || mime.startsWith('video/') || mime === 'application/octet-stream')
+  ) {
+    return true;
+  }
+  return false;
+};
 
 const DOCUMENT_TYPES = [
   'text/csv',
@@ -23,19 +56,26 @@ const DOCUMENT_TYPES = [
   'application/pdf',
 ];
 
+const createPublicUploadError = (message) => {
+  const err = new Error(message);
+  err.status = 400;
+  err.isPublic = true;
+  return err;
+};
+
 const imageFilter = (req, file, cb) => {
-  if (IMAGE_TYPES.includes(file.mimetype)) {
+  if (isAllowedImageFile(file)) {
     cb(null, true);
   } else {
-    cb(new Error(`Only image files are allowed. Received: ${file.mimetype}`), false);
+    cb(createPublicUploadError(`Only image files (JPG, PNG, WEBP, GIF, SVG, AVIF, HEIC) are allowed. Received: ${file.mimetype || file.originalname}`), false);
   }
 };
 
 const imageOrVideoFilter = (req, file, cb) => {
-  if ([...IMAGE_TYPES, ...VIDEO_TYPES].includes(file.mimetype)) {
+  if (isAllowedImageFile(file) || isAllowedVideoFile(file)) {
     cb(null, true);
   } else {
-    cb(new Error(`Only image or video files are allowed. Received: ${file.mimetype}`), false);
+    cb(createPublicUploadError(`Only image or video files are allowed. Received: ${file.mimetype || file.originalname}`), false);
   }
 };
 

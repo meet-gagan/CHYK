@@ -1,6 +1,11 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { adminMediaService } from '../services/adminApi';
 import {
+  ACCEPTED_ANY_IMAGE_FORMATS,
+  isSupportedImageFile,
+  prepareImageForUpload,
+} from '../utils/imageUploadUtils';
+import {
   Upload,
   Trash2,
   Copy,
@@ -118,13 +123,19 @@ export const ImagesMediaPage = () => {
       return;
     }
 
+    if (!isSupportedImageFile(uploadForm.file)) {
+      alert('Unsupported image format. Supported: JPG, PNG, WEBP, GIF, SVG, HEIC.');
+      return;
+    }
+
     setUploading(true);
     setFeedback({ type: null, message: '' });
 
     try {
+      const preparedFile = await prepareImageForUpload(uploadForm.file);
       const defaultCategory = selectedWebsite === 'marathon' ? 'Marathon Posters' : 'Upcoming events';
       const formData = new FormData();
-      formData.append('image', uploadForm.file);
+      formData.append('image', preparedFile);
       formData.append('title', uploadForm.title || 'Media Upload');
       formData.append('category', uploadForm.category || defaultCategory);
       formData.append('website', selectedWebsite);
@@ -197,8 +208,9 @@ export const ImagesMediaPage = () => {
     try {
       let res;
       if (editingMedia.newFile) {
+        const preparedFile = await prepareImageForUpload(editingMedia.newFile);
         const formData = new FormData();
-        formData.append('image', editingMedia.newFile);
+        formData.append('image', preparedFile);
         formData.append('title', editingMedia.title.trim());
         formData.append('category', editingMedia.category);
         formData.append('website', editingMedia.website || selectedWebsite);
@@ -413,7 +425,7 @@ export const ImagesMediaPage = () => {
               ref={uploadFileInputRef}
               type="file"
               required
-              accept="image/*"
+              accept={ACCEPTED_ANY_IMAGE_FORMATS}
               onChange={(e) => setUploadForm({ ...uploadForm, file: e.target.files[0] || null })}
               className="w-full py-2 px-3 rounded-xl bg-[#0B132B] border border-white/10 font-semibold text-[#94A3B8] focus:outline-none focus:border-[#00B4D8] file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-[#00B4D8] file:text-white"
             />
@@ -629,13 +641,20 @@ export const ImagesMediaPage = () => {
                   </label>
                   <input
                     type="file"
-                    accept="image/*"
-                    onChange={(e) =>
-                      setEditingMedia({
-                        ...editingMedia,
-                        newFile: e.target.files[0] || null,
-                      })
-                    }
+                    accept={ACCEPTED_ANY_IMAGE_FORMATS}
+                    onChange={async (e) => {
+                      const rawFile = e.target.files[0] || null;
+                      if (!rawFile) {
+                        setEditingMedia((prev) => (prev ? { ...prev, newFile: null } : prev));
+                        return;
+                      }
+                      if (!isSupportedImageFile(rawFile)) {
+                        alert('Unsupported image format. Supported: JPG, PNG, WEBP, GIF, SVG, HEIC.');
+                        return;
+                      }
+                      const prepared = await prepareImageForUpload(rawFile);
+                      setEditingMedia((prev) => (prev ? { ...prev, newFile: prepared } : prev));
+                    }}
                     className="w-full text-[11px] text-[#94A3B8] file:mr-2 file:py-1 file:px-2.5 file:rounded-lg file:border-0 file:text-[11px] file:font-bold file:bg-[#00B4D8] file:text-white cursor-pointer"
                   />
                   <p className="text-[10px] text-slate-400">

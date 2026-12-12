@@ -11,6 +11,38 @@ const getYouTubeId = (url = '') => {
   return match?.[1] || null;
 };
 
+const SafeGalleryImage = ({ primarySrc, fallbackSrc, alt, className, unavailableText = 'Image unavailable' }) => {
+  const [useFallback, setUseFallback] = useState(false);
+  const [failed, setFailed] = useState(!primarySrc && !fallbackSrc);
+
+  const activeSrc = !useFallback ? (primarySrc || fallbackSrc) : fallbackSrc;
+
+  if (failed || !activeSrc) {
+    return (
+      <div className="w-full h-full flex flex-col items-center justify-center gap-2 text-slate-400 p-4 text-center">
+        <span className="text-2xl opacity-60">🖼️</span>
+        <span className="text-xs font-medium opacity-80">{unavailableText}</span>
+      </div>
+    );
+  }
+
+  return (
+    <img
+      src={activeSrc}
+      alt={alt}
+      className={className}
+      loading="lazy"
+      onError={() => {
+        if (!useFallback && fallbackSrc && fallbackSrc !== activeSrc) {
+          setUseFallback(true);
+        } else {
+          setFailed(true);
+        }
+      }}
+    />
+  );
+};
+
 const GalleryMediaCardThumbnail = ({ item, isVideo }) => {
   const [thumbError, setThumbError] = useState(false);
   const videoRef = useRef(null);
@@ -65,18 +97,14 @@ const GalleryMediaCardThumbnail = ({ item, isVideo }) => {
     );
   }
 
-  const imageUrl = item.thumbnailUrl || item.thumbnail_url || item.url || item.media_url;
+  const primaryUrl = (item.thumbnailUrl || item.thumbnail_url || '').trim();
+  const originalUrl = (item.url || item.media_url || '').trim();
   return (
-    <img
-      src={imageUrl}
+    <SafeGalleryImage
+      key={`${item._id || ''}:${primaryUrl}|${originalUrl}`}
+      primarySrc={primaryUrl}
+      fallbackSrc={originalUrl}
       alt={item.title}
-      loading="lazy"
-      onError={(e) => {
-        if (!e.target.dataset.tried) {
-          e.target.dataset.tried = '1';
-          e.target.src = '/assets/images/temple-seva-shiva-kalyanam.jpg';
-        }
-      }}
     />
   );
 };
@@ -355,9 +383,12 @@ export const FolderDetailsPage = () => {
             )}
 
             <div className="gallery-lightbox-image-area">
-              <img
-                src={currentLightboxImg.url || currentLightboxImg.media_url}
+              <SafeGalleryImage
+                key={`lightbox:${currentLightboxImg._id || activeLightboxIndex}:${currentLightboxImg.url || currentLightboxImg.media_url || ''}`}
+                primarySrc={currentLightboxImg.url || currentLightboxImg.media_url}
+                fallbackSrc={currentLightboxImg.thumbnailUrl || currentLightboxImg.thumbnail_url}
                 alt={currentLightboxImg.title}
+                unavailableText="Unable to display this image"
               />
             </div>
 

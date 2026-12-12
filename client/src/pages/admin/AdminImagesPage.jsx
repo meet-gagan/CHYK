@@ -1,6 +1,11 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { mediaService } from '../../services/api';
 import {
+  ACCEPTED_MEDIA_IMAGE_FORMATS,
+  isSupportedImageFile,
+  prepareImageForUpload,
+} from '../../utils/imageUploadUtils';
+import {
   Image as ImageIcon,
   Plus,
   Search,
@@ -144,21 +149,23 @@ export const AdminImagesPage = () => {
     fetchMedia(1);
   };
 
-  const handleFileChange = (file) => {
+  const handleFileChange = async (file) => {
     if (!file) return;
 
-    if (!file.type.startsWith('image/')) {
-      alert('Unsupported file format. Please select an image (JPG, PNG, WEBP, SVG).');
+    if (!isSupportedImageFile(file)) {
+      alert('Unsupported file format. Please select an image (JPG, PNG, WEBP, SVG, HEIC).');
       return;
     }
 
-    if (file.size > 10 * 1024 * 1024) {
-      alert('Image file size is too large. Maximum allowed size is 10MB.');
+    const preparedFile = await prepareImageForUpload(file);
+
+    if (preparedFile.size > 20 * 1024 * 1024) {
+      alert('Image file size is too large. Maximum allowed size is 20MB.');
       return;
     }
 
-    setForm((prev) => ({ ...prev, file }));
-    const objectUrl = URL.createObjectURL(file);
+    setForm((prev) => ({ ...prev, file: preparedFile }));
+    const objectUrl = URL.createObjectURL(preparedFile);
     setPreviewUrl(objectUrl);
 
     const img = new Image();
@@ -265,8 +272,9 @@ export const AdminImagesPage = () => {
 
     setSubmitting(true);
     try {
+      const preparedFile = await prepareImageForUpload(form.file);
       const formData = new FormData();
-      formData.append('image', form.file);
+      formData.append('image', preparedFile);
 
       const res = await mediaService.replaceMediaFile(selectedMedia._id, formData);
       if (res.data?.success) {
@@ -748,15 +756,15 @@ export const AdminImagesPage = () => {
                   <>
                     <Upload className="w-10 h-10 text-[var(--cyan)] mx-auto animate-bounce" />
                     <p className="text-xs font-bold text-[var(--text-primary)] uppercase tracking-wider">
-                      Click or Drag & Drop Image Here (.jpg, .png, .webp, .svg)
+                      Click or Drag & Drop Image Here (.jpg, .png, .webp, .svg, .heic)
                     </p>
-                    <p className="text-[11px] text-[var(--text-muted)]">Maximum file size: 10 MB</p>
+                    <p className="text-[11px] text-[var(--text-muted)]">Maximum file size: 20 MB</p>
                   </>
                 )}
                 <input
                   ref={fileInputRef}
                   type="file"
-                  accept="image/jpeg,image/png,image/webp,image/svg+xml"
+                  accept={ACCEPTED_MEDIA_IMAGE_FORMATS}
                   onChange={(e) => handleFileChange(e.target.files[0])}
                   className="hidden"
                 />
@@ -946,7 +954,7 @@ export const AdminImagesPage = () => {
                     <input
                       ref={editFileInputRef}
                       type="file"
-                      accept="image/jpeg,image/png,image/webp,image/svg+xml"
+                      accept={ACCEPTED_MEDIA_IMAGE_FORMATS}
                       onChange={(e) => handleFileChange(e.target.files[0])}
                       className="hidden"
                     />
@@ -1091,8 +1099,8 @@ export const AdminImagesPage = () => {
                 <input
                   ref={replaceFileInputRef}
                   type="file"
-                  accept="image/*"
-                  onChange={(e) => setForm({ ...form, file: e.target.files[0] })}
+                  accept={ACCEPTED_MEDIA_IMAGE_FORMATS}
+                  onChange={(e) => handleFileChange(e.target.files[0])}
                   className="hidden"
                 />
               </div>

@@ -3,6 +3,11 @@ import { homepageService, bannerService } from '../../services/api';
 import { applyDynamicTheme, defaultPosterTheme } from '../../utils/themeHelper';
 import { SectionRenderer } from '../../components/homepage/SectionRenderer';
 import {
+  ACCEPTED_ANY_IMAGE_FORMATS,
+  isSupportedImageFile,
+  prepareImageForUpload,
+} from '../../utils/imageUploadUtils';
+import {
   Eye,
   EyeOff,
   Plus,
@@ -238,9 +243,14 @@ export const HomePageManager = () => {
 
   const handleFileUpload = async (file, targetSetter) => {
     if (!file) return;
+    if (!isSupportedImageFile(file)) {
+      showFeedback('error', 'Unsupported image format. Supported: JPG, PNG, WEBP, GIF, HEIC.');
+      return;
+    }
     try {
+      const preparedFile = await prepareImageForUpload(file);
       const formData = new FormData();
-      formData.append('image', file);
+      formData.append('image', preparedFile);
       formData.append('title', 'Homepage Asset Image');
       formData.append('bannerType', 'HORIZONTAL');
 
@@ -618,7 +628,7 @@ export const HomePageManager = () => {
                   <Upload className="w-4 h-4" />
                   <input
                     type="file"
-                    accept="image/*"
+                    accept={ACCEPTED_ANY_IMAGE_FORMATS}
                     className="hidden"
                     onChange={(e) => handleFileUpload(e.target.files[0], setDisabledImage)}
                   />
@@ -794,7 +804,7 @@ export const HomePageManager = () => {
                     <Upload className="w-4 h-4" />
                     <input
                       type="file"
-                      accept="image/*"
+                      accept={ACCEPTED_ANY_IMAGE_FORMATS}
                       className="hidden"
                       onChange={(e) => handleFileUpload(e.target.files[0], (url) => setNewSection({ ...newSection, imageUrl: url }))}
                     />
@@ -888,7 +898,7 @@ export const HomePageManager = () => {
                     <Upload className="w-4 h-4" />
                     <input
                       type="file"
-                      accept="image/*"
+                      accept={ACCEPTED_ANY_IMAGE_FORMATS}
                       className="hidden"
                       onChange={(e) => handleFileUpload(e.target.files[0], (url) => setEditingSection({ ...editingSection, imageUrl: url }))}
                     />
