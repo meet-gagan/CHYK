@@ -29,11 +29,16 @@
       --text-muted: #94A3B8;
     }
 
+    html, body {
+      overflow-x: hidden;
+    }
+
     body {
       font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
       background-color: var(--bg);
       color: var(--text);
       min-height: 100vh;
+      min-height: 100dvh;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
@@ -128,7 +133,7 @@
       font-weight: 900;
       letter-spacing: 0.12em;
       text-transform: uppercase;
-      color: var(--orange);
+      color: #FF6B4A;
       display: block;
     }
 
@@ -168,13 +173,16 @@
 
     .pill-badge {
       display: inline-flex;
+      flex-wrap: wrap;
       align-items: center;
+      justify-content: center;
       gap: 0.5rem;
+      max-width: 100%;
       padding: 0.4rem 1.1rem;
       border-radius: 9999px;
-      background: rgba(240, 68, 29, 0.18);
-      border: 1px solid rgba(240, 68, 29, 0.35);
-      color: var(--orange);
+      background: rgba(240, 68, 29, 0.2);
+      border: 1px solid rgba(240, 68, 29, 0.45);
+      color: #FF7A59;
       font-size: 0.72rem;
       font-weight: 900;
       letter-spacing: 0.12em;
@@ -201,14 +209,18 @@
       font-size: 2.5rem;
       font-weight: 900;
       letter-spacing: -0.02em;
-      line-height: 1.1;
+      line-height: 1.16;
       margin-bottom: 1rem;
       text-transform: uppercase;
     }
 
     .gradient-text {
-      background: linear-gradient(135deg, var(--orange) 0%, var(--yellow) 50%, var(--cyan) 100%);
+      display: inline-block;
+      max-width: 100%;
+      padding-bottom: 0.08em;
+      background: linear-gradient(135deg, #FF5A36 0%, var(--yellow) 50%, #22D3EE 100%);
       -webkit-background-clip: text;
+      background-clip: text;
       -webkit-text-fill-color: transparent;
     }
 
@@ -235,8 +247,10 @@
 
     .countdown-header {
       display: flex;
+      flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
+      gap: 0.5rem 1rem;
       padding-bottom: 0.85rem;
       margin-bottom: 1rem;
       border-bottom: 1px solid rgba(255, 255, 255, 0.1);
@@ -246,7 +260,8 @@
       letter-spacing: 0.05em;
     }
 
-    .countdown-header span:first-child { color: var(--cyan); }
+    .countdown-header span { white-space: nowrap; }
+    .countdown-header span:first-child { color: #22D3EE; }
     .countdown-header span:last-child { color: var(--yellow); }
 
     .timer-grid {
@@ -388,10 +403,20 @@
 
     /* Responsive */
     @media (max-width: 640px) {
-      h1 { font-size: 1.85rem; }
-      .lede { font-size: 0.95rem; }
+      .container { padding: 0 1rem; }
+      header { padding: 1.1rem 0 0.5rem; }
+      main { padding: 1.5rem 0; }
+      .pill-badge { font-size: 0.68rem; letter-spacing: 0.08em; padding: 0.35rem 0.9rem; margin-bottom: 1.1rem; }
+      h1 { font-size: 1.7rem; }
+      .lede { font-size: 0.95rem; margin-bottom: 1.5rem; }
+      .countdown-card { padding: 1rem; margin-bottom: 1.25rem; }
+      .countdown-header { justify-content: center; font-size: 0.68rem; }
+      .timer-grid { gap: 0.5rem; }
+      .timer-box { padding: 0.7rem 0.25rem; }
       .pillars-grid { grid-template-columns: 1fr 1fr; }
       .timer-val { font-size: 1.5rem; }
+      .timer-label { font-size: 0.56rem; letter-spacing: 0.02em; }
+      footer { padding: 1rem 0; }
     }
   </style>
 </head>
@@ -425,8 +450,8 @@
       </div>
 
       <h1>
-        ANTI-DRUG MOVEMENT <br />
-        <span class="gradient-text" style="white-space: nowrap; display: inline-block;">MINI&#8209;MARATHON RUN 2027</span>
+        ANTI&#8209;DRUG MOVEMENT <br />
+        <span class="gradient-text">MINI&#8209;MARATHON RUN&nbsp;2027</span>
       </h1>
 
       <p class="lede">
@@ -458,7 +483,7 @@
           </div>
         </div>
         <div class="countdown-loc">
-          <span>Starting from Municipal High School to Chinmaya Mission, Adoni</span>
+          <span>Chinmaya Mission, Adoni → Bheemas Regency (U-Turn) → Chinmaya Mission, Adoni</span>
         </div>
       </div>
     </main>
@@ -466,8 +491,8 @@
 
   <footer>
     <div class="container">
-      <p>Organized by <strong>Chinmaya Mission, Adoni</strong> & <strong>Chinmaya Yuva Kendra, Adoni</strong></p>
-      <p style="margin-top: 0.35rem; font-size: 0.7rem; color: #64748B;">© 2027 Anti-Drug Movement Mini-Marathon Run. All rights reserved.</p>
+      <p style="color: #CBD5E1;">Organized by <strong style="color: #FFFFFF;">Chinmaya Mission, Adoni</strong> & <strong style="color: #FFFFFF;">Chinmaya Yuva Kendra, Adoni</strong></p>
+      <p style="margin-top: 0.35rem; font-size: 0.7rem; color: #94A3B8;">© 2027 Anti-Drug Movement Mini-Marathon Run. All rights reserved.</p>
     </div>
   </footer>
 
@@ -502,3 +527,4 @@
   </script>
 </body>
 </html>
+

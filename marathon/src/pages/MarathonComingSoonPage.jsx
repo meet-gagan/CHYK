@@ -106,12 +106,12 @@ export const MarathonComingSoonPage = () => {
   const formatUnit = (num) => String(num).padStart(2, '0');
 
   return (
-    <div className="min-h-screen w-full bg-[#07162D] text-white selection:bg-[#F0441D] selection:text-white relative overflow-hidden flex flex-col justify-between font-sans">
-      <div className="absolute top-[-15%] left-[20%] w-[500px] h-[500px] bg-[#F0441D]/20 rounded-full blur-[140px] pointer-events-none" />
-      <div className="absolute bottom-[-10%] right-[10%] w-[550px] h-[550px] bg-[#06B6D4]/15 rounded-full blur-[150px] pointer-events-none" />
-      <div className="absolute top-[40%] left-[-10%] w-[400px] h-[400px] bg-[#FFD12D]/10 rounded-full blur-[120px] pointer-events-none" />
+    <div className="min-h-screen min-h-[100dvh] w-full bg-[#07162D] text-white selection:bg-[#F0441D] selection:text-white relative overflow-x-hidden flex flex-col justify-between font-sans">
+      <div className="absolute inset-0 overflow-hidden pointer-events-none z-0" aria-hidden="true">
+        <div className="absolute top-[-15%] left-[20%] w-[500px] h-[500px] bg-[#F0441D]/20 rounded-full blur-[140px]" />
+        <div className="absolute bottom-[-10%] right-[10%] w-[550px] h-[550px] bg-[#06B6D4]/15 rounded-full blur-[150px]" />
+        <div className="absolute top-[40%] left-[-10%] w-[400px] h-[400px] bg-[#FFD12D]/10 rounded-full blur-[120px]" />
 
-      <div className="absolute inset-0 pointer-events-none" aria-hidden="true">
         {AMBIENT_PARTICLES.map((p) => (
           <span
             key={p.id}
@@ -127,86 +127,87 @@ export const MarathonComingSoonPage = () => {
         ))}
       </div>
 
-      <header className="relative z-10 w-full max-w-6xl mx-auto px-4 sm:px-6 pt-6 sm:pt-8 flex items-center justify-between">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-2xl bg-white/10 border border-white/20 p-2 flex items-center justify-center backdrop-blur-md shadow-lg">
-            <Flame className="w-6 h-6 text-[#F0441D]" />
+      <header className="relative z-10 w-full max-w-6xl mx-auto px-4 sm:px-6 pt-4 sm:pt-8 flex items-center justify-between">
+        <div className="flex items-center gap-3 min-w-0">
+          <div className="w-10 h-10 sm:w-12 sm:h-12 shrink-0 rounded-2xl bg-white/10 border border-white/20 p-2 flex items-center justify-center backdrop-blur-md shadow-lg">
+            <Flame className="w-5 h-5 sm:w-6 sm:h-6 text-[#FF5A36]" />
           </div>
-          <div>
-            <span className="text-[10px] font-black uppercase tracking-widest text-[#F0441D] block">
+          <div className="min-w-0">
+            <span className="text-[10px] sm:text-[11px] font-black uppercase tracking-widest text-[#FF6B4A] block leading-tight">
               CHINMAYA MISSION & CHYK
             </span>
-            <span className="text-xs sm:text-sm font-extrabold text-white block">
+            <span className="text-xs sm:text-sm font-extrabold text-white block leading-snug">
               ADONI, ANDHRA PRADESH
             </span>
           </div>
         </div>
       </header>
 
-      <main className="relative z-10 w-full max-w-4xl mx-auto px-4 sm:px-6 py-10 sm:py-16 text-center space-y-8 my-auto">
-        <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-[#F0441D]/20 border border-[#F0441D]/40 text-[#F0441D] text-xs font-black tracking-widest uppercase shadow-lg">
-          <Sparkles className="w-3.5 h-3.5 animate-pulse" />
+      <main className="relative z-10 w-full max-w-4xl mx-auto px-4 sm:px-6 py-6 sm:py-12 md:py-16 text-center space-y-5 sm:space-y-8 my-auto">
+        <div className="inline-flex flex-wrap max-w-full items-center justify-center gap-2 px-3.5 sm:px-4 py-1.5 rounded-full bg-[#F0441D]/20 border border-[#F0441D]/45 text-[#FF7A59] text-[11px] sm:text-xs font-black tracking-wider sm:tracking-widest uppercase shadow-lg">
+          <Sparkles className="w-3.5 h-3.5 shrink-0 animate-pulse" />
           <span>{slogan}</span>
         </div>
 
-        <div className="space-y-3">
-          <h1 className="text-3xl sm:text-5xl md:text-6xl font-black font-heading tracking-tight leading-[1.1] text-white">
-            ANTI-DRUG MOVEMENT <br />
-            <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#F0441D] via-[#FFD12D] to-[#06B6D4] whitespace-nowrap inline-block">
-              MINI&#8209;MARATHON RUN 2027
+        <div className="space-y-2.5 sm:space-y-3">
+          <h1 className="text-[1.7rem] sm:text-4xl md:text-5xl lg:text-6xl font-black font-heading tracking-tight leading-[1.18] text-white">
+            ANTI&#8209;DRUG MOVEMENT <br />
+            <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#FF5A36] via-[#FFD12D] to-[#22D3EE] inline-block max-w-full pb-0.5">
+              MINI&#8209;MARATHON RUN&nbsp;2027
             </span>
           </h1>
 
-          <p className="text-base sm:text-xl font-bold text-[#F6D9BA] max-w-2xl mx-auto pt-2">
+          <p className="text-[15px] sm:text-xl font-bold text-[#F6D9BA] max-w-2xl mx-auto pt-1 sm:pt-2 leading-relaxed">
             Something powerful is brewing in Adoni. The road is being prepared and registrations are opening soon.
           </p>
         </div>
 
-        <div className="max-w-xl mx-auto p-4 sm:p-6 rounded-3xl bg-white/5 border border-white/15 backdrop-blur-xl shadow-2xl space-y-4">
-          <div className="flex items-center justify-between border-b border-white/10 pb-3 text-xs font-extrabold uppercase tracking-wider text-slate-300">
-            <span className="flex items-center gap-1.5 text-[#06B6D4]">
-              <Calendar className="w-4 h-4" />
+        <div className="max-w-xl mx-auto p-4 sm:p-6 rounded-3xl bg-white/5 border border-white/15 backdrop-blur-xl shadow-2xl space-y-3.5 sm:space-y-4">
+          <div className="flex flex-wrap items-center justify-center sm:justify-between gap-x-4 gap-y-2 border-b border-white/10 pb-3 text-[11px] sm:text-xs font-extrabold uppercase tracking-wide sm:tracking-wider text-slate-300">
+            <span className="inline-flex items-center gap-1.5 text-[#22D3EE] whitespace-nowrap">
+              <Calendar className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
               <span>{displayDate}</span>
             </span>
-            <span className="flex items-center gap-1.5 text-[#FFD12D]">
-              <Clock className="w-4 h-4" />
+            <span className="inline-flex items-center gap-1.5 text-[#FFD12D] whitespace-nowrap">
+              <Clock className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
               <span>{eventTimeLabel}</span>
             </span>
           </div>
 
           <div className="grid grid-cols-4 gap-2 sm:gap-4">
             {[
-              { label: 'Days', val: timeLeft.days, color: 'text-[#F0441D]' },
+              { label: 'Days', val: timeLeft.days, color: 'text-[#FF5A36]' },
               { label: 'Hours', val: timeLeft.hours, color: 'text-[#FFD12D]' },
-              { label: 'Minutes', val: timeLeft.minutes, color: 'text-[#06B6D4]' },
+              { label: 'Minutes', val: timeLeft.minutes, color: 'text-[#22D3EE]' },
               { label: 'Seconds', val: timeLeft.seconds, color: 'text-emerald-400' },
             ].map((unit) => (
               <div
                 key={unit.label}
-                className="p-3 sm:p-4 rounded-2xl bg-black/40 border border-white/10 flex flex-col items-center justify-center shadow-inner"
+                className="px-1.5 py-2.5 sm:p-4 rounded-2xl bg-black/40 border border-white/10 flex flex-col items-center justify-center shadow-inner min-w-0"
               >
                 <span className={`text-2xl sm:text-4xl font-black font-mono leading-none ${unit.color}`}>
                   {formatUnit(unit.val)}
                 </span>
-                <span className="text-[10px] sm:text-xs font-bold uppercase tracking-wider text-slate-400 mt-1">
+                <span className="text-[9px] sm:text-xs font-bold uppercase tracking-normal sm:tracking-wider text-slate-300 mt-1.5 sm:mt-1">
                   {unit.label}
                 </span>
               </div>
             ))}
           </div>
 
-          <div className="pt-2 flex items-center justify-center gap-2 text-xs font-semibold text-slate-300">
-            <MapPin className="w-4 h-4 text-[#F0441D]" />
-            <span>Starting from Municipal High School to Chinmaya Mission, Adoni</span>
+          <div className="pt-1 sm:pt-2 flex items-start sm:items-center justify-center gap-2 text-xs font-semibold text-slate-200 leading-relaxed">
+            <MapPin className="w-4 h-4 text-[#FF5A36] shrink-0 mt-0.5 sm:mt-0" />
+            <span>Chinmaya Mission, Adoni → Bheemas Regency (U-Turn) → Chinmaya Mission, Adoni</span>
           </div>
         </div>
       </main>
 
-      <footer className="relative z-10 w-full py-5 text-center text-xs text-slate-400 border-t border-white/10">
-        <p>
-          An initiative by <strong>Chinmaya Mission, Adoni</strong> & <strong>Chinmaya Yuva Kendra, Adoni</strong>
+      <footer className="relative z-10 w-full px-4 sm:px-6 py-4 sm:py-5 text-center text-xs text-slate-300 border-t border-white/10">
+        <p className="leading-relaxed">
+          An initiative by <strong className="text-white">Chinmaya Mission, Adoni</strong> &amp;{' '}
+          <strong className="text-white">Chinmaya Yuva Kendra, Adoni</strong>
         </p>
-        <p className="text-[11px] text-slate-500 mt-0.5">
+        <p className="text-[11px] text-slate-400 mt-1">
           © 2027 Anti-Drug Movement Mini-Marathon. All rights reserved.
         </p>
       </footer>

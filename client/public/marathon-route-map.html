@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Official Course Route Map • Anti-Drug Movement Marathon 2026</title>
+  <title>Official Course Route Map • Anti-Drug Movement Mini-Marathon 2027</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
@@ -54,34 +54,38 @@
     .map-container {
       flex: 1;
       width: 100%;
-      min-height: 80vh;
+      padding: 20px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
     }
-    iframe {
+    .map-image {
       width: 100%;
-      height: 100%;
-      border: 0;
-      min-height: 80vh;
+      max-width: 1100px;
+      height: auto;
+      border-radius: 16px;
+      background: #FFFFFF;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+      display: block;
     }
   </style>
 </head>
 <body>
   <div class="header">
     <div class="title-box">
-      <h1>Anti-Drug Marathon 2026 • Official Route</h1>
-      <p>Municipal High School ➔ Gosha Hospital ➔ Chinmaya Mission, Adoni</p>
+      <h1>Anti-Drug Mini-Marathon 2027 • Official Route</h1>
+      <p>Chinmaya Mission, Adoni ➔ Bheemas Regency (U-Turn) ➔ Chinmaya Mission, Adoni</p>
     </div>
-    <a href="https://maps.app.goo.gl/aBVcfaNbbFJTNvmX9?g_st=aw" target="_blank" rel="noopener noreferrer" class="btn-maps">
+    <a href="https://www.google.com/maps/dir/?api=1&origin=Chinmaya+Mission,+Adoni,+Andhra+Pradesh&waypoints=Bheemas+Regency,+Adoni,+Andhra+Pradesh&destination=Chinmaya+Mission,+Adoni,+Andhra+Pradesh" target="_blank" rel="noopener noreferrer" class="btn-maps">
       Open in Google Maps App ↗
     </a>
   </div>
   <div class="map-container">
-    <iframe
-      src="https://maps.google.com/maps?saddr=Municipal%20High%20School%2C%20Adoni&daddr=Gosha%20Hospital%20Govt.Hospital%20Adoni%20to%3AChinmaya%20Mission%2C%20Adoni&t=&z=14&ie=UTF8&iwloc=&output=embed"
-      allowfullscreen=""
-      loading="lazy"
-      referrerpolicy="no-referrer-when-downgrade"
-      title="Anti-Drug Marathon Route"
-    ></iframe>
+    <img
+      src="/assets/images/marathon-route-map.jpg"
+      alt="Anti-Drug Awareness Mini-Marathon 2027 Route Map — Chinmaya Mission, Adoni to Bheemas Regency U-Turn and back to Chinmaya Mission"
+      class="map-image"
+    />
   </div>
 </body>
 </html>

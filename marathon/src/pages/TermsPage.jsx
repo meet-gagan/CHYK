@@ -32,7 +32,7 @@ const DEFAULT_MARATHON_TERMS = {
       number: 3,
       title: 'Physical Fitness & Medical Clearance',
       content:
-        'The participant confirms that they are physically fit, in good cardiovascular health, and sufficiently conditioned to complete the certified 3.5 KM mini-marathon distance. Participants with pre-existing heart ailments, respiratory disorders, severe hypertension, or other medical contraindications must consult a qualified physician and obtain medical clearance before running.',
+        'The participant confirms that they are physically fit, in good cardiovascular health, and sufficiently conditioned to complete the approx. 3.9 KM (4K) mini-marathon distance. Participants with pre-existing heart ailments, respiratory disorders, severe hypertension, or other medical contraindications must consult a qualified physician and obtain medical clearance before running.',
     },
     {
       number: 4,
@@ -50,7 +50,7 @@ const DEFAULT_MARATHON_TERMS = {
       number: 6,
       title: 'Event Schedule & Assembly Instructions',
       content:
-        'The Anti-Drug Movement Mini-Marathon Run will take place on Sunday, 31 January 2027, flagging off at 6:00 AM sharp from Municipal High School, Adoni, and concluding at Chinmaya Mission, Adoni. All participants must report to the assembly holding zone by 5:30 AM with their digital or printed Entry Pass.',
+        'The Anti-Drug Movement Mini-Marathon Run will take place on Sunday, 31 January 2027, flagging off at 6:00 AM sharp from Chinmaya Mission, Adoni, taking a U-turn at VBS Circle (Bheemas Regency), and concluding at Chinmaya Mission, Adoni. All participants must report to the assembly holding zone by 5:30 AM with their digital or printed Entry Pass.',
     },
     {
       number: 7,
@@ -68,7 +68,7 @@ const DEFAULT_MARATHON_TERMS = {
       number: 9,
       title: 'On-Route Medical & First Aid Support',
       content:
-        'Organizers provide hydration stations, emergency ambulances, and mobile medical volunteer squads along the 3.5 KM route. In the event of injury, dehydration, or medical distress, event personnel are authorized to provide first aid and arrange transport to the nearest government or private hospital.',
+        'Organizers provide hydration stations, emergency ambulances, and mobile medical volunteer squads along the approx. 3.9 KM route. In the event of injury, dehydration, or medical distress, event personnel are authorized to provide first aid and arrange transport to the nearest government or private hospital.',
     },
     {
       number: 10,

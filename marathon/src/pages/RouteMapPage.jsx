@@ -40,9 +40,10 @@ export const RouteMapPage = () => {
               Anti-Drug Movement <span className="text-[var(--orange)]"><span className="whitespace-nowrap inline-block">Mini&#8209;Marathon</span> Route Map</span>
             </h1>
             <p className="mt-3 sm:mt-4 text-sm sm:text-base text-[var(--text-muted)] leading-relaxed font-medium">
-              Explore the certified 3.5 kilometer <span className="whitespace-nowrap inline-block">mini&#8209;marathon</span> route weaving through Adoni's prominent landmarks.
-              Beginning from <strong>Municipal High School Grounds</strong> and triumphantly finishing at{' '}
-              <strong>Chinmaya Mission, Adoni</strong>. Publicly accessible to all participants and families!
+              Explore the approx. 3.9 kilometer (4K) <span className="whitespace-nowrap inline-block">mini&#8209;marathon</span> route through Adoni.
+              Starting from <strong>Chinmaya Mission, Adoni</strong>, taking a U-turn at{' '}
+              <strong>VBS Circle (Bheemas Regency)</strong>, and returning to finish at{' '}
+              <strong>Chinmaya Mission, Adoni</strong>.
             </p>
           </div>
 
@@ -52,8 +53,8 @@ export const RouteMapPage = () => {
                 <Navigation className="w-4 h-4 shrink-0" />
                 <span>Distance</span>
               </div>
-              <p className="text-xl sm:text-2xl font-black text-[var(--text-primary)]">3.5 KM</p>
-              <p className="text-[11px] text-[var(--text-muted)] font-medium">Certified Route</p>
+              <p className="text-xl sm:text-2xl font-black text-[var(--text-primary)]">Approx. 3.9 KM</p>
+              <p className="text-[11px] text-[var(--text-muted)] font-medium">4K Awareness Route</p>
             </div>
 
             <div className="p-3.5 sm:p-4 rounded-2xl bg-[var(--bg-secondary)] border border-[var(--border-color)] shadow-sm">
@@ -68,19 +69,19 @@ export const RouteMapPage = () => {
             <div className="p-3.5 sm:p-4 rounded-2xl bg-[var(--bg-secondary)] border border-[var(--border-color)] shadow-sm">
               <div className="flex items-center gap-2 text-xs font-extrabold text-emerald-500 uppercase tracking-wider mb-1">
                 <Flag className="w-4 h-4 shrink-0" />
-                <span>Start Point</span>
+                <span>Start / Finish</span>
               </div>
-              <p className="text-sm sm:text-base font-black text-[var(--text-primary)] leading-tight truncate">Municipal School</p>
+              <p className="text-sm sm:text-base font-black text-[var(--text-primary)] leading-tight truncate">Chinmaya Mission</p>
               <p className="text-[11px] text-[var(--text-muted)] font-medium">Reporting: 5:30 AM</p>
             </div>
 
             <div className="p-3.5 sm:p-4 rounded-2xl bg-[var(--bg-secondary)] border border-[var(--border-color)] shadow-sm">
               <div className="flex items-center gap-2 text-xs font-extrabold text-purple-500 uppercase tracking-wider mb-1">
                 <MapPin className="w-4 h-4 shrink-0" />
-                <span>Finish Point</span>
+                <span>U-Turn Point</span>
               </div>
-              <p className="text-sm sm:text-base font-black text-[var(--text-primary)] leading-tight truncate">Chinmaya Mission</p>
-              <p className="text-[11px] text-[var(--text-muted)] font-medium">Medals & Breakfast</p>
+              <p className="text-sm sm:text-base font-black text-[var(--text-primary)] leading-tight truncate">Bheemas Regency</p>
+              <p className="text-[11px] text-[var(--text-muted)] font-medium">At VBS Circle</p>
             </div>
           </div>
         </div>
@@ -103,7 +104,7 @@ export const RouteMapPage = () => {
               <div>
                 <strong className="block text-[var(--text-primary)] font-bold mb-0.5">Continuous Hydration</strong>
                 <p className="text-[var(--text-muted)] leading-relaxed">
-                  Drinking water bottles and electrolytes provided at every Designated Hydration Point
+                  Drinking water bottles and electrolytes provided at Devi Nursing Home, Anna Canteen, and Bheemas Regency.
                 </p>
               </div>
             </div>

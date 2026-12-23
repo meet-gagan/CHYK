@@ -1,16 +1,17 @@
-import React, { useState } from 'react';
-import { ExternalLink, Compass, MapPin, Check, RotateCcw } from 'lucide-react';
+import React, { useState, useEffect } from 'react';
+import { ExternalLink, Compass, MapPin, Check, RotateCcw, Maximize2, X } from 'lucide-react';
+import routeMapImage from '../assets/marathon-route-map.jpg';
 
-export const GOOGLE_MAPS_ROUTE_URL = 'https://maps.app.goo.gl/aBVcfaNbbFJTNvmX9?g_st=aw';
-const FULL_ROUTE_EMBED_URL = 'https://maps.google.com/maps?saddr=Municipal%20High%20School%2C%20Adoni&daddr=Gosha%20Hospital%20Govt.Hospital%20Adoni%20to%3AChinmaya%20Mission%2C%20Adoni&t=&z=14&ie=UTF8&iwloc=&output=embed';
+export const GOOGLE_MAPS_ROUTE_URL =
+  'https://www.google.com/maps/dir/?api=1&origin=Chinmaya+Mission,+Adoni,+Andhra+Pradesh&waypoints=Bheemas+Regency,+Adoni,+Andhra+Pradesh&destination=Chinmaya+Mission,+Adoni,+Andhra+Pradesh';
 
 const WATER_POINTS = [
   {
     number: 1,
-    name: 'Government hospital',
-    desc: 'For all Hydration & First aid station',
-    embedUrl: 'https://maps.google.com/maps?q=Gosha+Hospital+Govt+Hospital+Adoni&t=&z=16&ie=UTF8&iwloc=&output=embed',
-    mapUrl: 'https://www.google.com/maps/search/?api=1&query=Gosha+Hospital+Govt+Hospital+Adoni',
+    name: 'Devi Nursing Home',
+    desc: 'Hydration point',
+    embedUrl: 'https://maps.google.com/maps?q=Devi+Nursing+Home+Adoni+Andhra+Pradesh&t=&z=16&ie=UTF8&iwloc=&output=embed',
+    mapUrl: 'https://www.google.com/maps/search/?api=1&query=Devi+Nursing+Home+Adoni+Andhra+Pradesh',
     badgeGradient: 'from-blue-500 to-cyan-500',
     cardBg: 'bg-gradient-to-r from-blue-50/70 via-white to-white',
     cardBorder: 'border-blue-200/80 hover:border-blue-400',
@@ -18,10 +19,10 @@ const WATER_POINTS = [
   },
   {
     number: 2,
-    name: 'VSB circle',
-    desc: 'For all Hydration & First aid station',
-    embedUrl: 'https://maps.google.com/maps?q=VSB+Circle+Adoni+Andhra+Pradesh&t=&z=16&ie=UTF8&iwloc=&output=embed',
-    mapUrl: 'https://www.google.com/maps/search/?api=1&query=VSB+Circle+Adoni+Andhra+Pradesh',
+    name: 'Anna Canteen',
+    desc: 'Hydration point',
+    embedUrl: 'https://maps.google.com/maps?q=Anna+Canteen+Adoni+Andhra+Pradesh&t=&z=16&ie=UTF8&iwloc=&output=embed',
+    mapUrl: 'https://www.google.com/maps/search/?api=1&query=Anna+Canteen+Adoni+Andhra+Pradesh',
     badgeGradient: 'from-amber-500 to-orange-500',
     cardBg: 'bg-gradient-to-r from-orange-50/70 via-white to-white',
     cardBorder: 'border-orange-200/80 hover:border-orange-400',
@@ -29,21 +30,10 @@ const WATER_POINTS = [
   },
   {
     number: 3,
-    name: 'Yemmiganur circle',
-    desc: 'For all Hydration & First aid station',
-    embedUrl: 'https://maps.google.com/maps?q=Yemmiganur+Circle+Adoni+Andhra+Pradesh&t=&z=16&ie=UTF8&iwloc=&output=embed',
-    mapUrl: 'https://www.google.com/maps/search/?api=1&query=Yemmiganur+Circle+Adoni+Andhra+Pradesh',
-    badgeGradient: 'from-emerald-500 to-teal-500',
-    cardBg: 'bg-gradient-to-r from-emerald-50/70 via-white to-white',
-    cardBorder: 'border-emerald-200/80 hover:border-emerald-400',
-    shadowColor: 'shadow-emerald-500/20',
-  },
-  {
-    number: 4,
-    name: 'Chinmaya mission',
-    desc: 'For all Hydration & First aid station',
-    embedUrl: 'https://maps.google.com/maps?q=Chinmaya+Mission+Adoni+Andhra+Pradesh&t=&z=16&ie=UTF8&iwloc=&output=embed',
-    mapUrl: 'https://www.google.com/maps/search/?api=1&query=Chinmaya+Mission+Adoni+Andhra+Pradesh',
+    name: 'Bheemas Regency',
+    desc: 'Hydration point',
+    embedUrl: 'https://maps.google.com/maps?q=Bheemas+Regency+Adoni+Andhra+Pradesh&t=&z=16&ie=UTF8&iwloc=&output=embed',
+    mapUrl: 'https://www.google.com/maps/search/?api=1&query=Bheemas+Regency+Adoni+Andhra+Pradesh',
     badgeGradient: 'from-purple-500 to-indigo-600',
     cardBg: 'bg-gradient-to-r from-purple-50/70 via-white to-white',
     cardBorder: 'border-purple-200/80 hover:border-purple-400',
@@ -53,10 +43,21 @@ const WATER_POINTS = [
 
 export const MarathonRouteMap = ({ className = '' }) => {
   const [selectedPointNumber, setSelectedPointNumber] = useState(null);
+  const [isZoomOpen, setIsZoomOpen] = useState(false);
 
   const activePoint = WATER_POINTS.find((p) => p.number === selectedPointNumber);
-  const currentEmbedUrl = activePoint ? activePoint.embedUrl : FULL_ROUTE_EMBED_URL;
   const currentDirectionsUrl = activePoint ? activePoint.mapUrl : GOOGLE_MAPS_ROUTE_URL;
+
+  useEffect(() => {
+    if (!isZoomOpen) return;
+    const handleKeyDown = (event) => {
+      if (event.key === 'Escape') {
+        setIsZoomOpen(false);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isZoomOpen]);
 
   const handleCardClick = (pointNumber) => {
     setSelectedPointNumber((prev) => (prev === pointNumber ? null : pointNumber));
@@ -66,60 +67,106 @@ export const MarathonRouteMap = ({ className = '' }) => {
     <div className={`w-full max-w-6xl mx-auto ${className}`}>
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-stretch">
         <div className="lg:col-span-7 flex flex-col">
-          <div className="relative w-full h-full min-h-[380px] sm:min-h-[440px] rounded-3xl overflow-hidden border border-[var(--border-color)] shadow-xl bg-slate-900 flex-1">
-            <iframe
-              key={currentEmbedUrl}
-              src={currentEmbedUrl}
-              width="100%"
-              height="100%"
-              style={{ border: 0 }}
-              allowFullScreen=""
-              loading="lazy"
-              referrerPolicy="no-referrer-when-downgrade"
-              title={
-                activePoint
-                  ? `${activePoint.name} - Anti-Drug Marathon 2027 Water Point`
-                  : 'Anti-Drug Marathon 2027 Route Map - Municipal High School to Chinmaya Mission via Gosha Hospital'
-              }
-              className="w-full h-full min-h-[380px] sm:min-h-[440px]"
-            />
+          <div className="w-full h-full rounded-3xl overflow-hidden border border-[var(--border-color)] shadow-xl bg-white flex flex-col">
+            <div className="px-3.5 sm:px-4 py-2.5 bg-slate-900 text-white flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2 min-w-0">
+                {activePoint ? (
+                  <>
+                    <span className="w-2 h-2 rounded-full bg-cyan-400 animate-ping shrink-0" />
+                    <span className="text-xs font-bold truncate">{activePoint.name}</span>
+                    <button
+                      type="button"
+                      onClick={() => setSelectedPointNumber(null)}
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white/15 hover:bg-white/25 text-amber-300 hover:text-white text-[11px] font-extrabold transition-colors cursor-pointer border-0 shrink-0"
+                    >
+                      <RotateCcw className="w-3 h-3" />
+                      <span>Route Map</span>
+                    </button>
+                  </>
+                ) : (
+                  <div className="inline-flex items-center gap-1.5 text-[11px] sm:text-xs font-bold min-w-0">
+                    <MapPin className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
+                    <span className="truncate">
+                      Chinmaya Mission → Bheemas Regency (U-Turn) → Chinmaya Mission
+                    </span>
+                  </div>
+                )}
+              </div>
 
-            <div className="absolute top-2.5 left-2.5 sm:top-3 sm:left-3 z-10 flex items-center gap-2">
-              {activePoint ? (
-                <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-slate-950/90 backdrop-blur-md border border-cyan-400/40 text-white text-[11px] font-bold shadow-lg">
-                  <span className="w-2 h-2 rounded-full bg-cyan-400 animate-ping" />
-                  <span className="truncate max-w-[160px] sm:max-w-none">{activePoint.name}</span>
+              <div className="flex items-center gap-2 shrink-0">
+                {!activePoint && (
                   <button
                     type="button"
-                    onClick={() => setSelectedPointNumber(null)}
-                    className="ml-1 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white/20 hover:bg-white/30 text-amber-300 hover:text-white text-[10px] font-extrabold transition-colors cursor-pointer border-0"
-                    title="Reset to view full marathon route"
+                    onClick={() => setIsZoomOpen(true)}
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white/15 hover:bg-white/25 text-white text-[11px] font-bold transition-colors cursor-pointer border-0"
+                    title="View full-size route map"
                   >
-                    <RotateCcw className="w-2.5 h-2.5" />
-                    <span>Full Route</span>
+                    <Maximize2 className="w-3 h-3 text-cyan-300" />
+                    <span>Zoom</span>
                   </button>
-                </div>
-              ) : (
-                <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-slate-950/85 backdrop-blur-md border border-white/20 text-white text-[11px] font-bold shadow-md">
-                  <MapPin className="w-3 h-3 text-cyan-400" />
-                  <span>Full 3.5 KM Marathon Route</span>
-                </div>
-              )}
+                )}
+
+                <a
+                  href={currentDirectionsUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/15 hover:bg-white/25 text-white text-[11px] font-bold transition-colors text-decoration-none"
+                  title="Open in Google Maps"
+                >
+                  <Compass className="w-3 h-3 text-amber-400" />
+                  <span>Directions</span>
+                  <ExternalLink className="w-2.5 h-2.5 text-orange-400" />
+                </a>
+              </div>
             </div>
 
-            <div className="absolute top-2.5 right-2.5 sm:top-3 sm:right-3 z-10">
-              <a
-                href={currentDirectionsUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-slate-950/85 backdrop-blur-md border border-white/20 text-white text-[11px] font-bold hover:bg-slate-900 transition-all shadow-md hover:border-orange-500 text-decoration-none"
-                title="Open in Google Maps app"
+            {activePoint ? (
+              <iframe
+                key={activePoint.embedUrl}
+                src={activePoint.embedUrl}
+                width="100%"
+                height="100%"
+                style={{ border: 0 }}
+                allowFullScreen=""
+                loading="lazy"
+                referrerPolicy="no-referrer-when-downgrade"
+                title={`${activePoint.name} - Anti-Drug Mini-Marathon 2027 Water Point`}
+                className="w-full flex-1 min-h-[340px] sm:min-h-[400px]"
+              />
+            ) : (
+              <button
+                type="button"
+                onClick={() => setIsZoomOpen(true)}
+                className="w-full flex-1 bg-white p-1.5 sm:p-2 flex items-center justify-center cursor-zoom-in border-0 group"
+                title="Click to enlarge route map"
               >
-                <Compass className="w-3 h-3 text-amber-400" />
-                <span className="hidden sm:inline">Interactive Directions</span>
-                <span className="sm:hidden">Directions</span>
-                <ExternalLink className="w-2.5 h-2.5 text-orange-400" />
-              </a>
+                <img
+                  src={routeMapImage}
+                  alt="Anti-Drug Awareness Mini-Marathon 2027 Route Map from Chinmaya Mission, Adoni to Bheemas Regency U-Turn and back to Chinmaya Mission"
+                  className="w-full h-auto max-h-[460px] object-contain rounded-2xl transition-transform duration-200 group-hover:scale-[1.01]"
+                />
+              </button>
+            )}
+
+            <div className="px-4 py-3 bg-slate-50 border-t border-slate-200/80 grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
+              <div>
+                <span className="text-[10px] font-black uppercase tracking-wider text-emerald-700 block">
+                  Start &amp; Finish
+                </span>
+                <span className="font-bold text-slate-900">Chinmaya Mission, Adoni</span>
+              </div>
+              <div>
+                <span className="text-[10px] font-black uppercase tracking-wider text-orange-600 block">
+                  U-Turn Point
+                </span>
+                <span className="font-bold text-slate-900">Bheemas Regency (VBS Circle)</span>
+              </div>
+              <div>
+                <span className="text-[10px] font-black uppercase tracking-wider text-cyan-700 block">
+                  Distance
+                </span>
+                <span className="font-bold text-slate-900">Approx. 3.9 KM (4K)</span>
+              </div>
             </div>
           </div>
         </div>
@@ -137,7 +184,7 @@ export const MarathonRouteMap = ({ className = '' }) => {
                   className="inline-flex items-center gap-1.5 text-xs font-bold text-[var(--orange)] hover:underline cursor-pointer bg-transparent border-0"
                 >
                   <RotateCcw className="w-3 h-3" />
-                  <span>Show Full Route</span>
+                  <span>Show Route Map</span>
                 </button>
               )}
             </div>
@@ -156,7 +203,7 @@ export const MarathonRouteMap = ({ className = '' }) => {
                       ? 'border-cyan-500 ring-2 ring-cyan-400/50 shadow-md scale-[1.01]'
                       : `${point.cardBorder} shadow-[0_1px_3px_rgba(11,35,64,0.04),0_8px_24px_rgba(11,35,64,0.06)] hover:shadow-md`
                   } transition-all duration-200 flex items-center gap-3.5 group cursor-pointer`}
-                  title={`Click to show ${point.name} directly in the map on the left`}
+                  title={`Click to view ${point.name} location on map`}
                 >
                   <div
                     className={`w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-gradient-to-br ${point.badgeGradient} text-white flex items-center justify-center font-black text-sm shrink-0 shadow-md ${point.shadowColor} ${
@@ -200,6 +247,35 @@ export const MarathonRouteMap = ({ className = '' }) => {
           </div>
         </div>
       </div>
+
+      {isZoomOpen && (
+        <div
+          className="fixed inset-0 z-50 bg-slate-950/90 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6"
+          onClick={() => setIsZoomOpen(false)}
+          role="dialog"
+          aria-modal="true"
+          aria-label="Enlarged Mini-Marathon Route Map"
+        >
+          <div
+            className="relative max-w-6xl w-full bg-white rounded-2xl p-2 sm:p-3 shadow-2xl"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <button
+              type="button"
+              onClick={() => setIsZoomOpen(false)}
+              className="absolute -top-3 -right-3 w-9 h-9 rounded-full bg-slate-900 text-white border border-white/20 flex items-center justify-center shadow-lg hover:bg-[var(--orange)] transition-colors cursor-pointer"
+              aria-label="Close enlarged route map"
+            >
+              <X className="w-4 h-4" />
+            </button>
+            <img
+              src={routeMapImage}
+              alt="Anti-Drug Awareness Mini-Marathon 2027 Route Map"
+              className="w-full h-auto max-h-[85vh] object-contain rounded-xl"
+            />
+          </div>
+        </div>
+      )}
     </div>
   );
 };
