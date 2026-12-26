@@ -35,15 +35,17 @@ export const RouteMapPage = () => {
     <div className="min-h-screen bg-[var(--bg-primary)] text-[var(--text-primary)] transition-colors duration-200">
       <section className="relative pt-8 pb-12 sm:pt-12 sm:pb-16 px-4 sm:px-6 lg:px-8 overflow-hidden bg-gradient-to-b from-[var(--orange)]/10 via-[var(--bg-primary)] to-[var(--bg-primary)] border-b border-[var(--border-color)]">
         <div className="max-w-6xl mx-auto">
-          <div className="max-w-3xl">
-            <h1 className="text-2xl sm:text-4xl lg:text-5xl font-black font-heading tracking-tight leading-tight text-[var(--text-primary)]">
+          <div>
+            <h1 className="max-w-3xl text-2xl sm:text-4xl lg:text-5xl font-black font-heading tracking-tight leading-tight text-[var(--text-primary)]">
               Anti-Drug Movement <span className="text-[var(--orange)]"><span className="whitespace-nowrap inline-block">Mini&#8209;Marathon</span> Route Map</span>
             </h1>
-            <p className="mt-3 sm:mt-4 text-sm sm:text-base text-[var(--text-muted)] leading-relaxed font-medium">
-              Explore the approx. 3.9 kilometer (4K) <span className="whitespace-nowrap inline-block">mini&#8209;marathon</span> route through Adoni.
-              Starting from <strong>Chinmaya Mission, Adoni</strong>, taking a U-turn at{' '}
-              <strong>VBS Circle (Bheemas Regency)</strong>, and returning to finish at{' '}
-              <strong>Chinmaya Mission, Adoni</strong>.
+            <p className="mt-3 sm:mt-4 w-full text-sm lg:text-[13.5px] xl:text-[15px] text-[var(--text-muted)] leading-relaxed font-medium">
+              <span className="lg:block lg:whitespace-nowrap">
+                Explore the approx. 4 kilometer (4K) <span className="whitespace-nowrap">mini&#8209;marathon</span> route through Adoni. Starting from <strong>Chinmaya Mission, Adoni</strong>, taking a U-turn at
+              </span>{' '}
+              <span className="lg:block">
+                <strong>VBS Circle (Bheemas Regency)</strong>, and returning to finish at <strong>Chinmaya Mission, Adoni</strong>.
+              </span>
             </p>
           </div>
 
@@ -53,7 +55,7 @@ export const RouteMapPage = () => {
                 <Navigation className="w-4 h-4 shrink-0" />
                 <span>Distance</span>
               </div>
-              <p className="text-xl sm:text-2xl font-black text-[var(--text-primary)]">Approx. 3.9 KM</p>
+              <p className="text-xl sm:text-2xl font-black text-[var(--text-primary)]">Approx. 4 KM</p>
               <p className="text-[11px] text-[var(--text-muted)] font-medium">4K Awareness Route</p>
             </div>
 

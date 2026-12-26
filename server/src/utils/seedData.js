@@ -218,7 +218,6 @@ export const seedInitialData = async () => {
       await FAQ.create(defaultFaqsList);
       console.log('[Seed] FAQs seeded.');
     } else {
-      // Update existing FAQ entries in MongoDB if present
       for (const item of defaultFaqsList) {
         await FAQ.findOneAndUpdate(
           { order: item.order },
@@ -389,7 +388,7 @@ export const seedInitialData = async () => {
             primaryButtonLink: '/register',
             secondaryButtonText: 'EXPLORE THE MOVEMENT',
             secondaryButtonLink: '#about',
-            imageUrl: '/assets/images/hero-runners-graphic.png',
+            imageUrl: 'https://pub-a82fda4a509e40dd884a6e855b6486db.r2.dev/chinmaya/media/hero_graphics/hero-runners-graphic_2f091148.jpg',
             isEnabled: true,
             order: 1,
           },
@@ -802,19 +801,18 @@ export const seedInitialData = async () => {
       console.log(`[Seed] ${initialMediaList.length} website media assets seeded into central Media Library.`);
     }
 
-    // Seed and synchronize Marathon media assets
     const marathonMediaAssets = [
       {
-        fileName: 'hero-runners-graphic.png',
-        originalFileName: 'hero-runners-graphic.png',
+        fileName: 'hero-runners-graphic.jpg',
+        originalFileName: 'hero-runners-graphic.jpg',
         title: 'Hero Runners Graphic',
         description: 'Dynamic runners graphic featured on the Anti-Drug Mini-Marathon 2027 homepage hero section.',
         caption: 'We Rise. We Run. We Resist. — Anti-Drug Movement 2027',
         altText: 'Anti-Drug Marathon Runners Graphic',
-        url: '/assets/images/hero-runners-graphic.png',
-        publicId: 'marathon_hero_runners',
-        mimeType: 'image/png',
-        category: 'Marathon',
+        url: 'https://pub-a82fda4a509e40dd884a6e855b6486db.r2.dev/chinmaya/media/hero_graphics/hero-runners-graphic_2f091148.jpg',
+        publicId: 'chinmaya/media/hero_graphics/hero-runners-graphic_2f091148.jpg',
+        mimeType: 'image/jpeg',
+        category: 'Hero & Graphics',
         page: 'Marathon',
         section: 'Hero Graphic',
         tags: ['marathon', 'hero', 'runners', 'graphic', 'homepage'],
@@ -1216,7 +1214,6 @@ export const seedInitialData = async () => {
     }
     console.log('[Seed] Marathon page media assets checked and synchronized.');
 
-    // Seed and synchronize Ongoing and Upcoming events media assets
     const eventsMediaAssets = [
       {
         fileName: 'karthika-masam.jpg',
@@ -1404,7 +1401,6 @@ export const seedInitialData = async () => {
     }
     console.log('[Seed] Ongoing and Upcoming events media assets checked and synchronized.');
 
-    // Seed Initial Community Thoughts for Story Board if empty
     const thoughtCount = await Thought.countDocuments();
     if (thoughtCount === 0) {
       const admin = await User.findOne({ role: 'admin' });

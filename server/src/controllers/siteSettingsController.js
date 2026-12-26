@@ -1,21 +1,16 @@
 import SiteSettings from '../models/SiteSettings.js';
 
-// Ensure the global site settings document exists, creating defaults if missing
 const getOrCreateSettings = async () => {
   let settings = await SiteSettings.findOne({ key: 'global' });
   if (!settings) {
     settings = await SiteSettings.create({
       key: 'global',
-      isLive: true, // Default is true (Live mode)
+      isLive: true,
     });
   }
   return settings;
 };
 
-/**
- * GET /api/site-settings (and /api/site-status)
- * Public endpoint returning ONLY isLive status.
- */
 export const getSiteSettings = async (req, res) => {
   try {
     const settings = await getOrCreateSettings();
@@ -34,10 +29,6 @@ export const getSiteSettings = async (req, res) => {
   }
 };
 
-/**
- * PUT /api/site-settings (and POST /api/site-settings)
- * Update ONLY isLive (true or false).
- */
 export const updateSiteSettings = async (req, res) => {
   try {
     const { isLive } = req.body || {};
@@ -67,10 +58,6 @@ export const updateSiteSettings = async (req, res) => {
   }
 };
 
-/**
- * POST /api/site-settings/toggle
- * Toggle isLive between true and false.
- */
 export const toggleSiteSettings = async (req, res) => {
   try {
     const settings = await getOrCreateSettings();

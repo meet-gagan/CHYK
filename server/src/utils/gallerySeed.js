@@ -256,9 +256,6 @@ export const INITIAL_24_IMAGES = [
   },
 ];
 
-/**
- * Ensures initial gallery folder and its 24 sacred media items exist.
- */
 export const seedGalleryInitialData = async () => {
   try {
     let folder = await GalleryFolder.findOne({ slug: INITIAL_TEMPLE_FOLDER.slug });
@@ -268,7 +265,6 @@ export const seedGalleryInitialData = async () => {
       console.log(`[GallerySeed] Created initial folder: "${folder.name}" (${folder._id})`);
     }
 
-    // Check media inside this folder
     const mediaCount = await GalleryMedia.countDocuments({ folderId: folder._id });
     if (mediaCount === 0) {
       const docsToInsert = INITIAL_24_IMAGES.map((item) => ({
@@ -278,7 +274,6 @@ export const seedGalleryInitialData = async () => {
       await GalleryMedia.insertMany(docsToInsert);
       console.log(`[GallerySeed] Seeded all ${docsToInsert.length} sacred images into folder "${folder.name}".`);
     } else {
-      // Clean tags and categories on existing documents in this folder
       await GalleryMedia.updateMany(
         { folderId: folder._id },
         { $set: { tag: '', category: '' } }

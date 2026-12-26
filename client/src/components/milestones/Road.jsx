@@ -1,8 +1,5 @@
 import React from 'react';
 
-/**
- * Landscape Decorative Element: Subtle Stylized Shrub / Tree
- */
 const RoadsideTree = ({ className = '', flip = false }) => (
   <svg
     viewBox="0 0 30 40"
@@ -19,9 +16,6 @@ const RoadsideTree = ({ className = '', flip = false }) => (
   </svg>
 );
 
-/**
- * Roadside Streetlamp / Lantern Post
- */
 const StreetLamp = ({ className = '', active = false }) => (
   <svg
     viewBox="0 0 20 40"
@@ -37,10 +31,6 @@ const StreetLamp = ({ className = '', active = false }) => (
   </svg>
 );
 
-/**
- * Continuous Vertical Highway Road Component
- * Provides the central roadway, road markings, roadside landscape, and stop station beacons.
- */
 export const Road = ({
   milestones: _milestones = [],
   activeStopIndex = 0,

@@ -13,6 +13,9 @@ import {
   AlertCircle,
   Lock,
   CheckCheck,
+  Plus,
+  Pencil,
+  X,
 } from 'lucide-react';
 import { adminThoughtService } from '../services/adminApi';
 
@@ -37,6 +40,15 @@ export const StoryBoardPage = () => {
 
   const [actionLoadingId, setActionLoadingId] = useState(null);
   const [rejectDialogItem, setRejectDialogItem] = useState(null);
+  const [showCreateModal, setShowCreateModal] = useState(false);
+  const [editingThought, setEditingThought] = useState(null);
+  const [thoughtForm, setThoughtForm] = useState({
+    content: '',
+    color: 'yellow',
+    status: 'APPROVED',
+    authorName: '',
+  });
+  const [savingThought, setSavingThought] = useState(false);
   const [notification, setNotification] = useState(null);
 
   useEffect(() => {
@@ -47,6 +59,75 @@ export const StoryBoardPage = () => {
 
   const showNotification = (type, message) => {
     setNotification({ type, message });
+  };
+
+  const openCreateModal = () => {
+    setEditingThought(null);
+    setThoughtForm({
+      content: '',
+      color: 'yellow',
+      status: activeTab === 'PENDING' ? 'PENDING' : 'APPROVED',
+      authorName: '',
+    });
+    setShowCreateModal(true);
+  };
+
+  const openEditModal = (thought) => {
+    setShowCreateModal(false);
+    setEditingThought(thought);
+    setThoughtForm({
+      content: thought.content || '',
+      color: thought.color || 'yellow',
+      status: thought.status || 'PENDING',
+      authorName: thought.authorName || thought.user?.fullName || '',
+    });
+  };
+
+  const closeThoughtModal = () => {
+    setShowCreateModal(false);
+    setEditingThought(null);
+  };
+
+  const handleSaveThought = async (e) => {
+    e.preventDefault();
+    const trimmed = thoughtForm.content.trim();
+    if (trimmed.length < 3 || trimmed.length > 2000) {
+      showNotification('error', 'Thought content must be between 3 and 2,000 characters.');
+      return;
+    }
+
+    setSavingThought(true);
+    try {
+      const payload = {
+        content: trimmed,
+        color: thoughtForm.color,
+        status: thoughtForm.status,
+        authorName: thoughtForm.authorName.trim(),
+      };
+      if (editingThought) {
+        const res = await adminThoughtService.updateThought(editingThought._id, payload);
+        if (res.data?.success) {
+          showNotification('success', 'Story Board thought updated successfully.');
+          closeThoughtModal();
+          fetchData(true);
+        }
+      } else {
+        const res = await adminThoughtService.createThought(payload);
+        if (res.data?.success) {
+          showNotification('success', 'Story Board thought created successfully.');
+          closeThoughtModal();
+          if (payload.status !== activeTab) {
+            setActiveTab(payload.status);
+          } else {
+            fetchData(true);
+          }
+        }
+      }
+    } catch (err) {
+      showNotification('error', err.response?.data?.message || 'Failed to save thought.');
+    } finally {
+      setSavingThought(false);
+    }
   };
 
   const fetchData = useCallback(async (isManual = false) => {
@@ -195,14 +276,25 @@ export const StoryBoardPage = () => {
           </p>
         </div>
 
-        <button
-          onClick={() => fetchData(true)}
-          disabled={refreshing}
-          className="px-4 py-2.5 rounded-xl bg-[#243054] text-white hover:bg-[#00B4D8]/20 border border-white/10 text-xs font-bold flex items-center gap-2 cursor-pointer transition-colors"
-        >
-          <RefreshCw className={`w-4 h-4 ${refreshing ? 'animate-spin text-[#00B4D8]' : ''}`} />
-          <span>Refresh Queue</span>
-        </button>
+        <div className="flex flex-wrap items-center gap-2.5">
+          <button
+            type="button"
+            onClick={openCreateModal}
+            className="btn-primary text-xs py-2.5 px-4 flex items-center gap-2 cursor-pointer"
+          >
+            <Plus className="w-4 h-4" />
+            <span>Add Thought</span>
+          </button>
+
+          <button
+            onClick={() => fetchData(true)}
+            disabled={refreshing}
+            className="px-4 py-2.5 rounded-xl bg-[#243054] text-white hover:bg-[#00B4D8]/20 border border-white/10 text-xs font-bold flex items-center gap-2 cursor-pointer transition-colors"
+          >
+            <RefreshCw className={`w-4 h-4 ${refreshing ? 'animate-spin text-[#00B4D8]' : ''}`} />
+            <span>Refresh Queue</span>
+          </button>
+        </div>
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
@@ -443,7 +535,17 @@ export const StoryBoardPage = () => {
                       ID: {thought._id}
                     </span>
 
-                    <div className="flex items-center gap-3">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <button
+                        type="button"
+                        onClick={() => openEditModal(thought)}
+                        disabled={isActionLoading}
+                        className="px-3.5 py-2.5 rounded-xl bg-[#00B4D8]/10 hover:bg-[#00B4D8]/20 text-[#00B4D8] border border-[#00B4D8]/30 text-xs font-extrabold flex items-center gap-1.5 transition-colors cursor-pointer"
+                      >
+                        <Pencil className="w-3.5 h-3.5" />
+                        <span>Edit</span>
+                      </button>
+
                       <button
                         onClick={() => setRejectDialogItem(thought)}
                         disabled={isActionLoading}
@@ -530,6 +632,103 @@ export const StoryBoardPage = () => {
                 <span>{actionLoadingId === rejectDialogItem._id ? 'Deleting...' : 'Reject & Delete'}</span>
               </button>
             </div>
+          </div>
+        </div>
+      )}
+
+      {(showCreateModal || editingThought) && (
+        <div className="fixed inset-0 z-50 overflow-y-auto bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="w-full max-w-lg bg-[#1C2541] border border-white/10 rounded-3xl p-6 shadow-2xl space-y-5">
+            <div className="flex items-center justify-between pb-3 border-b border-white/10">
+              <div className="flex items-center gap-2.5">
+                <MessageSquareQuote className="w-5 h-5 text-[#00B4D8]" />
+                <h3 className="text-lg font-black font-heading text-white">
+                  {editingThought ? 'Edit Story Board Thought' : 'Add Story Board Thought'}
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={closeThoughtModal}
+                className="p-1.5 rounded-lg bg-[#243054] text-slate-300 hover:text-white cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <form onSubmit={handleSaveThought} className="space-y-4">
+              <div>
+                <label className="block text-xs font-bold text-slate-300 uppercase mb-1.5">
+                  Author / Display Label (Optional)
+                </label>
+                <input
+                  type="text"
+                  value={thoughtForm.authorName}
+                  onChange={(e) => setThoughtForm({ ...thoughtForm, authorName: e.target.value })}
+                  placeholder="Participant or Moderator Name"
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-[#0B132B] border border-white/10 text-sm text-white focus:outline-none focus:border-[#00B4D8]"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-slate-300 uppercase mb-1.5">
+                  Thought Content *
+                </label>
+                <textarea
+                  rows={4}
+                  required
+                  value={thoughtForm.content}
+                  onChange={(e) => setThoughtForm({ ...thoughtForm, content: e.target.value })}
+                  placeholder="Enter story board thought (3 - 2000 characters)..."
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-[#0B132B] border border-white/10 text-sm text-white focus:outline-none focus:border-[#00B4D8]"
+                />
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-bold text-slate-300 uppercase mb-1.5">
+                    Note Color
+                  </label>
+                  <select
+                    value={thoughtForm.color}
+                    onChange={(e) => setThoughtForm({ ...thoughtForm, color: e.target.value })}
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-[#0B132B] border border-white/10 text-sm text-white focus:outline-none focus:border-[#00B4D8]"
+                  >
+                    {Object.entries(COLOR_STYLES).map(([key, style]) => (
+                      <option key={key} value={key}>
+                        {style.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-slate-300 uppercase mb-1.5">
+                    Status
+                  </label>
+                  <select
+                    value={thoughtForm.status}
+                    onChange={(e) => setThoughtForm({ ...thoughtForm, status: e.target.value })}
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-[#0B132B] border border-white/10 text-sm text-white focus:outline-none focus:border-[#00B4D8]"
+                  >
+                    <option value="APPROVED">APPROVED (Published)</option>
+                    <option value="PENDING">PENDING (Review Queue)</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="flex items-center justify-end gap-2.5 pt-2">
+                <button type="button" onClick={closeThoughtModal} className="btn-secondary text-xs py-2.5 px-4">
+                  Cancel
+                </button>
+                <button type="submit" disabled={savingThought} className="btn-primary text-xs py-2.5 px-5">
+                  {savingThought
+                    ? 'Saving...'
+                    : editingThought
+                    ? 'Update Thought'
+                    : 'Create Thought'}
+                </button>
+              </div>
+            </form>
           </div>
         </div>
       )}

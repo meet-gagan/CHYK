@@ -724,8 +724,8 @@ export const AdminVideosPage = () => {
       )}
 
       {showDeleteModal && selectedVideo && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fade-in">
-          <div className="bg-[var(--bg-secondary)] border border-red-500/30 rounded-3xl max-w-md w-full p-6 sm:p-8 shadow-2xl relative space-y-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fade-in overflow-y-auto">
+          <div className="bg-[var(--bg-secondary)] border border-red-500/30 rounded-3xl max-w-md w-full p-6 sm:p-8 shadow-2xl relative space-y-4 my-auto max-h-[90vh] overflow-y-auto">
             <div className="w-12 h-12 rounded-2xl bg-red-500/15 text-red-500 flex items-center justify-center mx-auto">
               <Trash2 className="w-6 h-6" />
             </div>

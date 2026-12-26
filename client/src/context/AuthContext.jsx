@@ -1,10 +1,19 @@
 import React, { createContext, useContext, useEffect, useState, useCallback } from 'react';
-import { authService, AUTH_KEYS, getAdminToken, getUserToken } from '../services/api';
+import {
+  authService,
+  AUTH_KEYS,
+  getAdminToken,
+  getSubAdminToken,
+  getUserToken,
+} from '../services/api';
 
 const AuthContext = createContext();
 
 const isCurrentTabAdmin = () =>
   typeof window !== 'undefined' && window.location.pathname.startsWith('/admin');
+
+const isCurrentTabSubAdmin = () =>
+  typeof window !== 'undefined' && window.location.pathname.startsWith('/subadmin');
 
 const writeUserStorage = (userData, jwtToken) => {
   localStorage.setItem(AUTH_KEYS.USER_USER, JSON.stringify(userData));
@@ -30,6 +39,20 @@ export const AuthProvider = ({ children }) => {
 
   const [adminToken, setAdminToken] = useState(() => getAdminToken());
 
+  const [subAdminUser, setSubAdminUser] = useState(() => {
+    try {
+      const saved = localStorage.getItem(AUTH_KEYS.SUBADMIN_USER);
+      if (!saved) return null;
+      const parsed = JSON.parse(saved);
+      const role = (parsed?.role || '').toLowerCase();
+      return role === 'subadmin' ? parsed : null;
+    } catch {
+      return null;
+    }
+  });
+
+  const [subAdminToken, setSubAdminToken] = useState(() => getSubAdminToken());
+
   const [normalUser, setNormalUser] = useState(() => {
     try {
       const saved =
@@ -45,7 +68,6 @@ export const AuthProvider = ({ children }) => {
 
   const [loading, setLoading] = useState(false);
 
-  // Sync auth state across tabs and interceptor session-clear events
   useEffect(() => {
     const handleStorageChange = (e) => {
       if (!e.key || e.key === AUTH_KEYS.ADMIN_TOKEN || e.key === AUTH_KEYS.ADMIN_USER) {
@@ -61,6 +83,22 @@ export const AuthProvider = ({ children }) => {
           setAdminToken(getAdminToken());
         } catch {
           setAdminUser(null);
+        }
+      }
+
+      if (!e.key || e.key === AUTH_KEYS.SUBADMIN_TOKEN || e.key === AUTH_KEYS.SUBADMIN_USER) {
+        try {
+          const savedSub = localStorage.getItem(AUTH_KEYS.SUBADMIN_USER);
+          if (savedSub) {
+            const parsed = JSON.parse(savedSub);
+            const role = (parsed?.role || '').toLowerCase();
+            setSubAdminUser(role === 'subadmin' ? parsed : null);
+          } else {
+            setSubAdminUser(null);
+          }
+          setSubAdminToken(getSubAdminToken());
+        } catch {
+          setSubAdminUser(null);
         }
       }
 
@@ -88,6 +126,9 @@ export const AuthProvider = ({ children }) => {
       if (scope === 'admin') {
         setAdminUser(null);
         setAdminToken('');
+      } else if (scope === 'subadmin') {
+        setSubAdminUser(null);
+        setSubAdminToken('');
       } else if (scope === 'user') {
         setNormalUser(null);
         setNormalToken('');
@@ -103,16 +144,25 @@ export const AuthProvider = ({ children }) => {
   }, []);
 
   const isAdminTab = isCurrentTabAdmin();
-  const activeUser = (isAdminTab ? adminUser : normalUser) || null;
-  const activeToken = (isAdminTab ? adminToken : normalToken) || '';
+  const isSubAdminTab = isCurrentTabSubAdmin();
+  const activeUser = (isSubAdminTab ? subAdminUser : isAdminTab ? adminUser : normalUser) || null;
+  const activeToken = (isSubAdminTab ? subAdminToken : isAdminTab ? adminToken : normalToken) || '';
 
-  // Admin and user sessions use separate storage keys so logging out of one leaves the other active
   const logoutAdmin = useCallback(() => {
     setAdminUser(null);
     setAdminToken('');
     try {
       localStorage.removeItem(AUTH_KEYS.ADMIN_USER);
       localStorage.removeItem(AUTH_KEYS.ADMIN_TOKEN);
+    } catch {}
+  }, []);
+
+  const logoutSubAdmin = useCallback(() => {
+    setSubAdminUser(null);
+    setSubAdminToken('');
+    try {
+      localStorage.removeItem(AUTH_KEYS.SUBADMIN_USER);
+      localStorage.removeItem(AUTH_KEYS.SUBADMIN_TOKEN);
     } catch {}
   }, []);
 
@@ -201,6 +251,36 @@ export const AuthProvider = ({ children }) => {
     }
   };
 
+  const loginSubAdmin = async (email, password) => {
+    setLoading(true);
+    try {
+      const res = await authService.loginSubAdmin({ email, password });
+      if (res.data?.success && res.data?.data) {
+        const { token: jwtToken, ...subAdminData } = res.data.data;
+        const role = (subAdminData.role || '').toLowerCase();
+        if (role !== 'subadmin') {
+          return {
+            success: false,
+            message: 'Access denied: Sub-admin credentials required.',
+          };
+        }
+        setSubAdminUser(subAdminData);
+        setSubAdminToken(jwtToken);
+        localStorage.setItem(AUTH_KEYS.SUBADMIN_USER, JSON.stringify(subAdminData));
+        localStorage.setItem(AUTH_KEYS.SUBADMIN_TOKEN, jwtToken);
+        return { success: true, user: subAdminData };
+      }
+      return { success: false, message: res.data?.message || 'Sub-admin authentication failed' };
+    } catch (err) {
+      return {
+        success: false,
+        message: err.response?.data?.message || 'Sub-admin authentication failed. Please check your credentials.',
+      };
+    } finally {
+      setLoading(false);
+    }
+  };
+
   const updateProfile = async (profileData) => {
     setLoading(true);
     try {
@@ -240,24 +320,55 @@ export const AuthProvider = ({ children }) => {
     }
   };
 
-  const refreshUser = useCallback(async () => {
-    if (adminToken) {
-      try {
-        const res = await authService.verifySession('admin');
-        if (res.data?.success && res.data?.data) {
-          const role = (res.data.data.role || '').toLowerCase();
-          if (role === 'admin') {
-            setAdminUser(res.data.data);
-            localStorage.setItem(AUTH_KEYS.ADMIN_USER, JSON.stringify(res.data.data));
-          } else {
-            logoutAdmin();
-          }
-        }
-      } catch (err) {
-        if (err.response?.status === 401 || err.response?.status === 403) {
+  const refreshAdmin = useCallback(async () => {
+    if (!adminToken) return;
+    try {
+      const res = await authService.verifySession('admin');
+      if (res.data?.success && res.data?.data) {
+        const role = (res.data.data.role || '').toLowerCase();
+        if (role === 'admin') {
+          setAdminUser(res.data.data);
+          localStorage.setItem(AUTH_KEYS.ADMIN_USER, JSON.stringify(res.data.data));
+        } else {
           logoutAdmin();
         }
       }
+    } catch (err) {
+      if (err.response?.status === 401 || err.response?.status === 403) {
+        logoutAdmin();
+      }
+    }
+  }, [adminToken, logoutAdmin]);
+
+  const refreshSubAdmin = useCallback(async () => {
+    if (!subAdminToken) return;
+    try {
+      const res = await authService.verifySession('subadmin');
+      if (res.data?.success && res.data?.data) {
+        const role = (res.data.data.role || '').toLowerCase();
+        if (role === 'subadmin' && res.data.data.isActive !== false) {
+          setSubAdminUser(res.data.data);
+          localStorage.setItem(AUTH_KEYS.SUBADMIN_USER, JSON.stringify(res.data.data));
+        } else {
+          logoutSubAdmin();
+        }
+      }
+    } catch (err) {
+      if (err.response?.status === 401 || err.response?.status === 403) {
+        logoutSubAdmin();
+      }
+    }
+  }, [subAdminToken, logoutSubAdmin]);
+
+  const refreshUser = useCallback(async () => {
+    if (isCurrentTabSubAdmin()) {
+      await refreshSubAdmin();
+      return;
+    }
+
+    if (isCurrentTabAdmin()) {
+      await refreshAdmin();
+      return;
     }
 
     if (normalToken) {
@@ -273,25 +384,35 @@ export const AuthProvider = ({ children }) => {
         }
       }
     }
-  }, [adminToken, normalToken, logoutAdmin, logoutUser]);
+  }, [normalToken, refreshAdmin, refreshSubAdmin, logoutUser]);
 
   const logout = useCallback(() => {
-    if (isCurrentTabAdmin()) {
+    if (isCurrentTabSubAdmin()) {
+      logoutSubAdmin();
+    } else if (isCurrentTabAdmin()) {
       logoutAdmin();
     } else {
       logoutUser();
     }
-  }, [logoutAdmin, logoutUser]);
+  }, [logoutAdmin, logoutSubAdmin, logoutUser]);
 
   const logoutAll = useCallback(() => {
     logoutAdmin();
+    logoutSubAdmin();
     logoutUser();
-  }, [logoutAdmin, logoutUser]);
+  }, [logoutAdmin, logoutSubAdmin, logoutUser]);
 
   const isAdminAuthenticated = Boolean(
     adminUser &&
     adminToken &&
     (adminUser.role || '').toLowerCase() === 'admin'
+  );
+
+  const isSubAdminAuthenticated = Boolean(
+    subAdminUser &&
+    subAdminToken &&
+    (subAdminUser.role || '').toLowerCase() === 'subadmin' &&
+    subAdminUser.isActive !== false
   );
 
   const isUserAuthenticated = Boolean(normalUser && normalToken);
@@ -303,22 +424,34 @@ export const AuthProvider = ({ children }) => {
         token: activeToken,
         adminUser,
         adminToken,
+        subAdminUser,
+        subAdminToken,
         normalUser,
         normalToken,
         loading,
         signup,
         login,
         loginAdmin,
+        loginSubAdmin,
         updateProfile,
         changePassword,
         refreshUser,
+        refreshAdmin,
+        refreshSubAdmin,
         logout,
         logoutAdmin,
+        logoutSubAdmin,
         logoutUser,
         logoutAll,
         isAdminAuthenticated,
+        isSubAdminAuthenticated,
+        isSubAdmin: isSubAdminAuthenticated,
         isUserAuthenticated,
-        isAuthenticated: isAdminTab ? isAdminAuthenticated : isUserAuthenticated,
+        isAuthenticated: isSubAdminTab
+          ? isSubAdminAuthenticated
+          : isAdminTab
+          ? isAdminAuthenticated
+          : isUserAuthenticated,
         isAdmin: isAdminAuthenticated,
       }}
     >

@@ -33,10 +33,9 @@ export const AuthProvider = ({ children }) => {
 
   const [loading, setLoading] = useState(false);
 
-  // Controls the global login/signup modal triggered by protected actions
   const [authModalState, setAuthModalState] = useState({
     isOpen: false,
-    mode: 'signup', // 'signup' | 'login'
+    mode: 'signup',
     redirectUrl: '/register',
     pendingAction: 'INDIVIDUAL',
     prefill: {},
@@ -69,7 +68,6 @@ export const AuthProvider = ({ children }) => {
     setAuthModalState((prev) => ({ ...prev, isOpen: false }));
   }, []);
 
-  // Sync session state across browser tabs via storage events
   useEffect(() => {
     const handleStorageChange = (e) => {
       if (!e.key || e.key === AUTH_KEYS.ADMIN_TOKEN || e.key === AUTH_KEYS.ADMIN_USER) {
@@ -121,7 +119,6 @@ export const AuthProvider = ({ children }) => {
     return window.location.pathname.startsWith('/admin');
   };
 
-  // Keep admin and participant sessions isolated by route
   const isAdminRoute = isCurrentTabAdmin();
   const activeUser = isAdminRoute ? adminUser || null : normalUser || null;
   const activeToken = isAdminRoute ? adminToken || '' : normalToken || '';

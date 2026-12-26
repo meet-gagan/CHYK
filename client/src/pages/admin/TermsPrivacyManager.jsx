@@ -85,7 +85,6 @@ export const TermsPrivacyManager = () => {
     setSaving(true);
     setMessage({ type: '', text: '' });
     try {
-      // Renumber sections in sequence
       const sanitizedSections = (docData.sections || []).map((sec, idx) => ({
         id: sec.id || `sec-${idx + 1}`,
         order: idx + 1,

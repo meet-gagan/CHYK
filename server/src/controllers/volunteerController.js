@@ -2,10 +2,6 @@ import Volunteer from '../models/Volunteer.js';
 
 const escapeRegex = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
-/**
- * Public: Submit a volunteering application
- * POST /api/volunteers
- */
 export const submitVolunteer = async (req, res) => {
   try {
     const { fullName, name, dob, phone, phoneNumber, email, emailId, interest } = req.body || {};
@@ -32,7 +28,6 @@ export const submitVolunteer = async (req, res) => {
       return res.status(400).json({ success: false, message: 'Please let us know your interest in volunteering.' });
     }
 
-    // Clean phone number (strip whitespace, dashes, country code if provided)
     const cleanedPhone = rawPhone.replace(/\D/g, '').slice(-10);
     if (cleanedPhone.length !== 10) {
       return res.status(400).json({ success: false, message: 'Please provide a valid 10-digit mobile number.' });
@@ -62,10 +57,6 @@ export const submitVolunteer = async (req, res) => {
   }
 };
 
-/**
- * Admin: Get all volunteer applications with search, filter, and stats
- * GET /api/volunteers/admin/all
- */
 export const getVolunteersAdmin = async (req, res) => {
   try {
     const { search = '', status = 'ALL', page = 1, limit = 100 } = req.query;
@@ -124,10 +115,6 @@ export const getVolunteersAdmin = async (req, res) => {
   }
 };
 
-/**
- * Admin: Update volunteer status & notes
- * PATCH /api/volunteers/admin/:id/status
- */
 export const updateVolunteerStatus = async (req, res) => {
   try {
     const { id } = req.params;
@@ -165,10 +152,6 @@ export const updateVolunteerStatus = async (req, res) => {
   }
 };
 
-/**
- * Admin: Delete volunteer application
- * DELETE /api/volunteers/admin/:id
- */
 export const deleteVolunteer = async (req, res) => {
   try {
     const { id } = req.params;

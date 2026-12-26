@@ -68,11 +68,6 @@ const tryNativeHeicToJpeg = async (file) => {
   }
 };
 
-/**
- * Converts a HEIC/HEIF File to a standard browser-displayable JPEG File.
- * Uses native decoding when available (Safari) and falls back to heic2any (Chrome/Brave/Firefox).
- * If browser-side conversion fails, returns the original file so the backend converts it.
- */
 export const prepareImageForUpload = async (file) => {
   if (!file || !isHeicFile(file)) return file;
 
@@ -101,9 +96,6 @@ export const prepareImageForUpload = async (file) => {
   return file;
 };
 
-/**
- * Sequentially prepares multiple selected image files for upload without spiking browser memory.
- */
 export const prepareImagesForUpload = async (files = []) => {
   const prepared = [];
   for (const file of files) {

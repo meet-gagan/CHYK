@@ -5,6 +5,10 @@ import {
   getStoredAdminUser,
   setStoredAdminSession,
   clearStoredAdminSession,
+  getStoredSubAdminToken,
+  getStoredSubAdminUser,
+  setStoredSubAdminSession,
+  clearStoredSubAdminSession,
   ADMIN_AUTH_KEYS,
 } from '../services/adminApi';
 
@@ -13,15 +17,20 @@ const AdminAuthContext = createContext();
 export const AdminAuthProvider = ({ children }) => {
   const [adminUser, setAdminUser] = useState(() => getStoredAdminUser());
   const [adminToken, setAdminToken] = useState(() => getStoredAdminToken());
+  const [subAdminUser, setSubAdminUser] = useState(() => getStoredSubAdminUser());
+  const [subAdminToken, setSubAdminToken] = useState(() => getStoredSubAdminToken());
   const [loading, setLoading] = useState(false);
   const [initialChecking, setInitialChecking] = useState(true);
 
-  // Synchronize across browser tabs
   useEffect(() => {
     const handleStorageChange = (e) => {
       if (!e.key || e.key === ADMIN_AUTH_KEYS.TOKEN || e.key === ADMIN_AUTH_KEYS.USER) {
         setAdminUser(getStoredAdminUser());
         setAdminToken(getStoredAdminToken());
+      }
+      if (!e.key || e.key === ADMIN_AUTH_KEYS.SUBADMIN_TOKEN || e.key === ADMIN_AUTH_KEYS.SUBADMIN_USER) {
+        setSubAdminUser(getStoredSubAdminUser());
+        setSubAdminToken(getStoredSubAdminToken());
       }
     };
 
@@ -29,39 +38,59 @@ export const AdminAuthProvider = ({ children }) => {
     return () => window.removeEventListener('storage', handleStorageChange);
   }, []);
 
-  // Validate server session on mount
   useEffect(() => {
     const checkServerAuth = async () => {
       const token = getStoredAdminToken();
-      if (!token) {
-        setInitialChecking(false);
-        return;
-      }
+      const sToken = getStoredSubAdminToken();
 
-      try {
-        const res = await adminAuthService.getProfile();
-        if (res.data?.success && res.data?.data) {
-          const user = res.data.data;
-          const role = (user.role || '').toLowerCase();
-          if (role === 'admin') {
-            setAdminUser(user);
-            setStoredAdminSession(token, user);
-          } else {
-            // Demoted or not an admin
+      if (token) {
+        try {
+          const res = await adminAuthService.getProfile();
+          if (res.data?.success && res.data?.data) {
+            const user = res.data.data;
+            const role = (user.role || '').toLowerCase();
+            if (role === 'admin') {
+              setAdminUser(user);
+              setStoredAdminSession(token, user);
+            } else {
+              clearStoredAdminSession();
+              setAdminUser(null);
+              setAdminToken('');
+            }
+          }
+        } catch (err) {
+          if (err.response?.status === 401 || err.response?.status === 403) {
             clearStoredAdminSession();
             setAdminUser(null);
             setAdminToken('');
           }
         }
-      } catch (err) {
-        if (err.response?.status === 401 || err.response?.status === 403) {
-          clearStoredAdminSession();
-          setAdminUser(null);
-          setAdminToken('');
-        }
-      } finally {
-        setInitialChecking(false);
       }
+
+      if (sToken) {
+        try {
+          const res = await adminAuthService.verifySubAdmin();
+          if (res.data?.success && res.data?.data) {
+            const sUser = res.data.data;
+            if ((sUser.role || '').toLowerCase() === 'subadmin' && sUser.isActive !== false) {
+              setSubAdminUser(sUser);
+              setStoredSubAdminSession(sToken, sUser);
+            } else {
+              clearStoredSubAdminSession();
+              setSubAdminUser(null);
+              setSubAdminToken('');
+            }
+          }
+        } catch (err) {
+          if (err.response?.status === 401 || err.response?.status === 403) {
+            clearStoredSubAdminSession();
+            setSubAdminUser(null);
+            setSubAdminToken('');
+          }
+        }
+      }
+
+      setInitialChecking(false);
     };
 
     checkServerAuth();
@@ -103,10 +132,49 @@ export const AdminAuthProvider = ({ children }) => {
     }
   };
 
+  const loginSubAdmin = async (email, password) => {
+    setLoading(true);
+    try {
+      const res = await adminAuthService.loginSubAdmin({ email, password });
+      if (res.data?.success && res.data?.data) {
+        const { token: jwtToken, ...userData } = res.data.data;
+        if ((userData.role || '').toLowerCase() !== 'subadmin') {
+          return {
+            success: false,
+            message: 'Access denied: Sub-admin credentials required.',
+          };
+        }
+        setSubAdminUser(userData);
+        setSubAdminToken(jwtToken);
+        setStoredSubAdminSession(jwtToken, userData);
+        return { success: true, user: userData };
+      }
+      return {
+        success: false,
+        message: res.data?.message || 'Sub-admin authentication failed.',
+      };
+    } catch (err) {
+      return {
+        success: false,
+        message:
+          err.response?.data?.message ||
+          'Sub-admin authentication failed. Please check credentials.',
+      };
+    } finally {
+      setLoading(false);
+    }
+  };
+
   const logout = useCallback(() => {
     clearStoredAdminSession();
     setAdminUser(null);
     setAdminToken('');
+  }, []);
+
+  const logoutSubAdmin = useCallback(() => {
+    clearStoredSubAdminSession();
+    setSubAdminUser(null);
+    setSubAdminToken('');
   }, []);
 
   const updateProfile = async (profileData) => {
@@ -185,17 +253,29 @@ export const AdminAuthProvider = ({ children }) => {
     (adminUser.role || '').toLowerCase() === 'admin'
   );
 
+  const isSubAdminAuthenticated = Boolean(
+    subAdminUser &&
+    subAdminToken &&
+    (subAdminUser.role || '').toLowerCase() === 'subadmin' &&
+    subAdminUser.isActive !== false
+  );
+
   return (
     <AdminAuthContext.Provider
       value={{
         adminUser,
         adminToken,
+        subAdminUser,
+        subAdminToken,
         isAuthenticated: isAdminAuthenticated,
         isAdmin: isAdminAuthenticated,
+        isSubAdminAuthenticated,
         loading,
         initialChecking,
         login,
+        loginSubAdmin,
         logout,
+        logoutSubAdmin,
         updateProfile,
         changePassword,
         refreshAdminUser,

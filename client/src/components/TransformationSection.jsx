@@ -43,7 +43,6 @@ export const TransformationSection = () => {
     { name: 'Brighter Future', desc: 'Creating a healthy legacy for society', icon: Sun, color: 'text-yellow-500' },
   ];
 
-  // Lock background scroll when any modal is open
   useEffect(() => {
     const isModalOpen = Boolean(selectedTrait || selectedPositiveTrait);
     if (isModalOpen) {
@@ -63,7 +62,6 @@ export const TransformationSection = () => {
     }
   }, [selectedTrait, selectedPositiveTrait]);
 
-  // Dark Escape Factor Navigation
   const activeDarkData = selectedTrait ? PEER_PRESSURE_DETAILS[selectedTrait] : null;
   const currentDarkIndex = selectedTrait ? ORDERED_TRAIT_NAMES.indexOf(selectedTrait) : -1;
 
@@ -79,7 +77,6 @@ export const TransformationSection = () => {
     }
   };
 
-  // Clarity & Strength Pillar Navigation
   const activePositiveData = selectedPositiveTrait ? CLARITY_STRENGTH_DETAILS[selectedPositiveTrait] : null;
   const currentPositiveIndex = selectedPositiveTrait ? ORDERED_POSITIVE_TRAIT_NAMES.indexOf(selectedPositiveTrait) : -1;
 

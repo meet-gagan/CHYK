@@ -1,9 +1,12 @@
+import mongoose from 'mongoose';
 import SevaBooking from '../models/SevaBooking.js';
 import User from '../models/User.js';
 
 const escapeRegex = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
-// Sanitize 10-digit Indian phone
+const isPassAvailable = (booking) =>
+  Boolean(booking && (booking.status === 'CONFIRMED' || booking.status === 'COMPLETED'));
+
 const sanitizePhone = (rawPhone) => {
   if (!rawPhone) return '';
   let clean = String(rawPhone).replace(/\D/g, '');
@@ -13,17 +16,12 @@ const sanitizePhone = (rawPhone) => {
   return clean.slice(-10);
 };
 
-// Generate standard reference ID if not provided
 const generateFallbackRefId = (prefix = 'SMT') => {
   const t = Date.now().toString(36).toUpperCase();
   const r = Math.random().toString(36).slice(2, 6).toUpperCase();
   return `${prefix}-${t.slice(-5)}-${r}`;
 };
 
-/**
- * Public: Submit a temple seva booking or devotee contribution
- * POST /api/seva-bookings
- */
 export const submitSevaBooking = async (req, res) => {
   try {
     const {
@@ -111,7 +109,6 @@ export const submitSevaBooking = async (req, res) => {
     const prefix = bookingType === 'DEVOTEE_CONTRIBUTION' ? 'CMS' : (templeName?.includes('Sanjeevaraya') ? 'CST' : 'SMT');
     const finalBookingId = (bookingId || refId || generateFallbackRefId(prefix)).toUpperCase().trim();
 
-    // Link to registered user if authenticated or phone matches account
     let linkedUserId = req.user?._id || (req.body.userId ? req.body.userId : null);
     if (!linkedUserId && cleanPhone) {
       try {
@@ -158,10 +155,6 @@ export const submitSevaBooking = async (req, res) => {
   }
 };
 
-/**
- * Public: Verify booking receipt by reference ID
- * GET /api/seva-bookings/verify/:refId
- */
 export const getSevaBookingByRefId = async (req, res) => {
   try {
     const { refId } = req.params;
@@ -175,6 +168,18 @@ export const getSevaBookingByRefId = async (req, res) => {
       });
     }
 
+    if (!isPassAvailable(booking)) {
+      return res.status(403).json({
+        success: false,
+        message: 'This booking is awaiting admin confirmation. Pass is not yet issued.',
+        data: {
+          bookingId: booking.bookingId,
+          status: booking.status,
+          passAvailable: false,
+        },
+      });
+    }
+
     res.json({
       success: true,
       data: booking,
@@ -184,27 +189,72 @@ export const getSevaBookingByRefId = async (req, res) => {
   }
 };
 
-/**
- * Authenticated: Get my seva bookings & donations
- * GET /api/seva-bookings/my-bookings
- */
 export const getMySevaBookings = async (req, res) => {
   try {
-    const query = {
-      $or: [{ userId: req.user._id }, { phone: req.user.phone }],
-    };
+    const orClauses = [{ userId: req.user._id }];
+    if (req.user.phone) {
+      orClauses.push({ phone: req.user.phone });
+    }
 
-    const bookings = await SevaBooking.find(query).sort({ createdAt: -1 });
+    const bookings = await SevaBooking.find({ $or: orClauses }).sort({ createdAt: -1 });
     res.json({ success: true, data: bookings });
   } catch (err) {
     res.status(500).json({ success: false, message: err.message });
   }
 };
 
-/**
- * Admin: Get all seva bookings and devotee contributions
- * GET /api/seva-bookings/admin/all
- */
+export const getMySevaBookingPass = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const trimmedId = (id || '').trim();
+
+    let booking = null;
+    if (mongoose.Types.ObjectId.isValid(trimmedId)) {
+      booking = await SevaBooking.findById(trimmedId);
+    }
+    if (!booking && trimmedId) {
+      booking = await SevaBooking.findOne({ bookingId: trimmedId.toUpperCase() });
+    }
+
+    if (!booking) {
+      return res.status(404).json({
+        success: false,
+        message: 'Booking not found.',
+      });
+    }
+
+    const ownsByUserId =
+      booking.userId && req.user?._id && booking.userId.toString() === req.user._id.toString();
+    const ownsByPhone = req.user?.phone && booking.phone === req.user.phone;
+
+    if (!ownsByUserId && !ownsByPhone && req.user?.role !== 'admin') {
+      return res.status(403).json({
+        success: false,
+        message: 'You are not authorized to access this pass.',
+      });
+    }
+
+    if (!isPassAvailable(booking)) {
+      return res.status(403).json({
+        success: false,
+        message: 'Your pass will be visible and downloadable once confirmed by the admin.',
+        data: {
+          bookingId: booking.bookingId,
+          status: booking.status,
+          passAvailable: false,
+        },
+      });
+    }
+
+    res.json({
+      success: true,
+      data: booking,
+    });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+};
+
 export const getSevaBookingsAdmin = async (req, res) => {
   try {
     const { search = '', status = 'ALL', bookingType = 'ALL', temple = 'ALL', page = 1, limit = 50 } = req.query;
@@ -287,10 +337,6 @@ export const getSevaBookingsAdmin = async (req, res) => {
   }
 };
 
-/**
- * Admin: Update booking status
- * PATCH /api/seva-bookings/admin/:id/status
- */
 export const updateSevaBookingStatus = async (req, res) => {
   try {
     const { id } = req.params;
@@ -310,15 +356,25 @@ export const updateSevaBookingStatus = async (req, res) => {
       });
     }
 
-    const updated = await SevaBooking.findByIdAndUpdate(
-      id,
-      { status },
-      { new: true }
-    );
-
-    if (!updated) {
+    const existing = await SevaBooking.findById(id);
+    if (!existing) {
       return res.status(404).json({ success: false, message: 'Booking not found.' });
     }
+
+    existing.status = status;
+    if (status === 'CONFIRMED' || status === 'COMPLETED') {
+      if (!existing.confirmedAt) {
+        existing.confirmedAt = new Date();
+      }
+      if (!existing.confirmedBy && req.user?._id) {
+        existing.confirmedBy = req.user._id;
+      }
+    } else {
+      existing.confirmedAt = null;
+      existing.confirmedBy = null;
+    }
+
+    const updated = await existing.save();
 
     res.json({
       success: true,
@@ -330,10 +386,6 @@ export const updateSevaBookingStatus = async (req, res) => {
   }
 };
 
-/**
- * Admin: Delete booking
- * DELETE /api/seva-bookings/admin/:id
- */
 export const deleteSevaBooking = async (req, res) => {
   try {
     const { id } = req.params;
@@ -352,10 +404,6 @@ export const deleteSevaBooking = async (req, res) => {
   }
 };
 
-/**
- * Bulk delete seva booking records
- * POST /api/seva-bookings/admin/bulk-delete
- */
 export const bulkDeleteSevaBookings = async (req, res) => {
   try {
     const { bookingIds } = req.body;

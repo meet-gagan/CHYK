@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import { webContentService } from '../services/api';
 import { ManagingCommittee } from '../components/ManagingCommittee';
+import { extractLineageMembers } from '../utils/whoAreWeData';
 import {
   ChevronLeft,
   ChevronRight,
@@ -11,55 +12,6 @@ import {
   User,
   Flame,
 } from 'lucide-react';
-
-const MEMBERS_DATA = [
-  {
-    id: 'founder',
-    role: 'FOUNDER',
-    name: 'Chinmayananda Saraswati',
-    honorific: 'Pujya Gurudev Swami Chinmayananda Saraswati',
-    description: 'The visionary founder whose teachings continue to inspire generations.',
-    extendedBio:
-      'Pujya Gurudev Swami Chinmayananda Saraswati (1916–1993) was one of the foremost spiritual leaders and teachers of Vedanta in the modern era. Through his dynamic lectures, insightful commentaries on the Upanishads and Bhagavad Gita, and compassionate guidance, he revitalized spiritual education across India and globally.',
-    largeImage: '/assets/leadership/swami-chinmayananda.png',
-    thumbImage: '/assets/leadership/swami-chinmayananda-thumb.jpg',
-    isFounder: true,
-  },
-  {
-    id: 'former-head',
-    role: 'Former Global Head',
-    name: 'Pujya Swami Tejomayananda',
-    honorific: 'Pujya Swami Tejomayananda (Guruji)',
-    description:
-      "A respected spiritual guide who has contributed to the continuation of Chinmaya Mission's teachings.",
-    extendedBio:
-      'Pujya Swami Tejomayananda served as the worldwide head of Chinmaya Mission from 1993 to 2017. A poet, philosopher, and profound teacher of Vedanta, Guruji steered the Mission through global expansion while deepening its educational, spiritual, and rural welfare initiatives.',
-    largeImage: '/assets/leadership/swami-tejomayananda-official.jpg',
-    thumbImage: '/assets/leadership/swami-tejomayananda-thumb.jpg',
-  },
-  {
-    id: 'present-head',
-    role: 'Global Head',
-    name: 'Pujya Swami Swaroopananda',
-    honorific: 'Pujya Swami Swaroopananda',
-    description: "Guiding the Mission's spiritual vision and activities.",
-    extendedBio:
-      'Pujya Swami Swaroopananda is the current worldwide head of Chinmaya Mission. Internationally renowned for his contemporary and inspiring discourses, Swamiji guides hundreds of Chinmaya Mission centers, schools, and youth projects across the world.',
-    largeImage: '/assets/leadership/swami-swaroopananda-official.jpg',
-    thumbImage: '/assets/leadership/swami-swaroopananda-thumb.jpg',
-  },
-  {
-    id: 'resident-acharya',
-    role: 'RESIDENT BRAHMACHARI',
-    name: 'Brahmachari Narayana Chaitanya',
-    honorific: 'Brahmachari Narayana Chaitanya',
-    description: 'Serving as the resident of Chinmaya Mission.',
-    extendedBio:
-      'Serving as the dedicated resident of Chinmaya Mission, coordinating spiritual discourses, youth mentoring programs, daily temple pujas, and community welfare initiatives across the region.',
-    largeImage: '/assets/leadership/narayana-chaitanya.jpg',
-    thumbImage: '/assets/leadership/narayana-chaitanya-thumb.jpg',
-  },
-];
 
 export const WhoAreWePage = () => {
   const [pageData, setPageData] = useState(() => {
@@ -74,10 +26,7 @@ export const WhoAreWePage = () => {
   const [selectedMember, setSelectedMember] = useState(null);
   const showcaseRef = useRef(null);
 
-  useEffect(() => {
-    document.title = 'Who We Are | Chinmaya Mission';
-    window.scrollTo({ top: 0, left: 0, behavior: 'smooth' });
-
+  const loadWhoAreWe = useCallback(() => {
     webContentService
       .getPublicPage('chinmaya', 'who-are-we')
       .then((res) => {
@@ -91,7 +40,22 @@ export const WhoAreWePage = () => {
       .catch(() => {});
   }, []);
 
+  useEffect(() => {
+    document.title = 'Who We Are | Chinmaya Mission';
+    window.scrollTo({ top: 0, left: 0, behavior: 'smooth' });
+    loadWhoAreWe();
+
+    const handleSync = () => loadWhoAreWe();
+    window.addEventListener('cms_updated', handleSync);
+    window.addEventListener('storage', handleSync);
+    return () => {
+      window.removeEventListener('cms_updated', handleSync);
+      window.removeEventListener('storage', handleSync);
+    };
+  }, [loadWhoAreWe]);
+
   const f = pageData?.fieldsMap || {};
+  const membersList = extractLineageMembers(pageData?.sections);
 
   const handleSelectMember = (member) => {
     setSelectedMember(member);
@@ -108,21 +72,25 @@ export const WhoAreWePage = () => {
 
   const handleNextMember = useCallback(() => {
     setSelectedMember((prev) => {
-      if (!prev) return prev;
-      const currentIndex = MEMBERS_DATA.findIndex((m) => m.id === prev.id);
-      const nextIndex = (currentIndex + 1) % MEMBERS_DATA.length;
-      return MEMBERS_DATA[nextIndex];
+      if (!prev || membersList.length === 0) return prev;
+      const currentIndex = membersList.findIndex(
+        (m) => (m.itemId || m.id) === (prev.itemId || prev.id)
+      );
+      const nextIndex = (currentIndex + 1) % membersList.length;
+      return membersList[nextIndex];
     });
-  }, []);
+  }, [membersList]);
 
   const handlePrevMember = useCallback(() => {
     setSelectedMember((prev) => {
-      if (!prev) return prev;
-      const currentIndex = MEMBERS_DATA.findIndex((m) => m.id === prev.id);
-      const prevIndex = (currentIndex - 1 + MEMBERS_DATA.length) % MEMBERS_DATA.length;
-      return MEMBERS_DATA[prevIndex];
+      if (!prev || membersList.length === 0) return prev;
+      const currentIndex = membersList.findIndex(
+        (m) => (m.itemId || m.id) === (prev.itemId || prev.id)
+      );
+      const prevIndex = (currentIndex - 1 + membersList.length) % membersList.length;
+      return membersList[prevIndex];
     });
-  }, []);
+  }, [membersList]);
 
   const isShowcaseOpen = Boolean(selectedMember);
 
@@ -282,7 +250,7 @@ export const WhoAreWePage = () => {
           </div>
 
           <div className="space-y-4 sm:space-y-5">
-            {MEMBERS_DATA.map((member) => {
+            {membersList.map((member) => {
               const isCurrentlySelected = selectedMember?.id === member.id;
 
               return (
@@ -335,7 +303,7 @@ export const WhoAreWePage = () => {
           </div>
         </section>
 
-        <ManagingCommittee />
+        <ManagingCommittee sections={pageData?.sections} />
 
         <footer className="pt-6 border-t border-[#E7DFD3]/80 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs font-medium text-[#6C7B71]">
           <div className="flex items-center gap-2">

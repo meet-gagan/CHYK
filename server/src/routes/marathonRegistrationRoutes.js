@@ -18,7 +18,6 @@ import { registrationLimiter } from '../middleware/rateLimiter.js';
 
 const router = express.Router();
 
-// Mini-Marathon 2027 authenticated submissions (isolated Marathon session)
 router.post('/individual', registrationLimiter, protectMarathon, submitIndividualRegistration);
 router.post('/group', registrationLimiter, protectMarathon, submitGroupRegistration);
 router.post('/form', registrationLimiter, protectMarathon, submitIndividualRegistration);
@@ -26,14 +25,12 @@ router.post('/school-college', registrationLimiter, protectMarathon, uploadSprea
 router.post('/bulk', registrationLimiter, protectMarathon, uploadSpreadsheet, submitBulkRegistration);
 router.post('/parse-file', optionalMarathonAuth, uploadSpreadsheet, parseSpreadsheetFile);
 
-// Public Entry Pass Verification & Metadata
 router.get('/verify-pass/:passId', verifyPass);
 router.get('/pass/:passId/verify', verifyPass);
 router.get('/institutions', getInstitutions);
 router.get('/summary', getRegistrationSummary);
 router.get('/counts', getRegistrationCounts);
 
-// Logged-in Marathon User's Own Registrations
 router.get('/my-registrations', protectMarathon, getUserRegistrations);
 router.get('/details/:id', protectMarathon, getRegistrationById);
 router.get('/:registrationId', protectMarathon, getRegistrationById);

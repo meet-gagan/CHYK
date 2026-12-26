@@ -314,7 +314,7 @@ export const MagaMasamPoojaluPage = () => {
                 >
                   <div className="space-y-4 flex flex-col flex-1">
                     <div className="space-y-1.5 flex-1 flex flex-col">
-                      <h4 className="font-bold text-sm sm:text-base text-slate-900 leading-snug min-h-[3rem] sm:min-h-[4.75rem]">
+                      <h4 className="font-bold text-sm sm:text-base text-slate-900 leading-snug min-h-[2.5rem] md:min-h-[4.75rem]">
                         {opt.name}
                       </h4>
                       <p className="text-xs text-slate-500 min-h-[2.5rem] flex-1">
@@ -337,9 +337,9 @@ export const MagaMasamPoojaluPage = () => {
                     <button
                       type="button"
                       onClick={() => handleOpenBooking(opt.name)}
-                      className="w-full h-12 py-3 px-2.5 sm:px-3 rounded-xl text-xs sm:text-[13px] font-bold uppercase tracking-wide transition-all duration-300 flex items-center justify-center gap-1.5 cursor-pointer bg-gradient-to-r from-[var(--orange)] to-amber-600 hover:from-amber-600 hover:to-[var(--orange)] text-white shadow-md shadow-orange-500/20 whitespace-nowrap"
+                      className="w-full min-h-12 h-auto py-3 px-2.5 sm:px-3 rounded-xl text-xs sm:text-[13px] font-bold uppercase tracking-wide transition-all duration-300 flex items-center justify-center gap-1.5 cursor-pointer bg-gradient-to-r from-[var(--orange)] to-amber-600 hover:from-amber-600 hover:to-[var(--orange)] text-white shadow-md shadow-orange-500/20 text-center"
                     >
-                      <span className="whitespace-nowrap">Offerings • ₹{opt.price.toLocaleString('en-IN')}</span>
+                      <span>Offerings • ₹{opt.price.toLocaleString('en-IN')}</span>
                       <ArrowRight className="w-3.5 h-3.5 shrink-0" />
                     </button>
                   </div>

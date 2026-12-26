@@ -142,8 +142,8 @@ export const DashboardStatsPage = () => {
         </div>
       </div>
 
-      <div className="p-6 rounded-3xl bg-[#1C2541] border border-white/10 shadow-xl space-y-4">
-        <div className="flex items-center justify-between">
+      <div className="p-4 sm:p-6 rounded-3xl bg-[#1C2541] border border-white/10 shadow-xl space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <h4 className="text-lg font-black font-heading text-white">
             RECENT REGISTRATIONS
           </h4>
@@ -158,8 +158,8 @@ export const DashboardStatsPage = () => {
                 <th className="p-3.5">Full Name</th>
                 <th className="p-3.5">Institution</th>
                 <th className="p-3.5">Contact Phone</th>
-                <th className="p-3.5">T-Shirt</th>
                 <th className="p-3.5">Type</th>
+                <th className="p-3.5">Date</th>
                 <th className="p-3.5 text-right">Action</th>
               </tr>
             </thead>
@@ -186,11 +186,6 @@ export const DashboardStatsPage = () => {
                       {reg.contactNumber}
                     </td>
                     <td className="p-3.5">
-                      <span className="px-2 py-0.5 rounded-md bg-[#F59E0B]/15 text-[#F59E0B] font-bold">
-                        {reg.tShirtSize}
-                      </span>
-                    </td>
-                    <td className="p-3.5">
                       <span className={`px-2 py-0.5 rounded-md text-[10px] font-bold ${
                         (reg.registrationType || '').toLowerCase().includes('individual') || reg.registrationId?.includes('IN')
                           ? 'bg-[#FF7B00]/15 text-[#FF7B00]'
@@ -198,6 +193,9 @@ export const DashboardStatsPage = () => {
                       }`}>
                         {reg.registrationType || 'FORM'}
                       </span>
+                    </td>
+                    <td className="p-3.5 text-[#94A3B8]">
+                      {reg.createdAt ? new Date(reg.createdAt).toLocaleDateString('en-IN') : '—'}
                     </td>
                     <td className="p-3.5 text-right">
                       <button

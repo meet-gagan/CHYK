@@ -10,7 +10,6 @@ import { Footer } from './components/Footer';
 import { FloatingGeneralEnquiry } from './components/FloatingGeneralEnquiry';
 import { ProtectedRoute } from './components/auth/ProtectedRoute';
 
-// Public pages
 import { HomePage } from './pages/HomePage';
 import { AboutPage } from './pages/AboutPage';
 import { ChinmayaMissionAdoniPage } from './pages/ChinmayaMissionAdoniPage';
@@ -27,17 +26,16 @@ import { ComingSoonPage } from './pages/ComingSoonPage';
 import { TermsPage } from './pages/TermsPage';
 import { PrivacyPolicyPage } from './pages/PrivacyPolicyPage';
 
-// Auth pages
 import { LoginPage } from './pages/LoginPage';
 import { SignupPage } from './pages/SignupPage';
 
-// Protected user pages
 import { ProfilePage } from './pages/ProfilePage';
 import { MyActivityPage } from './pages/MyActivityPage';
 
-// Admin pages
 import { AdminLoginPage } from './pages/AdminLoginPage';
 import { AdminDashboardPage } from './pages/AdminDashboardPage';
+import { SubAdminLoginPage } from './pages/SubAdminLoginPage';
+import { SubAdminDashboardPage } from './pages/SubAdminDashboardPage';
 
 const MARATHON_PORTAL_URL =
   typeof window !== 'undefined' &&
@@ -299,6 +297,80 @@ export function App() {
             <Route path="/teaser" element={<ComingSoonPage />} />
 
             <Route path="/admin/login" element={<AdminLoginPage />} />
+            <Route path="/subadmin/login" element={<SubAdminLoginPage />} />
+
+            <Route
+              path="/subadmin"
+              element={
+                <ProtectedRoute requireSubAdmin={true}>
+                  <SubAdminDashboardPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/subadmin/bookings"
+              element={
+                <ProtectedRoute requireSubAdmin={true} requiredPermission="bookings">
+                  <SubAdminDashboardPage defaultTab="bookings" />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/subadmin/registrations"
+              element={
+                <ProtectedRoute requireSubAdmin={true} requiredPermission="registrations">
+                  <SubAdminDashboardPage defaultTab="registrations" />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/subadmin/gallery"
+              element={
+                <ProtectedRoute requireSubAdmin={true} requiredPermission="gallery">
+                  <SubAdminDashboardPage defaultTab="gallery" />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/subadmin/story-board"
+              element={
+                <ProtectedRoute requireSubAdmin={true} requiredPermission="story_board">
+                  <SubAdminDashboardPage defaultTab="story_board" />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/subadmin/storyboard"
+              element={
+                <ProtectedRoute requireSubAdmin={true} requiredPermission="story_board">
+                  <SubAdminDashboardPage defaultTab="story_board" />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/subadmin/lets-connect"
+              element={
+                <ProtectedRoute requireSubAdmin={true} requiredPermission="lets_connect">
+                  <SubAdminDashboardPage defaultTab="lets_connect" />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/subadmin/committee-members"
+              element={
+                <ProtectedRoute requireSubAdmin={true} requiredPermission="committee_members">
+                  <SubAdminDashboardPage defaultTab="committee_members" />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/subadmin/committee"
+              element={
+                <ProtectedRoute requireSubAdmin={true} requiredPermission="committee_members">
+                  <SubAdminDashboardPage defaultTab="committee_members" />
+                </ProtectedRoute>
+              }
+            />
 
             <Route
               path="/admin"
@@ -337,6 +409,22 @@ export function App() {
               element={
                 <ProtectedRoute requireAdmin={true}>
                   <AdminDashboardPage defaultTab="USERS" />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/admin/roles"
+              element={
+                <ProtectedRoute requireAdmin={true}>
+                  <AdminDashboardPage defaultTab="ROLES" />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/admin/role"
+              element={
+                <ProtectedRoute requireAdmin={true}>
+                  <AdminDashboardPage defaultTab="ROLES" />
                 </ProtectedRoute>
               }
             />
@@ -493,6 +581,22 @@ export function App() {
               element={
                 <ProtectedRoute requireAdmin={true}>
                   <AdminDashboardPage defaultTab="FOOTER_CMS" />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/admin/committee-members"
+              element={
+                <ProtectedRoute requireAdmin={true}>
+                  <AdminDashboardPage defaultTab="COMMITTEE_MEMBERS" />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/admin/committee"
+              element={
+                <ProtectedRoute requireAdmin={true}>
+                  <AdminDashboardPage defaultTab="COMMITTEE_MEMBERS" />
                 </ProtectedRoute>
               }
             />

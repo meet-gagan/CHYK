@@ -3,9 +3,12 @@ import { Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { userService } from '../services/api';
 import { EntryPassModal } from '../components/EntryPassModal';
+import { SevaPassModal } from '../components/SevaPassModal';
+import { getSevaBookingStatusMeta, isSevaBookingConfirmed } from '../utils/sevaPassUtils';
 import {
   Activity,
   Award,
+  Calendar,
   Ticket,
   MessageSquare,
   Plus,
@@ -21,7 +24,7 @@ const fetchUserActivities = async () => {
 export const MyActivityPage = () => {
   const { user } = useAuth();
 
-  const [activeTab, setActiveTab] = useState('ALL'); // 'ALL' | 'REGISTRATIONS' | 'INQUIRIES'
+  const [activeTab, setActiveTab] = useState('ALL');
   const [loading, setLoading] = useState(true);
   const [activityData, setActivityData] = useState({
     summary: {
@@ -36,6 +39,7 @@ export const MyActivityPage = () => {
   });
 
   const [selectedRegistrationForPass, setSelectedRegistrationForPass] = useState(null);
+  const [selectedSevaForPass, setSelectedSevaForPass] = useState(null);
 
   const handleRefresh = async () => {
     setLoading(true);
@@ -68,7 +72,6 @@ export const MyActivityPage = () => {
 
   const { summary, activities, registrations, contactMessages, eventConfig } = activityData;
 
-  // Filter activities to exclude community services for now
   const displayActivities = (activities || []).filter(
     (item) => item.activityType !== 'COMMUNITY_SERVICE'
   );
@@ -252,69 +255,98 @@ export const MyActivityPage = () => {
                   </div>
                 </div>
               ) : (
-                displayActivities.map((item) => (
-                  <div
-                    key={item.id}
-                    className="bg-[var(--bg-secondary)] border border-[var(--border-color)] hover:border-[var(--orange)]/40 rounded-3xl p-5 sm:p-6 transition-all shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4"
-                  >
-                    <div className="flex items-start gap-4">
-                      <div
-                        className={`w-12 h-12 rounded-2xl flex items-center justify-center shrink-0 ${
-                          item.activityType === 'EVENT_REGISTRATION'
-                            ? 'bg-emerald-500/15 text-emerald-500'
-                            : 'bg-purple-500/15 text-purple-500'
-                        }`}
-                      >
-                        {item.activityType === 'EVENT_REGISTRATION' ? (
-                          <Award className="w-6 h-6" />
-                        ) : (
-                          <MessageSquare className="w-6 h-6" />
-                        )}
-                      </div>
+                displayActivities.map((item) => {
+                  const isSevaItem = item.activityType === 'SEVA_BOOKING';
+                  const sevaStatusMeta = isSevaItem ? getSevaBookingStatusMeta(item.status) : null;
+                  const canViewSevaPass =
+                    isSevaItem &&
+                    item.bookingRecord &&
+                    isSevaBookingConfirmed(item.bookingRecord);
 
-                      <div className="space-y-1">
-                        <div className="flex items-center gap-2 flex-wrap">
-                          <h3 className="text-base font-bold text-[var(--text-primary)]">{item.title}</h3>
-                          <span
-                            className={`px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider ${
-                              item.status === 'CONFIRMED'
-                                ? 'bg-emerald-500/15 text-emerald-500 border border-emerald-500/30'
-                                : item.status === 'NEW'
-                                ? 'bg-blue-500/15 text-blue-500'
-                                : 'bg-slate-500/15 text-slate-400'
-                            }`}
-                          >
-                            {item.badgeText}
-                          </span>
+                  return (
+                    <div
+                      key={item.id}
+                      className="bg-[var(--bg-secondary)] border border-[var(--border-color)] hover:border-[var(--orange)]/40 rounded-3xl p-5 sm:p-6 transition-all shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+                    >
+                      <div className="flex items-start gap-4">
+                        <div
+                          className={`w-12 h-12 rounded-2xl flex items-center justify-center shrink-0 ${
+                            item.activityType === 'EVENT_REGISTRATION'
+                              ? 'bg-emerald-500/15 text-emerald-500'
+                              : isSevaItem
+                              ? 'bg-[var(--orange)]/15 text-[var(--orange)]'
+                              : 'bg-purple-500/15 text-purple-500'
+                          }`}
+                        >
+                          {item.activityType === 'EVENT_REGISTRATION' ? (
+                            <Award className="w-6 h-6" />
+                          ) : isSevaItem ? (
+                            <Calendar className="w-6 h-6" />
+                          ) : (
+                            <MessageSquare className="w-6 h-6" />
+                          )}
                         </div>
 
-                        <p className="text-xs text-[var(--text-muted)] flex items-center gap-2 flex-wrap">
-                          <span className="font-bold text-[var(--text-primary)]">Ref: {item.referenceNumber}</span>
-                          <span>•</span>
-                          <span>{new Date(item.date).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}</span>
-                          {item.details?.category && (
-                            <>
-                              <span>•</span>
-                              <span>{item.details.category}</span>
-                            </>
-                          )}
-                        </p>
+                        <div className="space-y-1">
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <h3 className="text-base font-bold text-[var(--text-primary)]">{item.title}</h3>
+                            <span
+                              className={`px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider ${
+                                isSevaItem
+                                  ? sevaStatusMeta.isConfirmed
+                                    ? 'bg-emerald-500/15 text-emerald-500 border border-emerald-500/30'
+                                    : sevaStatusMeta.isCancelled
+                                    ? 'bg-red-500/15 text-red-500 border border-red-500/30'
+                                    : 'bg-amber-500/15 text-amber-500 border border-amber-500/30'
+                                  : item.status === 'CONFIRMED'
+                                  ? 'bg-emerald-500/15 text-emerald-500 border border-emerald-500/30'
+                                  : item.status === 'NEW'
+                                  ? 'bg-blue-500/15 text-blue-500'
+                                  : 'bg-slate-500/15 text-slate-400'
+                              }`}
+                            >
+                              {isSevaItem ? sevaStatusMeta.label : item.badgeText}
+                            </span>
+                          </div>
+
+                          <p className="text-xs text-[var(--text-muted)] flex items-center gap-2 flex-wrap">
+                            <span className="font-bold text-[var(--text-primary)]">Ref: {item.referenceNumber}</span>
+                            <span>•</span>
+                            <span>{new Date(item.date).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}</span>
+                            {item.details?.category && (
+                              <>
+                                <span>•</span>
+                                <span>{item.details.category}</span>
+                              </>
+                            )}
+                          </p>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center gap-2 shrink-0 self-end sm:self-center">
+                        {item.activityType === 'EVENT_REGISTRATION' && (
+                          <button
+                            onClick={() => setSelectedRegistrationForPass(item.registrationRecord)}
+                            className="flex items-center gap-2 px-4 py-2 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-500 text-xs font-bold hover:bg-emerald-500 hover:text-white transition-all cursor-pointer"
+                          >
+                            <Ticket className="w-4 h-4" />
+                            <span>View Entry Pass</span>
+                          </button>
+                        )}
+
+                        {canViewSevaPass && (
+                          <button
+                            onClick={() => setSelectedSevaForPass(item.bookingRecord)}
+                            className="flex items-center gap-2 px-4 py-2 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-600 text-xs font-bold hover:bg-emerald-600 hover:text-white transition-all cursor-pointer"
+                          >
+                            <Ticket className="w-4 h-4" />
+                            <span>View Pass</span>
+                          </button>
+                        )}
                       </div>
                     </div>
-
-                    <div className="flex items-center gap-2 shrink-0 self-end sm:self-center">
-                      {item.activityType === 'EVENT_REGISTRATION' && (
-                        <button
-                          onClick={() => setSelectedRegistrationForPass(item.registrationRecord)}
-                          className="flex items-center gap-2 px-4 py-2 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-500 text-xs font-bold hover:bg-emerald-500 hover:text-white transition-all"
-                        >
-                          <Ticket className="w-4 h-4" />
-                          <span>View Entry Pass</span>
-                        </button>
-                      )}
-                    </div>
-                  </div>
-                ))
+                  );
+                })
               )}
             </div>
           )}
@@ -495,6 +527,13 @@ export const MyActivityPage = () => {
           data={selectedRegistrationForPass}
           eventConfig={eventConfig}
           onClose={() => setSelectedRegistrationForPass(null)}
+        />
+      )}
+
+      {selectedSevaForPass && (
+        <SevaPassModal
+          booking={selectedSevaForPass}
+          onClose={() => setSelectedSevaForPass(null)}
         />
       )}
     </div>

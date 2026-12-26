@@ -9,7 +9,6 @@ const formatBannerTag = (item) =>
 
 export const ContinuousVerticalBannerSlider = ({ banners = [] }) => {
   const [activeModalIndex, setActiveModalIndex] = useState(null);
-  // Fallback posters when CMS banners are empty or loading
   const defaultPosters = [
     {
       id: 'p1',
@@ -66,10 +65,8 @@ export const ContinuousVerticalBannerSlider = ({ banners = [] }) => {
     (b) => !/^Vertical Poster/i.test(b.title || '')
   );
   const itemsToDisplay = cleanBanners.length > 0 ? cleanBanners : defaultPosters;
-  // Duplicate items for seamless infinite horizontal scroll
   const duplicatedItems = [...itemsToDisplay, ...itemsToDisplay];
 
-  // Lock background scroll and listen for keyboard navigation when popup is open
   useEffect(() => {
     if (activeModalIndex !== null) {
       const prevOverflow = document.body.style.overflow;

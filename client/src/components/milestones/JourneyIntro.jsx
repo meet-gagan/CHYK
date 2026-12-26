@@ -1,9 +1,6 @@
 import React from 'react';
 import { Compass } from 'lucide-react';
 
-/**
- * Journey Intro / Hero Section for Milestones
- */
 export const JourneyIntro = () => {
   return (
     <div className="text-center max-w-3xl mx-auto mb-10 sm:mb-12 space-y-4 px-4">

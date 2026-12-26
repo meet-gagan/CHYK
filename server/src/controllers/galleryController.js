@@ -29,11 +29,6 @@ const formatGalleryMediaItem = (item, isTempleFolder) => ({
   display_order: item.displayOrder,
 });
 
-// PUBLIC ENDPOINTS
-
-// @desc    Get all published gallery folders with media counts
-// @route   GET /api/gallery/folders/public
-// @access  Public
 export const getPublicFolders = async (req, res) => {
   try {
     const totalCount = await GalleryFolder.countDocuments();
@@ -97,9 +92,6 @@ export const getPublicFolders = async (req, res) => {
   }
 };
 
-// @desc    Get single published folder by slug or ID
-// @route   GET /api/gallery/folders/public/:idOrSlug
-// @access  Public
 export const getPublicFolder = async (req, res) => {
   try {
     const { idOrSlug } = req.params;
@@ -169,9 +161,6 @@ export const getPublicFolder = async (req, res) => {
   }
 };
 
-// @desc    Get published media for a folder (public)
-// @route   GET /api/gallery/folders/public/:idOrSlug/media
-// @access  Public
 export const getPublicFolderMedia = async (req, res) => {
   try {
     const { idOrSlug } = req.params;
@@ -251,11 +240,6 @@ export const getPublicFolderMedia = async (req, res) => {
   }
 };
 
-// ADMIN ENDPOINTS
-
-// @desc    Get all gallery folders with summary statistics
-// @route   GET /api/gallery/folders
-// @access  Private/Admin
 export const getAdminFolders = async (req, res) => {
   try {
     const totalCount = await GalleryFolder.countDocuments();
@@ -340,9 +324,6 @@ export const getAdminFolders = async (req, res) => {
   }
 };
 
-// @desc    Get folder by ID (Admin)
-// @route   GET /api/gallery/folders/:id
-// @access  Private/Admin
 export const getAdminFolderById = async (req, res) => {
   try {
     const { id } = req.params;
@@ -401,9 +382,6 @@ export const getAdminFolderById = async (req, res) => {
   }
 };
 
-// @desc    Create new gallery folder
-// @route   POST /api/gallery/folders
-// @access  Private/Admin
 export const createFolder = async (req, res) => {
   try {
     const { name, description, coverImage, status, displayOrder } = req.body;
@@ -479,9 +457,6 @@ export const createFolder = async (req, res) => {
   }
 };
 
-// @desc    Update gallery folder
-// @route   PUT /api/gallery/folders/:id
-// @access  Private/Admin
 export const updateFolder = async (req, res) => {
   try {
     const { id } = req.params;
@@ -568,9 +543,6 @@ export const updateFolder = async (req, res) => {
   }
 };
 
-// @desc    Toggle folder publish status
-// @route   PATCH /api/gallery/folders/:id/publish
-// @access  Private/Admin
 export const toggleFolderStatus = async (req, res) => {
   try {
     const { id } = req.params;
@@ -610,9 +582,6 @@ export const toggleFolderStatus = async (req, res) => {
   }
 };
 
-// @desc    Delete gallery folder and its media
-// @route   DELETE /api/gallery/folders/:id
-// @access  Private/Admin
 export const deleteFolder = async (req, res) => {
   try {
     const { id } = req.params;
@@ -657,9 +626,6 @@ export const deleteFolder = async (req, res) => {
   }
 };
 
-// @desc    Get media items for a folder (Admin)
-// @route   GET /api/gallery/folders/:folderId/media
-// @access  Private/Admin
 export const getAdminFolderMedia = async (req, res) => {
   try {
     const { folderId } = req.params;
@@ -726,9 +692,6 @@ export const getAdminFolderMedia = async (req, res) => {
   }
 };
 
-// @desc    Upload / add media items into folder
-// @route   POST /api/gallery/folders/:folderId/media
-// @access  Private/Admin
 export const uploadFolderMedia = async (req, res) => {
   try {
     const { folderId } = req.params;
@@ -780,7 +743,6 @@ export const uploadFolderMedia = async (req, res) => {
         ? Number(displayOrder)
         : null;
 
-    // CASE 1: Uploading files (multipart)
     if (files && files.length > 0) {
       const currentHighestOrderDoc = await GalleryMedia.findOne({ folderId: folder._id })
         .sort({ displayOrder: -1 })
@@ -825,7 +787,6 @@ export const uploadFolderMedia = async (req, res) => {
         insertedMedia.push(mediaDoc);
       }
     } else if (url && url.trim()) {
-      // CASE 2: Providing a media URL directly (e.g. YouTube video URL or hosted asset)
       const isVideo =
         (mediaType && mediaType.toLowerCase() === 'video') ||
         url.includes('youtube.com') ||
@@ -880,9 +841,6 @@ export const uploadFolderMedia = async (req, res) => {
   }
 };
 
-// @desc    Update single media item details
-// @route   PUT /api/gallery/media/:id
-// @access  Private/Admin
 export const updateMediaItem = async (req, res) => {
   try {
     const { id } = req.params;
@@ -947,9 +905,6 @@ export const updateMediaItem = async (req, res) => {
   }
 };
 
-// @desc    Delete single media item
-// @route   DELETE /api/gallery/media/:id
-// @access  Private/Admin
 export const deleteMediaItem = async (req, res) => {
   try {
     const { id } = req.params;
@@ -990,9 +945,6 @@ export const deleteMediaItem = async (req, res) => {
   }
 };
 
-// @desc    Reorder media inside a folder
-// @route   PUT /api/gallery/folders/:folderId/reorder
-// @access  Private/Admin
 export const reorderFolderMedia = async (req, res) => {
   try {
     const { folderId } = req.params;

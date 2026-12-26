@@ -2,16 +2,11 @@ import CommunityService from '../models/CommunityService.js';
 
 const escapeRegex = (str) => str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
-// Sanitize basic text to prevent XSS
 const sanitizeText = (text) => {
   if (!text) return '';
   return text.toString().replace(/<[^>]*>?/gm, '').trim();
 };
 
-/**
- * Get all published community services (Public)
- * GET /api/community-services
- */
 export const getPublicServices = async (req, res) => {
   try {
     const { category, search, page = 1, limit = 50 } = req.query;
@@ -59,10 +54,6 @@ export const getPublicServices = async (req, res) => {
   }
 };
 
-/**
- * Get service by ID (Public)
- * GET /api/community-services/:id
- */
 export const getServiceById = async (req, res) => {
   try {
     const service = await CommunityService.findById(req.params.id).populate('userId', 'fullName phone');
@@ -75,10 +66,6 @@ export const getServiceById = async (req, res) => {
   }
 };
 
-/**
- * Submit / Offer a Community Service (Protected)
- * POST /api/community-services
- */
 export const createService = async (req, res) => {
   try {
     const { title, category, description, skills, availability, location, contactPhone, contactEmail } = req.body;
@@ -126,10 +113,6 @@ export const createService = async (req, res) => {
   }
 };
 
-/**
- * Update Community Service (Protected: Owner or Admin)
- * PUT /api/community-services/:id
- */
 export const updateService = async (req, res) => {
   try {
     const service = await CommunityService.findById(req.params.id);
@@ -171,10 +154,6 @@ export const updateService = async (req, res) => {
   }
 };
 
-/**
- * Delete Community Service (Protected: Owner or Admin)
- * DELETE /api/community-services/:id
- */
 export const deleteService = async (req, res) => {
   try {
     const service = await CommunityService.findById(req.params.id);

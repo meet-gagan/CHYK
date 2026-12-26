@@ -1,7 +1,5 @@
 @import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Playfair+Display:ital,wght@0,600;0,700;1,600&display=swap');
 
-/* Managing Committee styles */
-
 .mc-section {
   background-color: #FBF7ED;
   border: 1px solid rgba(180, 147, 80, 0.42);
@@ -18,7 +16,6 @@
   letter-spacing: 0.025em;
 }
 
-/* Base Card with Traditional Indian Ornamental Styling */
 .mc-card {
   position: relative;
   background-color: #FFFDF9;
@@ -34,7 +31,6 @@
   box-shadow: 0 6px 18px rgba(20, 47, 91, 0.08);
 }
 
-/* Inset subtle gold border for framed plaque appearance */
 .mc-card-inner {
   position: absolute;
   inset: 4px;
@@ -43,7 +39,6 @@
   pointer-events: none;
 }
 
-/* Ornamental corner brackets */
 .mc-corner {
   position: absolute;
   width: 7px;
@@ -79,19 +74,16 @@
   border-right: 1.5px solid #B49350;
 }
 
-/* High-contrast, accessible gold designation */
 .mc-designation {
   color: #9A7632;
   letter-spacing: 0.14em;
   font-weight: 700;
 }
 
-/* Deep Navy Primary Text */
 .mc-text-navy {
   color: #142F5B;
 }
 
-/* Secondary Muted Blue-Grey Text */
 .mc-text-subtitle {
   color: #4A5B72;
 }

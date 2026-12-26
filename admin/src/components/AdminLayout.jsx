@@ -1,12 +1,14 @@
 import React, { useState } from 'react';
-import { NavLink, useNavigate } from 'react-router-dom';
+import { NavLink, useNavigate, useLocation } from 'react-router-dom';
 import { useAdminAuth } from '../context/AdminAuthContext';
 import {
   Shield,
+  ShieldCheck,
   LayoutDashboard,
   Users,
   UserCheck,
   Award,
+  Landmark,
   Calendar,
   Image as ImageIcon,
   Layout,
@@ -24,56 +26,90 @@ import {
   HelpCircle,
   Scale,
 } from 'lucide-react';
+import { SUB_ADMIN_MODULES } from '../utils/subAdminPermissions';
 
-export const AdminLayout = ({ children }) => {
-  const { adminUser, logout } = useAdminAuth();
+const SUB_ADMIN_ICONS = {
+  bookings: Landmark,
+  registrations: Award,
+  gallery: Folder,
+  story_board: MessageSquareQuote,
+  lets_connect: MessageSquare,
+  committee_members: Users,
+};
+
+export const AdminLayout = ({ children, isSubAdminMode = false }) => {
+  const { adminUser, subAdminUser, logout, logoutSubAdmin } = useAdminAuth();
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
   const navigate = useNavigate();
+  const location = useLocation();
+  const inSubAdminPortal = isSubAdminMode || location.pathname.startsWith('/subadmin');
+  const activeActor = inSubAdminPortal ? subAdminUser : adminUser;
 
   const handleLogout = () => {
-    logout();
-    navigate('/login');
+    if (inSubAdminPortal) {
+      logoutSubAdmin();
+      navigate('/subadmin/login');
+    } else {
+      logout();
+      navigate('/login');
+    }
   };
 
-  const navSections = [
-    {
-      title: 'OVERVIEW & USERS',
-      items: [
-        { name: 'Dashboard Stats', path: '/dashboard', icon: LayoutDashboard },
-        { name: 'User Management', path: '/users', icon: Users },
-        { name: 'Admin Profile', path: '/profile', icon: UserCheck },
-      ],
-    },
-    {
-      title: 'EVENT & REGISTRATIONS',
-      items: [
-        { name: 'Story Board', path: '/story-board', icon: MessageSquareQuote },
-        { name: 'Registrations', path: '/registrations', icon: Award },
-        { name: 'Event Control', path: '/event-config', icon: Calendar },
-      ],
-    },
-    {
-      title: 'CONTENT MANAGEMENT (CMS)',
-      items: [
-        { name: 'Gallery Management', path: '/gallery', icon: Folder },
-        { name: 'Update Content', path: '/update-content', icon: Globe },
-        { name: 'Images & Media', path: '/images', icon: ImageIcon },
-        { name: 'Home Page CMS', path: '/home-cms', icon: Layout },
-        { name: 'About Page CMS', path: '/about-cms', icon: Settings },
-        { name: 'Activities CMS', path: '/activities-cms', icon: Sparkles },
-        { name: 'General Enquiry', path: '/general-enquiry', icon: HelpCircle },
-        { name: "Let's Connect", path: '/lets-connect', icon: MessageSquare },
-        { name: 'T&C and PP', path: '/terms-privacy', icon: Scale },
-        { name: 'Footer CMS', path: '/footer-cms', icon: Settings },
-      ],
-    },
-    {
-      title: 'SECURITY',
-      items: [
-        { name: 'Change Password', path: '/change-password', icon: KeyRound },
-      ],
-    },
-  ];
+  const navSections = inSubAdminPortal
+    ? [
+        {
+          title: 'PERMITTED MODULES',
+          items: SUB_ADMIN_MODULES.filter((mod) =>
+            Array.isArray(subAdminUser?.permissions) && subAdminUser.permissions.includes(mod.id)
+          ).map((mod) => ({
+            name: mod.label,
+            path: mod.path,
+            icon: SUB_ADMIN_ICONS[mod.id] || ShieldCheck,
+          })),
+        },
+      ]
+    : [
+        {
+          title: 'OVERVIEW & USERS',
+          items: [
+            { name: 'Dashboard Stats', path: '/dashboard', icon: LayoutDashboard },
+            { name: 'Roles', path: '/roles', icon: ShieldCheck },
+            { name: 'User Management', path: '/users', icon: Users },
+            { name: 'Admin Profile', path: '/profile', icon: UserCheck },
+          ],
+        },
+        {
+          title: 'EVENT & REGISTRATIONS',
+          items: [
+            { name: 'Bookings', path: '/bookings', icon: Landmark },
+            { name: 'Story Board', path: '/story-board', icon: MessageSquareQuote },
+            { name: 'Registrations', path: '/registrations', icon: Award },
+            { name: 'Event Control', path: '/event-config', icon: Calendar },
+          ],
+        },
+        {
+          title: 'CONTENT MANAGEMENT (CMS)',
+          items: [
+            { name: 'Gallery Management', path: '/gallery', icon: Folder },
+            { name: 'Update Content', path: '/update-content', icon: Globe },
+            { name: 'Committee Members', path: '/committee-members', icon: Users },
+            { name: 'Images & Media', path: '/images', icon: ImageIcon },
+            { name: 'Home Page CMS', path: '/home-cms', icon: Layout },
+            { name: 'About Page CMS', path: '/about-cms', icon: Settings },
+            { name: 'Activities CMS', path: '/activities-cms', icon: Sparkles },
+            { name: 'General Enquiry', path: '/general-enquiry', icon: HelpCircle },
+            { name: "Let's Connect", path: '/lets-connect', icon: MessageSquare },
+            { name: 'T&C and PP', path: '/terms-privacy', icon: Scale },
+            { name: 'Footer CMS', path: '/footer-cms', icon: Settings },
+          ],
+        },
+        {
+          title: 'SECURITY',
+          items: [
+            { name: 'Change Password', path: '/change-password', icon: KeyRound },
+          ],
+        },
+      ];
 
   return (
     <div className="min-h-screen bg-[#0B132B] flex flex-col">
@@ -94,7 +130,7 @@ export const AdminLayout = ({ children }) => {
             <div>
               <div className="flex items-center gap-2">
                 <span className="text-xs font-black tracking-wider text-[#00B4D8] uppercase">
-                  ADMIN CONTROL PANEL
+                  {inSubAdminPortal ? 'IAM SUB-ADMIN PORTAL' : 'ADMIN CONTROL PANEL'}
                 </span>
                 <span className="hidden sm:inline-block px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 font-extrabold text-[10px]">
                   LIVE SYSTEM
@@ -110,14 +146,14 @@ export const AdminLayout = ({ children }) => {
         <div className="flex items-center gap-3 sm:gap-4">
           <div className="hidden sm:flex items-center gap-2.5 px-3 py-1.5 rounded-xl bg-[#243054]/70 border border-white/10">
             <div className="w-7 h-7 rounded-lg bg-[#00B4D8] text-white flex items-center justify-center font-black text-xs">
-              {adminUser?.fullName ? adminUser.fullName.charAt(0).toUpperCase() : 'A'}
+              {activeActor?.fullName ? activeActor.fullName.charAt(0).toUpperCase() : 'A'}
             </div>
             <div className="text-left">
               <p className="text-xs font-bold text-white leading-tight">
-                {adminUser?.fullName || 'Administrator'}
+                {activeActor?.fullName || (inSubAdminPortal ? 'Sub-Admin' : 'Administrator')}
               </p>
               <p className="text-[10px] text-[#00B4D8] font-mono leading-tight">
-                {adminUser?.email || adminUser?.phone || 'admin'}
+                {activeActor?.email || activeActor?.phone || 'admin'}
               </p>
             </div>
           </div>
@@ -140,10 +176,10 @@ export const AdminLayout = ({ children }) => {
               AUTHENTICATED AS
             </span>
             <p className="text-xs font-black text-white truncate">
-              {adminUser?.fullName || 'Chinmaya Administrator'}
+              {activeActor?.fullName || (inSubAdminPortal ? 'Sub-Admin' : 'Chinmaya Administrator')}
             </p>
             <span className="inline-block px-2 py-0.5 rounded-md bg-[#00B4D8]/20 text-[#00B4D8] text-[10px] font-bold">
-              ROLE: ADMIN
+              ROLE: {inSubAdminPortal ? (activeActor?.roleName || 'SUB-ADMIN').toUpperCase() : 'ADMIN'}
             </span>
           </div>
 
@@ -209,8 +245,8 @@ export const AdminLayout = ({ children }) => {
               </div>
 
               <div className="p-3 rounded-xl bg-[#243054] border border-white/10">
-                <p className="text-xs font-bold text-white truncate">{adminUser?.fullName}</p>
-                <p className="text-[10px] text-[#00B4D8] font-mono">{adminUser?.email || adminUser?.phone}</p>
+                <p className="text-xs font-bold text-white truncate">{activeActor?.fullName}</p>
+                <p className="text-[10px] text-[#00B4D8] font-mono">{activeActor?.email || activeActor?.phone}</p>
               </div>
 
               <nav className="space-y-5">
@@ -261,7 +297,7 @@ export const AdminLayout = ({ children }) => {
           </div>
         )}
 
-        <main className="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto w-full">
+        <main className="flex-1 min-w-0 overflow-y-auto overflow-x-hidden p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto w-full">
           {children}
         </main>
       </div>

@@ -76,15 +76,15 @@ export const getDashboardStats = async (req, res) => {
       BulkBatch.countDocuments(),
       User.countDocuments({ role: { $in: ['user', 'USER'] } }),
       MarathonUser.countDocuments(),
-      Registration.find()
-        .sort({ createdAt: -1 })
+      Registration.find({ status: 'CONFIRMED' })
+        .sort({ updatedAt: -1, createdAt: -1 })
         .limit(8)
-        .select('registrationId fullName age standard institutionName contactNumber email tShirtSize registrationType createdAt status')
+        .select('registrationId fullName age standard institutionName contactNumber email registrationType createdAt updatedAt status')
         .lean(),
-      MarathonRegistration.find()
-        .sort({ createdAt: -1 })
+      MarathonRegistration.find({ status: 'CONFIRMED' })
+        .sort({ updatedAt: -1, createdAt: -1 })
         .limit(8)
-        .select('registrationId fullName age standard institutionName contactNumber email tShirtSize registrationType createdAt status')
+        .select('registrationId fullName age standard institutionName contactNumber email registrationType createdAt updatedAt status')
         .lean(),
     ]);
 
@@ -101,9 +101,14 @@ export const getDashboardStats = async (req, res) => {
       }
     }
     const recentRegistrations = Array.from(recentMap.values())
-      .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))
+      .sort((a, b) => {
+        const timeB = Math.max(new Date(b.updatedAt || 0).getTime(), new Date(b.createdAt || 0).getTime());
+        const timeA = Math.max(new Date(a.updatedAt || 0).getTime(), new Date(a.createdAt || 0).getTime());
+        return timeB - timeA;
+      })
       .slice(0, 8);
 
+    res.set('Cache-Control', 'no-store, no-cache, must-revalidate, private');
     res.json({
       success: true,
       data: {
@@ -174,10 +179,6 @@ export const deleteAdminRegistration = async (req, res) => {
   }
 };
 
-/**
- * Bulk delete registration records
- * POST /api/admin/registrations/bulk-delete
- */
 export const bulkDeleteAdminRegistrations = async (req, res) => {
   try {
     const { registrationIds } = req.body;
@@ -246,7 +247,6 @@ export const downloadBatchSpreadsheet = async (req, res) => {
       return res.send(buffer);
     }
 
-    // Fallback: Generate spreadsheet from stored student records for this batch
     const students = await fetchUniqueBatchStudents(batchId, { registrationIndex: 1, createdAt: 1 });
     const rows = students.map((s, idx) => ({
       'S.No': idx + 1,
@@ -334,10 +334,6 @@ export const getIndividualRegistrationSummary = async (req, res) => {
   }
 };
 
-/**
- * Get Paginated List of Users for Admin User Management
- * GET /api/admin/users
- */
 export const getAdminUsers = async (req, res) => {
   try {
     const page = Math.max(1, parseInt(req.query.page, 10) || 1);
@@ -406,10 +402,6 @@ export const getAdminUsers = async (req, res) => {
   }
 };
 
-/**
- * Get Specific User by ID
- * GET /api/admin/users/:id
- */
 export const getAdminUserById = async (req, res) => {
   try {
     const user = await User.findById(req.params.id).select('-password').lean();
@@ -436,10 +428,6 @@ export const getAdminUserById = async (req, res) => {
   }
 };
 
-/**
- * Update User Role
- * PATCH /api/admin/users/:id/role
- */
 export const updateUserRole = async (req, res) => {
   try {
     const { role } = req.body;
@@ -458,7 +446,6 @@ export const updateUserRole = async (req, res) => {
       return res.status(404).json({ success: false, message: 'User not found' });
     }
 
-    // Protect against demoting the last active administrator
     if (targetUser.role === 'admin' && normalizedRole === 'user') {
       const adminCount = await User.countDocuments({ role: 'admin' });
       if (adminCount <= 1) {
@@ -487,10 +474,6 @@ export const updateUserRole = async (req, res) => {
   }
 };
 
-/**
- * Permanent Delete User
- * DELETE /api/admin/users/:id
- */
 export const deleteAdminUser = async (req, res) => {
   try {
     const targetUserId = req.params.id;
@@ -529,10 +512,6 @@ export const deleteAdminUser = async (req, res) => {
   }
 };
 
-/**
- * Bulk delete user accounts
- * POST /api/admin/users/bulk-delete
- */
 export const bulkDeleteAdminUsers = async (req, res) => {
   try {
     const { userIds } = req.body;
@@ -540,7 +519,6 @@ export const bulkDeleteAdminUsers = async (req, res) => {
       return res.status(400).json({ success: false, message: 'Please provide an array of user IDs to delete.' });
     }
 
-    // Filter out requesting administrator's own account to prevent self-deletion
     const requestingAdminId = req.user?._id?.toString();
     const targetIds = userIds.filter((id) => id && id.toString() !== requestingAdminId);
 
@@ -557,10 +535,6 @@ export const bulkDeleteAdminUsers = async (req, res) => {
   }
 };
 
-/**
- * Get Authenticated Admin's Profile
- * GET /api/admin/profile
- */
 export const getAdminProfile = async (req, res) => {
   try {
     const admin = await User.findById(req.user._id).select('-password').lean();
@@ -576,10 +550,6 @@ export const getAdminProfile = async (req, res) => {
   }
 };
 
-/**
- * Update Authenticated Admin's Profile
- * PUT /api/admin/profile
- */
 export const updateAdminProfile = async (req, res) => {
   try {
     const { fullName, email, phone, profession, age } = req.body;

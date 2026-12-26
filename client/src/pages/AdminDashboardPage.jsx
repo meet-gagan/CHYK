@@ -21,8 +21,9 @@ import { MarathonImagesManager } from './admin/MarathonImagesManager';
 import { AdminVideosPage } from './admin/AdminVideosPage';
 import { GalleryManager } from './admin/GalleryManager';
 import { TermsPrivacyManager } from './admin/TermsPrivacyManager';
+import { CommitteeMembersManager } from './admin/CommitteeMembersManager';
+import { RolesManager } from './admin/RolesManager';
 import { RegistrationSummaryCards } from '../components/admin/RegistrationSummaryCards';
-import { ClassSummary } from '../components/admin/ClassSummary';
 import { RegistrationDetailsModal } from '../components/admin/RegistrationDetailsModal';
 import { RegistrationEditModal } from '../components/admin/RegistrationEditModal';
 import {
@@ -55,6 +56,7 @@ import {
   AlertTriangle,
   Folder,
   Scale,
+  ShieldCheck,
 } from 'lucide-react';
 
 const formatDateTimeLocal = (value, fallback) => {
@@ -69,6 +71,7 @@ const resolveTabFromUrl = (defaultTab) => {
   if (defaultTab) return defaultTab;
   const path = typeof window !== 'undefined' ? window.location.pathname : '';
   if (path.includes('/admin/users')) return 'USERS';
+  if (path.includes('/admin/roles') || path.includes('/admin/role')) return 'ROLES';
   if (path.includes('/admin/story-board') || path.includes('/admin/storyboard')) return 'STORY_BOARD';
   if (path.includes('/admin/profile')) return 'ADMIN_PROFILE';
   if (path.includes('/admin/registrations')) return 'REGISTRATIONS';
@@ -253,7 +256,10 @@ export const AdminDashboardPage = ({ defaultTab }) => {
   }, [isAdmin, navigate, fetchDashboardStats, loadInstitutionsList]);
 
   useEffect(() => {
-    if (activeTab === 'REGISTRATIONS') {
+    if (!isAdmin) return;
+    if (activeTab === 'STATS') {
+      fetchDashboardStats();
+    } else if (activeTab === 'REGISTRATIONS') {
       if (regType === 'BATCHES') {
         loadBatches();
       } else {
@@ -261,7 +267,7 @@ export const AdminDashboardPage = ({ defaultTab }) => {
       }
       fetchRegistrationSummary();
     }
-  }, [activeTab, regType, fetchRegistrations, loadBatches, fetchRegistrationSummary]);
+  }, [activeTab, isAdmin, regType, fetchDashboardStats, fetchRegistrations, loadBatches, fetchRegistrationSummary]);
 
   useEffect(() => {
     if (activeTab === 'EVENT_CONFIG') {
@@ -286,7 +292,9 @@ export const AdminDashboardPage = ({ defaultTab }) => {
 
   const handleSelectTab = (tabId) => {
     setTabSelection({ tab: tabId, forDefaultTab: defaultTab });
-    if (tabId === 'REGISTRATIONS') {
+    if (tabId === 'STATS' && !stats) {
+      setLoadingStats(true);
+    } else if (tabId === 'REGISTRATIONS') {
       setLoadingSummary(true);
       if (regType !== 'BATCHES') {
         setLoadingRegistrations(true);
@@ -385,6 +393,7 @@ export const AdminDashboardPage = ({ defaultTab }) => {
     alert(`Registration ${updated.registrationId} updated successfully.`);
     loadRegistrations();
     loadRegistrationSummary();
+    loadDashboardStats();
   };
 
   const handleSaveEventConfig = async (e) => {
@@ -543,6 +552,7 @@ export const AdminDashboardPage = ({ defaultTab }) => {
       <div className="flex flex-wrap items-center gap-2 p-2 rounded-2xl bg-[var(--bg-tertiary)] border border-[var(--border-color)]">
         {[
           { id: 'STATS', label: 'Dashboard Stats', icon: Users },
+          { id: 'ROLES', label: 'Roles', icon: ShieldCheck },
           { id: 'STORY_BOARD', label: 'Story Board', icon: MessageSquareQuote },
           { id: 'USERS', label: 'User Directory', icon: UserCheck },
           { id: 'ADMIN_PROFILE', label: 'Admin Profile', icon: Shield },
@@ -556,6 +566,7 @@ export const AdminDashboardPage = ({ defaultTab }) => {
           { id: 'GALLERY', label: 'Gallery Management', icon: Folder },
           { id: 'IMAGES', label: 'Images & Media', icon: ImageIcon },
           { id: 'HOME_PAGE', label: 'Home Page CMS', icon: Layout },
+          { id: 'COMMITTEE_MEMBERS', label: 'Committee Members', icon: Users },
           { id: 'TERMS_PRIVACY', label: 'T&C and PP', icon: Scale },
           { id: 'FOOTER_CMS', label: 'Footer CMS', icon: Settings },
           { id: 'REGISTRATIONS', label: 'Registrations', icon: Award },
@@ -607,6 +618,10 @@ export const AdminDashboardPage = ({ defaultTab }) => {
 
       {activeTab === 'FOOTER_CMS' && <FooterManager />}
 
+      {activeTab === 'COMMITTEE_MEMBERS' && <CommitteeMembersManager />}
+
+      {activeTab === 'ROLES' && <RolesManager />}
+
       {activeTab === 'TERMS_PRIVACY' && <TermsPrivacyManager />}
 
       {activeTab === 'STATS' && (
@@ -655,9 +670,20 @@ export const AdminDashboardPage = ({ defaultTab }) => {
               </div>
 
               <div className="glass-card p-6 rounded-3xl border border-[var(--border-color)] space-y-4">
-                <h4 className="text-lg font-extrabold font-heading text-[var(--text-primary)]">
-                  RECENT REGISTRATIONS LOG
-                </h4>
+                <div className="flex items-center justify-between gap-3">
+                  <h4 className="text-lg font-extrabold font-heading text-[var(--text-primary)]">
+                    RECENT REGISTRATIONS LOG
+                  </h4>
+                  <button
+                    type="button"
+                    onClick={loadDashboardStats}
+                    className="btn-secondary py-2 px-3.5 text-xs flex items-center gap-2"
+                    title="Refresh dashboard stats and recent registrations"
+                  >
+                    <RefreshCw className={`w-3.5 h-3.5 ${loadingStats ? 'animate-spin' : ''}`} />
+                    <span>REFRESH</span>
+                  </button>
+                </div>
                 <div className="overflow-x-auto rounded-2xl border border-[var(--border-color)]">
                   <table className="w-full text-left text-xs">
                     <thead className="bg-[var(--bg-tertiary)] text-[var(--text-primary)] font-extrabold uppercase">
@@ -666,25 +692,53 @@ export const AdminDashboardPage = ({ defaultTab }) => {
                         <th className="p-3">Full Name</th>
                         <th className="p-3">Institution</th>
                         <th className="p-3">Phone</th>
-                        <th className="p-3">Size</th>
                         <th className="p-3">Type</th>
+                        <th className="p-3">Date & Time</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-[var(--border-color)]/30 text-[var(--text-primary)]">
-                      {stats.recentRegistrations.map((item) => (
-                        <tr key={item._id}>
-                          <td className="p-3 font-mono font-bold text-[var(--orange)]">{item.registrationId}</td>
-                          <td className="p-3 font-extrabold">{item.fullName}</td>
-                          <td className="p-3 font-medium">{item.institutionName}</td>
-                          <td className="p-3">{item.contactNumber}</td>
-                          <td className="p-3 font-bold">{item.tShirtSize}</td>
-                          <td className="p-3">
-                            <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-[var(--cyan)]/15 text-[var(--cyan)]">
-                              {item.registrationType}
-                            </span>
+                      {stats.recentRegistrations.length > 0 ? (
+                        stats.recentRegistrations.map((item) => {
+                          const isIndividual =
+                            item.registrationId?.includes('IN') ||
+                            (item.registrationType || '').toLowerCase() === 'individual' ||
+                            item.registrationType === 'FORM';
+                          return (
+                            <tr key={item._id || item.registrationId}>
+                              <td className="p-3 font-mono font-bold text-[var(--orange)]">{item.registrationId}</td>
+                              <td className="p-3 font-extrabold">{item.fullName}</td>
+                              <td className="p-3 font-medium">{item.institutionName || 'N/A'}</td>
+                              <td className="p-3 font-mono">{item.contactNumber}</td>
+                              <td className="p-3">
+                                <span
+                                  className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold ${
+                                    isIndividual
+                                      ? 'bg-[var(--orange)]/15 text-[var(--orange)]'
+                                      : 'bg-[var(--cyan)]/15 text-[var(--cyan)]'
+                                  }`}
+                                >
+                                  {isIndividual ? 'INDIVIDUAL' : 'INSTITUTION'}
+                                </span>
+                              </td>
+                              <td className="p-3 text-[var(--text-muted)] font-medium">
+                                {item.createdAt
+                                  ? new Date(item.createdAt).toLocaleDateString('en-IN', {
+                                      day: '2-digit',
+                                      month: 'short',
+                                      year: 'numeric',
+                                    })
+                                  : '—'}
+                              </td>
+                            </tr>
+                          );
+                        })
+                      ) : (
+                        <tr>
+                          <td colSpan={6} className="p-6 text-center text-[var(--text-muted)] font-bold">
+                            No registrations recorded yet.
                           </td>
                         </tr>
-                      ))}
+                      )}
                     </tbody>
                   </table>
                 </div>
@@ -738,7 +792,6 @@ export const AdminDashboardPage = ({ defaultTab }) => {
 
           <div className="space-y-4">
             <RegistrationSummaryCards summary={summaryData} loading={loadingSummary} />
-            <ClassSummary summary={summaryData} loading={loadingSummary} />
           </div>
 
           <div className="flex flex-col sm:flex-row items-center justify-between gap-4 pt-4 border-t border-[var(--border-color)]">
@@ -898,7 +951,6 @@ export const AdminDashboardPage = ({ defaultTab }) => {
                       <th className="p-3.5">Standard / Class</th>
                       <th className="p-3.5">Parent's Phone</th>
                       <th className="p-3.5">School / College</th>
-                      <th className="p-3.5 text-center">T-Shirt</th>
                       <th className="p-3.5">Date & Time</th>
                       <th className="p-3.5 text-right">Actions</th>
                     </tr>
@@ -906,7 +958,7 @@ export const AdminDashboardPage = ({ defaultTab }) => {
                   <tbody className="divide-y divide-[var(--border-color)]/30 text-[var(--text-primary)]">
                     {loadingRegistrations ? (
                       <tr>
-                        <td colSpan={10} className="p-8 text-center text-[var(--text-muted)] font-bold animate-pulse">
+                        <td colSpan={9} className="p-8 text-center text-[var(--text-muted)] font-bold animate-pulse">
                           Loading registrations from database...
                         </td>
                       </tr>
@@ -952,11 +1004,6 @@ export const AdminDashboardPage = ({ defaultTab }) => {
                             <td className="p-3.5 font-medium max-w-[200px] truncate" title={item.institutionName}>
                               {item.institutionName}
                             </td>
-                            <td className="p-3.5 text-center font-black">
-                              <span className="px-2.5 py-1 rounded-md bg-[var(--yellow)]/15 text-[var(--yellow)] font-bold">
-                                {item.tShirtSize}
-                              </span>
-                            </td>
                             <td className="p-3.5 text-[var(--text-muted)] font-medium">
                               {new Date(item.createdAt).toLocaleDateString('en-IN', {
                                 day: '2-digit',
@@ -994,7 +1041,7 @@ export const AdminDashboardPage = ({ defaultTab }) => {
                       })
                     ) : (
                       <tr>
-                        <td colSpan={10} className="p-8 text-center text-[var(--text-muted)] font-bold">
+                        <td colSpan={9} className="p-8 text-center text-[var(--text-muted)] font-bold">
                           No registrations found matching your criteria.
                         </td>
                       </tr>
@@ -1195,7 +1242,6 @@ export const AdminDashboardPage = ({ defaultTab }) => {
                         <th className="p-2">Name</th>
                         <th className="p-2">Age</th>
                         <th className="p-2">Standard</th>
-                        <th className="p-2">T-Shirt Size</th>
                         <th className="p-2">Phone</th>
                       </tr>
                     </thead>
@@ -1206,7 +1252,6 @@ export const AdminDashboardPage = ({ defaultTab }) => {
                           <td className="p-2 font-bold">{st.fullName}</td>
                           <td className="p-2">{st.age ?? 'N/A'}</td>
                           <td className="p-2">{st.standard ?? 'N/A'}</td>
-                          <td className="p-2 font-bold text-[var(--yellow)]">{st.tShirtSize}</td>
                           <td className="p-2">{st.contactNumber}</td>
                         </tr>
                       ))}
@@ -1218,8 +1263,8 @@ export const AdminDashboardPage = ({ defaultTab }) => {
           )}
 
           {showBulkDeleteRegModal && (
-            <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-in fade-in">
-              <div className="bg-[var(--bg-secondary)] border border-red-500/40 rounded-3xl max-w-md w-full p-6 space-y-5 shadow-2xl relative">
+            <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-in fade-in overflow-y-auto">
+              <div className="bg-[var(--bg-secondary)] border border-red-500/40 rounded-3xl max-w-md w-full p-6 space-y-5 shadow-2xl relative my-auto max-h-[90vh] overflow-y-auto">
                 <div className="flex items-center gap-3">
                   <div className="w-12 h-12 rounded-2xl bg-red-500/15 text-red-500 flex items-center justify-center">
                     <AlertTriangle className="w-6 h-6" />

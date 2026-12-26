@@ -59,7 +59,6 @@ const api = axios.create({
   },
 });
 
-// Keep marathon session keys separate from the Chinmaya Mission portal
 export const AUTH_KEYS = {
   ADMIN_TOKEN: 'marathon_admin_token',
   ADMIN_USER: 'marathon_admin_user',
@@ -357,6 +356,7 @@ export const footerService = {
 
 export const mediaService = {
   getMedia: (params) => api.get('/media', { params }),
+  getPublicMedia: (params) => api.get('/media/public', { params }),
   getMediaById: (id) => api.get(`/media/${id}`),
   getCategories: () => api.get('/media/categories'),
   uploadMedia: (formData) =>

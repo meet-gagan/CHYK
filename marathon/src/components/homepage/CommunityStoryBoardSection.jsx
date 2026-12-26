@@ -93,7 +93,6 @@ export const CommunityStoryBoardSection = ({ content }) => {
           setThoughts(res.data.data.slice(0, 4));
         }
       } catch {
-        // Fallback to default curated community thoughts
       }
     };
 

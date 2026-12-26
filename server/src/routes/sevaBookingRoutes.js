@@ -3,30 +3,28 @@ import {
   submitSevaBooking,
   getSevaBookingByRefId,
   getMySevaBookings,
+  getMySevaBookingPass,
   getSevaBookingsAdmin,
   updateSevaBookingStatus,
   deleteSevaBooking,
   bulkDeleteSevaBookings,
 } from '../controllers/sevaBookingController.js';
 import { protect, optionalAuth } from '../middleware/authMiddleware.js';
-import { requireAdmin } from '../middleware/adminMiddleware.js';
+import { requireAdminOrPermission } from '../middleware/adminMiddleware.js';
 import { formSubmissionLimiter } from '../middleware/rateLimiter.js';
 
 const router = express.Router();
 
-// Public / Semi-authenticated Submission
 router.post('/', formSubmissionLimiter, optionalAuth, submitSevaBooking);
 
-// Public Receipt Verification
 router.get('/verify/:refId', getSevaBookingByRefId);
 
-// Devotee's own bookings
 router.get('/my-bookings', protect, getMySevaBookings);
+router.get('/my-bookings/:id/pass', protect, getMySevaBookingPass);
 
-// Admin Management
-router.get('/admin/all', protect, requireAdmin, getSevaBookingsAdmin);
-router.post('/admin/bulk-delete', protect, requireAdmin, bulkDeleteSevaBookings);
-router.patch('/admin/:id/status', protect, requireAdmin, updateSevaBookingStatus);
-router.delete('/admin/:id', protect, requireAdmin, deleteSevaBooking);
+router.get('/admin/all', protect, requireAdminOrPermission('bookings'), getSevaBookingsAdmin);
+router.post('/admin/bulk-delete', protect, requireAdminOrPermission('bookings'), bulkDeleteSevaBookings);
+router.patch('/admin/:id/status', protect, requireAdminOrPermission('bookings'), updateSevaBookingStatus);
+router.delete('/admin/:id', protect, requireAdminOrPermission('bookings'), deleteSevaBooking);
 
 export default router;

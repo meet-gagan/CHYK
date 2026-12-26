@@ -1,7 +1,3 @@
-/**
- * Calculate age accurately from Date of Birth (YYYY-MM-DD string or Date object)
- * Returns age in years, or null if invalid or in future
- */
 export const calculateAgeFromDob = (dob) => {
   if (!dob) return null;
   try {
@@ -32,9 +28,6 @@ export const calculateAgeFromDob = (dob) => {
   }
 };
 
-/**
- * Returns today's date in YYYY-MM-DD string for input max attribute
- */
 export const getMaxDobDate = () => {
   const today = new Date();
   const year = today.getFullYear();

@@ -1,6 +1,5 @@
 @import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@400;500;600;700&family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;1,300;1,400;1,600&family=Playfair+Display:ital,wght@0,400;0,500;0,600;1,400;1,600&family=Tiro+Devanagari+Sanskrit:ital@0;1&display=swap');
 
-/* Main Wrapper & Modal Variables */
 :root,
 .temple-seva-wrapper,
 .seva-modal-backdrop,
@@ -44,7 +43,6 @@
   color: var(--seva-bg-0);
 }
 
-/* Container */
 .seva-container {
   max-width: 1320px;
   margin: 0 auto;
@@ -57,12 +55,13 @@
   }
 }
 
-/* Top Bar inside Seva section */
 .seva-top-bar {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
-  padding: 18px 24px;
+  gap: 12px;
+  padding: 14px 16px;
   border-bottom: 1px solid var(--seva-line-soft);
   background: rgba(5, 5, 5, 0.88);
   backdrop-filter: blur(12px);
@@ -94,17 +93,18 @@
 .seva-temple-title {
   font-family: var(--seva-f-display);
   font-size: 12px;
-  letter-spacing: 0.22em;
+  letter-spacing: 0.16em;
   text-transform: uppercase;
   font-weight: 600;
   color: var(--seva-ivory);
-  white-space: nowrap;
+  white-space: normal;
 }
 
 @media (min-width: 640px) {
   .seva-temple-title {
     font-size: 13px;
     letter-spacing: 0.24em;
+    white-space: nowrap;
   }
 }
 
@@ -156,7 +156,6 @@
   color: var(--seva-gold);
 }
 
-/* Eyebrow */
 .seva-eyebrow {
   font-family: var(--seva-f-display);
   font-size: 11px;
@@ -179,7 +178,6 @@
   opacity: 0.6;
 }
 
-/* Headings */
 .temple-seva-wrapper .seva-header-block h2 {
   font-family: var(--seva-f-display);
   font-weight: 500;
@@ -196,7 +194,6 @@
   font-weight: 400;
 }
 
-/* Main Seva Section */
 .seva-section {
   position: relative;
   background: var(--seva-bg-0);
@@ -233,7 +230,6 @@
   line-height: 1.65;
 }
 
-/* Grid Layout - 4 Columns */
 .seva-grid {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
@@ -254,7 +250,6 @@
   }
 }
 
-/* Card Base */
 .seva-card {
   background: var(--seva-bg-1);
   border: 1px solid var(--seva-line-soft);
@@ -288,7 +283,6 @@
   border-top: none;
 }
 
-/* Pooja Card Specific */
 .seva-pooja-card {
   min-height: 360px;
   overflow: hidden;
@@ -316,7 +310,6 @@
   box-shadow: 0 24px 56px rgba(0, 0, 0, 0.45), 0 0 32px rgba(255, 122, 46, 0.14);
 }
 
-/* Card Highlighted (When clicked from home page announcement scroller) */
 .seva-card-highlighted {
   border-color: #FF7A2E !important;
   transform: translateY(-8px) scale(1.02);
@@ -461,7 +454,6 @@
   padding: 0 6px;
 }
 
-/* Maha Shivaratri Card (Aligned to Seva Orange Theme) */
 .seva-maha-shivaratri-card {
   background:
     radial-gradient(circle at 50% 18%, rgba(255, 122, 46, 0.11), transparent 28%),
@@ -496,7 +488,6 @@
   100% { opacity: 1; transform: scale(1.05); }
 }
 
-/* Buttons */
 .seva-btn {
   display: inline-flex;
   align-items: center;
@@ -592,7 +583,6 @@
   transform: rotate(45deg);
 }
 
-/* Modals */
 .seva-modal-backdrop {
   position: fixed;
   inset: 0;
@@ -693,7 +683,6 @@
   transform: scale(1.08);
 }
 
-/* Modal form controls */
 .seva-input, .seva-select, .seva-textarea {
   width: 100%;
   background: rgba(255, 255, 255, 0.08) !important;
@@ -790,7 +779,6 @@
   box-shadow: 0 0 20px rgba(255, 122, 46, 0.15);
 }
 
-/* Divine Om pulse */
 .seva-om-pulse-circle {
   width: 84px;
   height: 84px;
@@ -827,7 +815,6 @@
   border-radius: 2px;
 }
 
-/* Seva Section Footer */
 .seva-temple-footer {
   border-top: 1px solid var(--seva-line-soft);
   background: linear-gradient(180deg, #050505, #080c16);

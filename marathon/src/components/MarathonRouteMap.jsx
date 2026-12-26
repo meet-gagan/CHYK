@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { ExternalLink, Compass, MapPin, Check, RotateCcw, Maximize2, X } from 'lucide-react';
 import routeMapImage from '../assets/marathon-route-map.jpg';
+import { mediaService } from '../services/api';
 
 export const GOOGLE_MAPS_ROUTE_URL =
   'https://www.google.com/maps/dir/?api=1&origin=Chinmaya+Mission,+Adoni,+Andhra+Pradesh&waypoints=Bheemas+Regency,+Adoni,+Andhra+Pradesh&destination=Chinmaya+Mission,+Adoni,+Andhra+Pradesh';
@@ -44,6 +45,24 @@ const WATER_POINTS = [
 export const MarathonRouteMap = ({ className = '' }) => {
   const [selectedPointNumber, setSelectedPointNumber] = useState(null);
   const [isZoomOpen, setIsZoomOpen] = useState(false);
+  const [mapSrc, setMapSrc] = useState(routeMapImage);
+
+  useEffect(() => {
+    let isMounted = true;
+    mediaService
+      .getPublicMedia({ pageName: 'Marathon', section: 'Route Map' })
+      .then((res) => {
+        const items = res?.data?.success && Array.isArray(res.data.data) ? res.data.data : [];
+        const active = items.find((item) => item?.url);
+        if (isMounted && active?.url) {
+          setMapSrc(active.url);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      isMounted = false;
+    };
+  }, []);
 
   const activePoint = WATER_POINTS.find((p) => p.number === selectedPointNumber);
   const currentDirectionsUrl = activePoint ? activePoint.mapUrl : GOOGLE_MAPS_ROUTE_URL;
@@ -141,7 +160,11 @@ export const MarathonRouteMap = ({ className = '' }) => {
                 title="Click to enlarge route map"
               >
                 <img
-                  src={routeMapImage}
+                  src={mapSrc}
+                  onError={(e) => {
+                    e.currentTarget.onerror = null;
+                    setMapSrc(routeMapImage);
+                  }}
                   alt="Anti-Drug Awareness Mini-Marathon 2027 Route Map from Chinmaya Mission, Adoni to Bheemas Regency U-Turn and back to Chinmaya Mission"
                   className="w-full h-auto max-h-[460px] object-contain rounded-2xl transition-transform duration-200 group-hover:scale-[1.01]"
                 />
@@ -165,7 +188,7 @@ export const MarathonRouteMap = ({ className = '' }) => {
                 <span className="text-[10px] font-black uppercase tracking-wider text-cyan-700 block">
                   Distance
                 </span>
-                <span className="font-bold text-slate-900">Approx. 3.9 KM (4K)</span>
+                <span className="font-bold text-slate-900">Approx. 4 KM (4K)</span>
               </div>
             </div>
           </div>
@@ -250,7 +273,7 @@ export const MarathonRouteMap = ({ className = '' }) => {
 
       {isZoomOpen && (
         <div
-          className="fixed inset-0 z-50 bg-slate-950/90 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6"
+          className="fixed inset-0 z-50 bg-slate-950/90 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6 overflow-y-auto"
           onClick={() => setIsZoomOpen(false)}
           role="dialog"
           aria-modal="true"
@@ -269,7 +292,11 @@ export const MarathonRouteMap = ({ className = '' }) => {
               <X className="w-4 h-4" />
             </button>
             <img
-              src={routeMapImage}
+              src={mapSrc}
+              onError={(e) => {
+                e.currentTarget.onerror = null;
+                setMapSrc(routeMapImage);
+              }}
               alt="Anti-Drug Awareness Mini-Marathon 2027 Route Map"
               className="w-full h-auto max-h-[85vh] object-contain rounded-xl"
             />

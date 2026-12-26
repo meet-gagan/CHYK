@@ -117,9 +117,26 @@ const sevaBookingSchema = new mongoose.Schema(
       default: null,
       index: true,
     },
+    confirmedAt: {
+      type: Date,
+      default: null,
+    },
+    confirmedBy: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User',
+      default: null,
+    },
   },
-  { timestamps: true }
+  {
+    timestamps: true,
+    toJSON: { virtuals: true, id: false },
+    toObject: { virtuals: true, id: false },
+  }
 );
+
+sevaBookingSchema.virtual('passAvailable').get(function () {
+  return this.status === 'CONFIRMED' || this.status === 'COMPLETED';
+});
 
 sevaBookingSchema.index({ status: 1, createdAt: -1 });
 sevaBookingSchema.index({ bookingType: 1, status: 1, createdAt: -1 });

@@ -2,7 +2,6 @@
 @import "tailwindcss";
 
 :root {
-  /* Design Tokens derived from Color Palette */
   --navy: #07162D;
   --dark: #07162D;
   --cream: #FFF5E5;
@@ -17,13 +16,11 @@
   --purple: #5E4AB5;
   --pink: #E91E63;
   
-  /* Layout Tokens */
   --container-max: 1280px;
   --section-py-desktop: 80px;
   --section-py-tablet: 60px;
   --section-py-mobile: 40px;
 
-  /* Theme Variables (Light Mode Default) */
   --bg-primary: #FFF5E5;
   --bg-secondary: #FFFFFF;
   --bg-tertiary: #FFFDF9;
@@ -85,7 +82,6 @@ h1, h2, h3, h4, h5, h6, .font-heading {
   letter-spacing: -0.02em;
 }
 
-/* Prevent long unbroken text from forcing layout overflow without breaking normal words */
 p, h1, h2, h3, h4, h5, h6, a, span, button {
   overflow-wrap: break-word;
 }
@@ -96,7 +92,6 @@ img {
   display: block;
 }
 
-/* Global Container System */
 .container-custom {
   width: 100%;
   max-width: var(--container-max);
@@ -113,7 +108,6 @@ img {
   }
 }
 
-/* Section Padding Utility */
 .section-padding {
   padding-top: var(--section-py-desktop);
   padding-bottom: var(--section-py-desktop);
@@ -133,7 +127,6 @@ img {
   }
 }
 
-/* Custom Scrollbar */
 ::-webkit-scrollbar {
   width: 8px;
   height: 8px;
@@ -149,7 +142,6 @@ img {
   background: var(--orange-light);
 }
 
-/* Continuous Carousel Keyframes */
 @keyframes scrollRightToLeft {
   0% {
     transform: translateX(0);
@@ -169,7 +161,6 @@ img {
   animation-play-state: paused;
 }
 
-/* Transformation Gradient Utilities */
 .gradient-negative {
   background: linear-gradient(135deg, #1A1A1A 0%, #0B2340 100%);
   color: #FFFFFF;
@@ -204,7 +195,6 @@ img {
   border: 1px solid rgba(123, 63, 182, 0.3);
 }
 
-/* Glowing Accent Button */
 .btn-primary {
   background: linear-gradient(135deg, var(--orange) 0%, #E64A19 100%);
   color: #FFFFFF;
@@ -250,14 +240,11 @@ img {
   transform: translateY(-2px);
 }
 
-/* Card Design System */
-
-/* Standard Card: White background, subtle border, gentle shadow, flexible flex-col layout */
 .card-standard,
 .glass-card {
   background-color: #FFFFFF;
   border: 1px solid #E2E8F0;
-  border-radius: 1rem; /* 16px moderate classic radius */
+  border-radius: 1rem;
   box-shadow: 0 1px 3px 0 rgba(15, 23, 42, 0.05), 0 1px 2px -1px rgba(15, 23, 42, 0.05);
   display: flex;
   flex-direction: column;
@@ -274,7 +261,6 @@ img {
   box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.08), 0 8px 10px -6px rgba(15, 23, 42, 0.04);
 }
 
-/* Card Image Containers: 100% full-width, top-aligned, no blank gaps */
 .card-image-wrap {
   width: 100%;
   position: relative;
@@ -298,7 +284,6 @@ img {
   transform: scale(1.03);
 }
 
-/* Card Content Body: balanced padding, flex growth, clear hierarchy */
 .card-body {
   padding: 1.25rem 1.5rem;
   display: flex;
@@ -332,7 +317,6 @@ img {
   margin-bottom: 1rem;
 }
 
-/* Card Action / Footer Area: anchored to bottom */
 .card-footer {
   margin-top: auto;
   padding-top: 0.75rem;
@@ -342,7 +326,6 @@ img {
   justify-content: space-between;
 }
 
-/* Accent Card Borders */
 .card-accent-orange {
   border-left: 3px solid #EA580C !important;
 }

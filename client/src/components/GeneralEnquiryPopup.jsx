@@ -48,7 +48,6 @@ export const GeneralEnquiryPopup = ({ onClose, onUserInteracted, isAutoOpened })
     if (onUserInteracted) onUserInteracted();
   };
 
-  // Close on ESC key
   useEffect(() => {
     const handleKeyDown = (e) => {
       if (e.key === 'Escape' && onClose) {
@@ -59,7 +58,6 @@ export const GeneralEnquiryPopup = ({ onClose, onUserInteracted, isAutoOpened })
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [onClose]);
 
-  // Close on outside click while keeping the rest of the website visible and interactive
   useEffect(() => {
     const handleOutsideClick = (e) => {
       if (popupRef.current && !popupRef.current.contains(e.target)) {
@@ -137,7 +135,6 @@ export const GeneralEnquiryPopup = ({ onClose, onUserInteracted, isAutoOpened })
 
       if (res.data?.success) {
         setSubmitted(true);
-        // Persist submitted flag so it won't auto pop-up on future visits
         try {
           localStorage.setItem('chinmaya_general_enquiry_submitted', 'true');
         } catch {}

@@ -45,11 +45,21 @@ const API_BASE_URL = normalizeApiBaseUrl(
 export const ADMIN_AUTH_KEYS = {
   TOKEN: 'cma_admin_auth_token',
   USER: 'cma_admin_auth_user',
+  SUBADMIN_TOKEN: 'cma_subadmin_auth_token',
+  SUBADMIN_USER: 'cma_subadmin_auth_user',
 };
 
 export const getStoredAdminToken = () => {
   try {
     return localStorage.getItem(ADMIN_AUTH_KEYS.TOKEN) || '';
+  } catch {
+    return '';
+  }
+};
+
+export const getStoredSubAdminToken = () => {
+  try {
+    return localStorage.getItem(ADMIN_AUTH_KEYS.SUBADMIN_TOKEN) || '';
   } catch {
     return '';
   }
@@ -66,10 +76,28 @@ export const getStoredAdminUser = () => {
   }
 };
 
+export const getStoredSubAdminUser = () => {
+  try {
+    const saved = localStorage.getItem(ADMIN_AUTH_KEYS.SUBADMIN_USER);
+    if (!saved) return null;
+    const parsed = JSON.parse(saved);
+    return (parsed?.role || '').toLowerCase() === 'subadmin' ? parsed : null;
+  } catch {
+    return null;
+  }
+};
+
 export const setStoredAdminSession = (token, user) => {
   try {
     if (token) localStorage.setItem(ADMIN_AUTH_KEYS.TOKEN, token);
     if (user) localStorage.setItem(ADMIN_AUTH_KEYS.USER, JSON.stringify(user));
+  } catch {}
+};
+
+export const setStoredSubAdminSession = (token, user) => {
+  try {
+    if (token) localStorage.setItem(ADMIN_AUTH_KEYS.SUBADMIN_TOKEN, token);
+    if (user) localStorage.setItem(ADMIN_AUTH_KEYS.SUBADMIN_USER, JSON.stringify(user));
   } catch {}
 };
 
@@ -80,17 +108,34 @@ export const clearStoredAdminSession = () => {
   } catch {}
 };
 
+export const clearStoredSubAdminSession = () => {
+  try {
+    localStorage.removeItem(ADMIN_AUTH_KEYS.SUBADMIN_TOKEN);
+    localStorage.removeItem(ADMIN_AUTH_KEYS.SUBADMIN_USER);
+  } catch {}
+};
+
+const resolveAdminRequestScope = (config) => {
+  const explicitScope = config.headers?.['X-Auth-Scope'];
+  if (explicitScope === 'superadmin') return 'admin';
+  if (explicitScope === 'subadmin') return 'subadmin';
+  const currentPath = typeof window !== 'undefined' ? window.location.pathname : '';
+  if (currentPath.startsWith('/subadmin')) return 'subadmin';
+  if (explicitScope === 'admin') return 'admin';
+  return getStoredAdminToken() ? 'admin' : getStoredSubAdminToken() ? 'subadmin' : 'admin';
+};
+
 const adminApi = axios.create({
   baseURL: API_BASE_URL,
   headers: {
     'Content-Type': 'application/json',
-    'X-Auth-Scope': 'admin',
   },
 });
 
 adminApi.interceptors.request.use(
   (config) => {
-    const token = getStoredAdminToken();
+    const scope = resolveAdminRequestScope(config);
+    const token = scope === 'subadmin' ? getStoredSubAdminToken() : getStoredAdminToken();
     if (token && !config.headers.Authorization) {
       config.headers.Authorization = `Bearer ${token}`;
     }
@@ -107,12 +152,23 @@ adminApi.interceptors.request.use(
 adminApi.interceptors.response.use(
   (response) => response,
   (error) => {
-    if (error.response && (error.response.status === 401 || error.response.status === 403)) {
+    if (error.response && error.response.status === 401) {
       if (typeof window !== 'undefined') {
-        const isLoginPage = window.location.pathname === '/login' || window.location.pathname.endsWith('/login');
-        if (!isLoginPage && error.response.status === 401) {
-          clearStoredAdminSession();
-          window.location.href = '/login?error=session_expired';
+        const path = window.location.pathname;
+        const isLoginPage =
+          path === '/login' ||
+          path === '/admin/login' ||
+          path === '/subadmin/login' ||
+          path.endsWith('/login');
+        const scope = resolveAdminRequestScope(error.config || {});
+        if (!isLoginPage) {
+          if (scope === 'subadmin' || path.startsWith('/subadmin')) {
+            clearStoredSubAdminSession();
+            window.location.href = '/subadmin/login?error=session_expired';
+          } else {
+            clearStoredAdminSession();
+            window.location.href = '/login?error=session_expired';
+          }
         }
       }
     }
@@ -122,23 +178,43 @@ adminApi.interceptors.response.use(
 
 export const adminAuthService = {
   loginAdmin: (credentials) =>
-    adminApi.post('/auth/admin/login', credentials),
-  
-  verifySession: () =>
-    adminApi.get('/auth/verify', { headers: { 'X-Auth-Scope': 'admin' } }),
+    adminApi.post('/auth/admin/login', credentials, { headers: { 'X-Auth-Scope': 'superadmin' } }),
+
+  loginSubAdmin: (credentials) =>
+    adminApi.post('/auth/subadmin/login', credentials, { headers: { 'X-Auth-Scope': 'subadmin' } }),
+
+  verifySession: (scope = 'admin') =>
+    adminApi.get('/auth/verify', { headers: { 'X-Auth-Scope': scope === 'admin' ? 'superadmin' : scope } }),
+
+  verifySubAdmin: () =>
+    adminApi.get('/auth/subadmin/me', { headers: { 'X-Auth-Scope': 'subadmin' } }),
 
   getProfile: () =>
-    adminApi.get('/admin/profile'),
+    adminApi.get('/admin/profile', { headers: { 'X-Auth-Scope': 'superadmin' } }),
 
   updateProfile: (profileData) =>
-    adminApi.put('/admin/profile', profileData),
+    adminApi.put('/admin/profile', profileData, { headers: { 'X-Auth-Scope': 'superadmin' } }),
 
   changePassword: (passwordData) =>
-    adminApi.post('/auth/admin/change-password', passwordData),
+    adminApi.post('/auth/admin/change-password', passwordData, { headers: { 'X-Auth-Scope': 'superadmin' } }),
+};
+
+export const adminSubAdminService = {
+  getAll: () => adminApi.get('/admin/subadmins', { headers: { 'X-Auth-Scope': 'superadmin' } }),
+  create: (data) => adminApi.post('/admin/subadmins', data, { headers: { 'X-Auth-Scope': 'superadmin' } }),
+  update: (id, data) => adminApi.put(`/admin/subadmins/${id}`, data, { headers: { 'X-Auth-Scope': 'superadmin' } }),
+  toggle: (id) => adminApi.patch(`/admin/subadmins/${id}/toggle`, {}, { headers: { 'X-Auth-Scope': 'superadmin' } }),
+  remove: (id) => adminApi.delete(`/admin/subadmins/${id}`, { headers: { 'X-Auth-Scope': 'superadmin' } }),
+};
+
+export const adminSevaBookingService = {
+  getAllAdmin: (params) => adminApi.get('/seva-bookings/admin/all', { params }),
+  updateStatus: (id, status) => adminApi.patch(`/seva-bookings/admin/${id}/status`, { status }),
+  deleteBooking: (id) => adminApi.delete(`/seva-bookings/admin/${id}`),
 };
 
 export const adminStatsService = {
-  getStats: () => adminApi.get('/admin/dashboard-stats'),
+  getStats: () => adminApi.get('/admin/dashboard-stats', { params: { _t: Date.now() } }),
 };
 
 export const adminUserService = {
@@ -246,6 +322,8 @@ export const adminContactService = {
 export const adminThoughtService = {
   getThoughts: (params) => adminApi.get('/admin/thoughts', { params }),
   getStats: () => adminApi.get('/admin/thoughts/stats'),
+  createThought: (data) => adminApi.post('/admin/thoughts', data),
+  updateThought: (id, data) => adminApi.put(`/admin/thoughts/${id}`, data),
   approveThought: (id) => adminApi.patch(`/admin/thoughts/${id}/approve`),
   rejectThought: (id) => adminApi.delete(`/admin/thoughts/${id}`),
 };
@@ -261,7 +339,10 @@ export const adminWebContentService = {
     adminApi.post(`/admin/content/pages/${id}/images`, formData, {
       headers: { 'Content-Type': 'multipart/form-data' },
     }),
-  getPublicPage: (website, pageSlug) => adminApi.get(`/content/website/${website}/page/${pageSlug}`),
+  getPublicPage: (website, pageSlug) =>
+    adminApi.get(`/content/website/${website}/page/${pageSlug}`, {
+      params: { _t: Date.now() },
+    }),
 };
 
 export const adminGalleryService = {

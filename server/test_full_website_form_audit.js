@@ -34,7 +34,6 @@ async function runAuditTestSuite() {
   await new Promise((resolve) => server.listen(TEST_PORT, resolve));
   console.log(`✓ Test API running on port ${TEST_PORT}\n`);
 
-  // Unique test identifiers to cleanly query and clean up
   const auditSuffix = Date.now().toString(36).toUpperCase();
   const testPhoneUser = '9888800001';
   const testPhoneDonor = '9888800002';
@@ -42,12 +41,8 @@ async function runAuditTestSuite() {
   const testPhoneContact = '9888800004';
 
   try {
-    // -------------------------------------------------------------
-    // TEST 1: CONTACT US / LET'S CONNECT FORM (LetsConnectPage)
-    // -------------------------------------------------------------
     console.log('\n--- 1. AUDIT: Let\'s Connect / Contact Us Form ---');
     
-    // 1A. Valid Submission
     const contactPayload = {
       fullName: `Devotee Audit ${auditSuffix}`,
       email: `contact_${auditSuffix}@chinmayamissionadoni.org`,
@@ -64,7 +59,6 @@ async function runAuditTestSuite() {
     const dataContact = await resContact.json();
 
     if (resContact.status === 201 && dataContact.success && dataContact.data?._id) {
-      // Direct Database Query Verification
       const dbContact = await ContactMessage.findById(dataContact.data._id);
       const isSavedAccurately =
         dbContact &&
@@ -79,13 +73,11 @@ async function runAuditTestSuite() {
         Boolean(isSavedAccurately),
         `DB _id: ${dbContact?._id}`
       );
-      // Clean up test record
       await ContactMessage.findByIdAndDelete(dataContact.data._id);
     } else {
       recordResult('Let\'s Connect Form - Valid Submission', false, dataContact.message);
     }
 
-    // 1B. Missing Required Fields Validation
     const resContactInvalid = await fetch(`${BASE_URL}/contact`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -98,12 +90,8 @@ async function runAuditTestSuite() {
       `HTTP ${resContactInvalid.status}`
     );
 
-    // -------------------------------------------------------------
-    // TEST 2: VOLUNTEER SEVA MODAL FORM (VolunteerModal)
-    // -------------------------------------------------------------
     console.log('\n--- 2. AUDIT: Volunteer Application Form ---');
 
-    // 2A. Valid Submission
     const volunteerPayload = {
       fullName: `Seva Volunteer ${auditSuffix}`,
       dob: '1998-08-20',
@@ -120,7 +108,6 @@ async function runAuditTestSuite() {
     const dataVolunteer = await resVolunteer.json();
 
     if (resVolunteer.status === 201 && dataVolunteer.success && dataVolunteer.data?._id) {
-      // Direct Database Query Verification
       const dbVolunteer = await Volunteer.findById(dataVolunteer.data._id);
       const isSavedAccurately =
         dbVolunteer &&
@@ -135,13 +122,11 @@ async function runAuditTestSuite() {
         Boolean(isSavedAccurately),
         `DB _id: ${dbVolunteer?._id}`
       );
-      // Clean up test record
       await Volunteer.findByIdAndDelete(dataVolunteer.data._id);
     } else {
       recordResult('Volunteer Form - Valid Submission', false, dataVolunteer.message);
     }
 
-    // 2B. Validation: Invalid Phone Number
     const resVolInvalidPhone = await fetch(`${BASE_URL}/volunteers`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -153,9 +138,6 @@ async function runAuditTestSuite() {
       `HTTP ${resVolInvalidPhone.status}`
     );
 
-    // -------------------------------------------------------------
-    // TEST 3: TEMPLE SEVA BOOKING FORM (TempleSevaSection)
-    // -------------------------------------------------------------
     console.log('\n--- 3. AUDIT: Temple Seva Booking Form ---');
 
     const testUtrSeva = `UTRSEVA${auditSuffix}`;
@@ -186,7 +168,6 @@ async function runAuditTestSuite() {
     const dataSeva = await resSeva.json();
 
     if (resSeva.status === 201 && dataSeva.success && dataSeva.data?._id) {
-      // Direct Database Query Verification
       const dbSeva = await SevaBooking.findById(dataSeva.data._id);
       const isSaved =
         dbSeva &&
@@ -206,7 +187,6 @@ async function runAuditTestSuite() {
       recordResult('Temple Seva Booking - Valid Submission', false, dataSeva.message);
     }
 
-    // 3B. Duplicate UTR Prevention
     const resSevaDup = await fetch(`${BASE_URL}/seva-bookings`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -218,14 +198,10 @@ async function runAuditTestSuite() {
       `HTTP ${resSevaDup.status}`
     );
 
-    // Clean up test seva booking
     if (dataSeva.data?._id) {
       await SevaBooking.findByIdAndDelete(dataSeva.data._id);
     }
 
-    // -------------------------------------------------------------
-    // TEST 4: DEVOTEE CONTRIBUTION / DONATION FORM (DonationModal)
-    // -------------------------------------------------------------
     console.log('\n--- 4. AUDIT: Devotee Contribution / Donation Form ---');
 
     const testUtrDonation = `UTRDON${auditSuffix}`;
@@ -253,7 +229,6 @@ async function runAuditTestSuite() {
     const dataDonation = await resDonation.json();
 
     if (resDonation.status === 201 && dataDonation.success && dataDonation.data?._id) {
-      // Direct Database Query Verification
       const dbDonation = await SevaBooking.findById(dataDonation.data._id);
       const isSaved =
         dbDonation &&
@@ -272,19 +247,14 @@ async function runAuditTestSuite() {
       recordResult('Devotee Contribution - Valid Submission', false, dataDonation.message);
     }
 
-    // Clean up test donation
     if (dataDonation.data?._id) {
       await SevaBooking.findByIdAndDelete(dataDonation.data._id);
     }
 
-    // -------------------------------------------------------------
-    // TEST 5 & 6: USER SIGNUP & LOGIN (SignupPage & LoginPage)
-    // -------------------------------------------------------------
     console.log('\n--- 5 & 6. AUDIT: User Signup & Login Authentication ---');
 
     await User.deleteMany({ phone: testPhoneUser });
 
-    // 5A. Valid User Signup
     const signupPayload = {
       fullName: `Runner User ${auditSuffix}`,
       phone: testPhoneUser,
@@ -308,14 +278,13 @@ async function runAuditTestSuite() {
       createdUserId = dataSignup.data._id;
       userAuthToken = dataSignup.data.token;
 
-      // Direct Database Query Verification
       const dbUser = await User.findById(createdUserId);
       const isSaved =
         dbUser &&
         dbUser.phone === testPhoneUser &&
         dbUser.age === 26 &&
         dbUser.role === 'user' &&
-        dbUser.password !== signupPayload.password; // MUST BE HASHED BCRYPT
+        dbUser.password !== signupPayload.password;
 
       recordResult(
         'User Signup Form - Valid Registration & Encrypted Password in DB',
@@ -326,7 +295,6 @@ async function runAuditTestSuite() {
       recordResult('User Signup Form - Valid Registration', false, dataSignup.message);
     }
 
-    // 5B. Duplicate Phone Number Rejection
     const resSignupDup = await fetch(`${BASE_URL}/auth/signup`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -338,7 +306,6 @@ async function runAuditTestSuite() {
       `HTTP ${resSignupDup.status}`
     );
 
-    // 6A. User Login Authentication
     const resLogin = await fetch(`${BASE_URL}/auth/login`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -352,7 +319,6 @@ async function runAuditTestSuite() {
       `Token issued: ${Boolean(dataLogin.data?.token)}`
     );
 
-    // 6B. Invalid Password Rejection
     const resLoginBad = await fetch(`${BASE_URL}/auth/login`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -364,9 +330,6 @@ async function runAuditTestSuite() {
       `HTTP ${resLoginBad.status}`
     );
 
-    // -------------------------------------------------------------
-    // TEST 7: MARATHON INDIVIDUAL REGISTRATION (RegistrationPage)
-    // -------------------------------------------------------------
     console.log('\n--- 7. AUDIT: Marathon Individual Registration Form ---');
 
     await Registration.deleteMany({ contactNumber: testPhoneUser });
@@ -393,7 +356,6 @@ async function runAuditTestSuite() {
     const dataMarathon = await resMarathon.json();
 
     if (resMarathon.status === 201 && dataMarathon.success && dataMarathon.data?.registrationId) {
-      // Direct Database Query Verification
       const dbReg = await Registration.findOne({ registrationId: dataMarathon.data.registrationId });
       const isSaved =
         dbReg &&
@@ -411,7 +373,6 @@ async function runAuditTestSuite() {
       recordResult('Marathon Registration Form - Valid Submission', false, dataMarathon.message);
     }
 
-    // 7B. Concurrency / 15-Second Duplicate Submission Protection
     const resMarathonDup = await fetch(`${BASE_URL}/registrations/individual`, {
       method: 'POST',
       headers: {
@@ -421,7 +382,6 @@ async function runAuditTestSuite() {
       body: JSON.stringify(marathonPayload),
     });
     const dataMarathonDup = await resMarathonDup.json();
-    // In our service, duplicate within 15s safely returns the existing record without creating duplicate passes
     const isDebounced =
       dataMarathonDup.success &&
       dataMarathonDup.data?.registrationId === dataMarathon.data?.registrationId;
@@ -431,15 +391,10 @@ async function runAuditTestSuite() {
       `Matched existing: ${dataMarathonDup.data?.registrationId}`
     );
 
-    // Clean up test marathon registration
     await Registration.deleteMany({ contactNumber: testPhoneUser });
 
-    // -------------------------------------------------------------
-    // TEST 8: COMMUNITY STORY BOARD (YourThoughtsPage)
-    // -------------------------------------------------------------
     console.log('\n--- 8. AUDIT: Community Story Board Form ---');
 
-    // 8A. Valid Submission with User Authentication
     const thoughtPayload = {
       content: `Running for a drug-free, energetic Adoni! Clean living and self-discipline. [Audit ${auditSuffix}]`,
       color: 'yellow',
@@ -456,7 +411,6 @@ async function runAuditTestSuite() {
     const dataThought = await resThought.json();
 
     if (resThought.status === 201 && dataThought.success && dataThought.data?.id) {
-      // Direct Database Query Verification
       const dbThought = await Thought.findById(dataThought.data.id);
       const isSaved =
         dbThought &&
@@ -470,13 +424,11 @@ async function runAuditTestSuite() {
         Boolean(isSaved),
         `DB _id: ${dbThought?._id}`
       );
-      // Clean up test thought
       await Thought.findByIdAndDelete(dataThought.data.id);
     } else {
       recordResult('Story Board Form - Valid Thought Submission', false, dataThought.message);
     }
 
-    // 8B. Unauthorized Rejection Check
     const resThoughtAnon = await fetch(`${BASE_URL}/thoughts`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -488,9 +440,6 @@ async function runAuditTestSuite() {
       `HTTP ${resThoughtAnon.status}`
     );
 
-    // -------------------------------------------------------------
-    // TEST 9: ASK FAQ QUESTION FORM (FaqPage)
-    // -------------------------------------------------------------
     console.log('\n--- 9. AUDIT: Ask FAQ Question Form ---');
 
     const faqPayload = {
@@ -525,9 +474,6 @@ async function runAuditTestSuite() {
       recordResult('Ask FAQ Question Form - Submission', false, dataFaq.message);
     }
 
-    // -------------------------------------------------------------
-    // TEST 10: ADMIN EVENT CONFIGURATION (AdminDashboardPage)
-    // -------------------------------------------------------------
     console.log('\n--- 10. AUDIT: Admin Event Configuration Form ---');
 
     const adminUser = await User.findOne({ role: 'admin' });
@@ -559,16 +505,12 @@ async function runAuditTestSuite() {
         `Slogan updated in DB`
       );
 
-      // Revert slogan to original clean slogan
       dbConfig.slogan = 'WE RISE. WE RUN. WE RESIST.';
       await dbConfig.save();
     } else {
       recordResult('Admin Event Control Form - Update', false, dataConfig.message);
     }
 
-    // -------------------------------------------------------------
-    // TEST 11: USER / ADMIN CHANGE PASSWORD FORM (ProfilePage / AdminDashboardPage)
-    // -------------------------------------------------------------
     console.log('\n--- 11. AUDIT: Change Password Form ---');
 
     const resChangePwd = await fetch(`${BASE_URL}/auth/change-password`, {
@@ -586,7 +528,6 @@ async function runAuditTestSuite() {
     const dataChangePwd = await resChangePwd.json();
 
     if (resChangePwd.status === 200 && dataChangePwd.success) {
-      // Verify login works with the NEW password
       const resNewLogin = await fetch(`${BASE_URL}/auth/login`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -602,7 +543,6 @@ async function runAuditTestSuite() {
       recordResult('Change Password Form - Password Update', false, dataChangePwd.message);
     }
 
-    // Clean up test user
     await User.findByIdAndDelete(createdUserId);
 
   } catch (err) {

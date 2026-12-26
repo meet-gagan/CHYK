@@ -597,7 +597,7 @@ export const UpdateContentPage = () => {
             </p>
           </div>
 
-          <div className="min-w-[280px] sm:min-w-[340px] space-y-2">
+          <div className="w-full lg:w-auto sm:min-w-[340px] space-y-2">
             <label className="text-xs font-extrabold text-cyan-300 uppercase tracking-wider block">
               SELECT TARGET WEBSITE:
             </label>
@@ -1050,8 +1050,8 @@ export const UpdateContentPage = () => {
       )}
 
       {isAddPageModalOpen && (
-        <div className="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4">
-          <div className="bg-[#1C2541] border border-white/10 rounded-3xl max-w-md w-full p-6 space-y-4 text-white">
+        <div className="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4 overflow-y-auto">
+          <div className="bg-[#1C2541] border border-white/10 rounded-3xl max-w-md w-full p-6 space-y-4 text-white my-auto max-h-[90vh] overflow-y-auto">
             <h3 className="text-base font-black">Add New Content Page</h3>
             <form onSubmit={handleCreatePage} className="space-y-3">
               <input

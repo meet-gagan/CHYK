@@ -22,7 +22,6 @@ async function runTests() {
   const BASE_URL = 'http://localhost:5099/api';
 
   try {
-    // 1. Check existing users and role enum
     console.log('\n--- TEST 1: Role System & User Schema Check ---');
     const users = await User.find({}).lean();
     console.log(`Found ${users.length} total user accounts:`);
@@ -36,12 +35,10 @@ async function runTests() {
     }
     console.log('✓ PASS: All accounts strictly conform to ADMIN and USER roles (no SUPER_ADMIN).');
 
-    // 2. Test Admin Login Endpoint
     console.log('\n--- TEST 2: Admin Login Authentication ---');
     const adminUser = await User.findOne({ role: 'admin' });
     if (!adminUser) throw new Error('No admin user in database to test');
 
-    // Find a normal user
     const normalUser = await User.findOne({ role: 'user' });
     if (!normalUser) throw new Error('No normal user in database to test');
 
@@ -53,14 +50,12 @@ async function runTests() {
     const adminLoginJson = await adminLoginRes.json();
     console.log(`Admin Login Attempt Status: ${adminLoginRes.status}`);
 
-    // If password is not password123, generate token directly for test admin
     let adminToken = adminLoginJson.data?.token;
     if (!adminToken) {
       adminToken = jwt.sign({ id: adminUser._id, role: 'admin' }, JWT_SECRET, { expiresIn: '1d' });
     }
     console.log('✓ Admin Token acquired for test admin user.');
 
-    // 3. Test Normal User trying to access Admin Login
     console.log('\n--- TEST 3: Normal User Denied at Admin Login ---');
     const normalUserLoginRes = await fetch(`${BASE_URL}/auth/admin/login`, {
       method: 'POST',
@@ -73,7 +68,6 @@ async function runTests() {
     }
     console.log('✓ PASS: Normal user rejected from admin login.');
 
-    // 4. Test Normal User Bearer Token on Protected Admin Route
     console.log('\n--- TEST 4: Normal User Token on Protected Admin Endpoints ---');
     const normalToken = jwt.sign({ id: normalUser._id, role: 'user' }, JWT_SECRET, { expiresIn: '1d' });
 
@@ -86,7 +80,6 @@ async function runTests() {
     }
     console.log('✓ PASS: Server-side RBAC correctly returned 403 Forbidden.');
 
-    // 5. Test Admin Token on Protected Admin Endpoints
     console.log('\n--- TEST 5: Admin Token Access to Admin Users & Stats ---');
     const usersListRes = await fetch(`${BASE_URL}/admin/users?page=1&limit=10`, {
       headers: { Authorization: `Bearer ${adminToken}` },
@@ -98,7 +91,6 @@ async function runTests() {
     }
     console.log('✓ PASS: Admin successfully fetched user management directory.');
 
-    // 6. Test Admin Profile Endpoint
     console.log('\n--- TEST 6: Dedicated Admin Profile API ---');
     const profileRes = await fetch(`${BASE_URL}/admin/profile`, {
       headers: { Authorization: `Bearer ${adminToken}` },
@@ -110,13 +102,10 @@ async function runTests() {
     }
     console.log('✓ PASS: Admin Profile correctly verified.');
 
-    // 7. Test Database Persistence & Deletion of Registration
     console.log('\n--- TEST 7: Database Persistence & Deletion Verification ---');
     const testRegId = `CMA2026IN9999`;
-    // Clean up any stale test record first
     await Registration.deleteOne({ registrationId: testRegId });
 
-    // Create test record directly
     const createdReg = await Registration.create({
       registrationId: testRegId,
       fullName: 'Test Participant Deletion',
@@ -129,12 +118,10 @@ async function runTests() {
     });
     console.log(`Created test registration: ${createdReg.registrationId} in MongoDB.`);
 
-    // Verify it exists
     const existsBefore = await Registration.findOne({ registrationId: testRegId });
     if (!existsBefore) throw new Error('Failed to create test registration');
     console.log(`Confirmed record exists in DB: ${existsBefore.fullName}`);
 
-    // Call Admin Delete Endpoint
     const deleteRes = await fetch(`${BASE_URL}/admin/registrations/${testRegId}`, {
       method: 'DELETE',
       headers: { Authorization: `Bearer ${adminToken}` },
@@ -145,14 +132,12 @@ async function runTests() {
       throw new Error('FAILED: Delete API returned error');
     }
 
-    // Verify record is permanently deleted from MongoDB
     const existsAfter = await Registration.findOne({ registrationId: testRegId });
     if (existsAfter) {
       throw new Error('FAILED: Record still exists in MongoDB after deletion!');
     }
     console.log('✓ PASS: Registration permanently deleted from MongoDB and verified!');
 
-    // 8. Test Protection Against Demoting/Deleting Last Admin
     console.log('\n--- TEST 8: Last Admin Protection Safeguards ---');
     const selfDeleteRes = await fetch(`${BASE_URL}/admin/users/${adminUser._id}`, {
       method: 'DELETE',

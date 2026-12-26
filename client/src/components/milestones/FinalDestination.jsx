@@ -1,10 +1,6 @@
 import React from 'react';
 import { ChevronUp, Flag, Sparkles } from 'lucide-react';
 
-/**
- * Final Destination Component
- * The terminal station of the journey through the history of Chinmaya Mission.
- */
 export const FinalDestination = ({ onRestartJourney }) => {
   return (
     <div className="relative mt-20 pt-10 text-center max-w-4xl mx-auto px-4 z-20">

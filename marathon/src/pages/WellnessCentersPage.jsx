@@ -75,7 +75,6 @@ export const WellnessCentersPage = () => {
         setTimeout(() => setCopiedAddressId(null), 2000);
       }
     } catch {
-      // Fallback if clipboard API is constrained
       setCopiedAddressId(id);
       setTimeout(() => setCopiedAddressId(null), 2000);
     }

@@ -1,7 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { X, ChevronLeft, ChevronRight, ZoomIn } from 'lucide-react';
 
-// Default 7 poster visuals shown when backend banners are loading or empty
 const DEFAULT_POSTERS = [
   {
     id: 'p1',
@@ -57,15 +56,12 @@ const DEFAULT_POSTERS = [
 export const ContinuousVerticalBannerSlider = ({ banners = [] }) => {
   const [activeModalIndex, setActiveModalIndex] = useState(null);
 
-  // Filter out placeholder 'Vertical Poster' items
   const cleanBanners = (banners || []).filter(
     (b) => !/^Vertical Poster/i.test(b.title || '')
   );
   const itemsToDisplay = cleanBanners.length > 0 ? cleanBanners : DEFAULT_POSTERS;
-  // Duplicate list to guarantee seamless infinite loop from right to left
   const duplicatedItems = [...itemsToDisplay, ...itemsToDisplay];
 
-  // Lock background scroll and listen for keyboard navigation when popup is open
   useEffect(() => {
     if (activeModalIndex !== null) {
       const prevOverflow = document.body.style.overflow;

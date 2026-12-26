@@ -2,10 +2,6 @@ import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { GeneralEnquiryPopup } from './GeneralEnquiryPopup';
 import './FloatingGeneralEnquiry.css';
 
-/**
- * Fixed floating General Enquiries button and corner popup widget.
- * Auto-opens for 10 seconds on initial visit unless already submitted.
- */
 export const FloatingGeneralEnquiry = () => {
   const [isOpen, setIsOpen] = useState(false);
   const [isAutoOpened, setIsAutoOpened] = useState(false);
@@ -17,7 +13,6 @@ export const FloatingGeneralEnquiry = () => {
         localStorage.getItem('chinmaya_general_enquiry_submitted') === 'true';
 
       if (!alreadySubmitted) {
-        // Delay briefly so initial page paint completes before auto-opening
         const openTimer = setTimeout(() => {
           setIsOpen(true);
           setIsAutoOpened(true);

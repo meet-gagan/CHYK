@@ -21,7 +21,13 @@ export const SectionRenderer = ({ section, eventConfig, activities, faqs }) => {
 
   switch (section.type) {
     case 'hero': {
-      const heroGraphicUrl = heroRunnersImage;
+      const heroGraphicUrl =
+        section.imageUrl &&
+        typeof section.imageUrl === 'string' &&
+        !section.imageUrl.startsWith('data:') &&
+        !/\/assets\/images\/hero-runners-(?:graphic|chyk-2026)\.png$/i.test(section.imageUrl)
+          ? section.imageUrl
+          : heroRunnersImage;
 
       const rawSubtitle = section.subtitle || '';
       const displaySubtitle =
@@ -44,14 +50,14 @@ export const SectionRenderer = ({ section, eventConfig, activities, faqs }) => {
             <img
               src={heroGraphicUrl}
               alt={section.title || 'Anti-Drug Movement Marathon Runners'}
-              className="w-full h-full object-cover object-[center_right] lg:object-right"
+              className="w-full h-full object-cover object-[center_14%] lg:object-[right_14%]"
               onError={(e) => {
-                e.target.onerror = null;
-                e.target.src = heroRunnersImage;
+                e.currentTarget.onerror = null;
+                e.currentTarget.src = heroRunnersImage;
               }}
             />
-            <div className="absolute inset-0 bg-gradient-to-r from-[#FFFDF9] via-[#FFFDF9]/90 md:via-[#FFFDF9]/80 to-[#FFFDF9]/25 lg:to-transparent" />
-            <div className="absolute inset-0 bg-gradient-to-t from-[#FFFDF9]/80 via-transparent to-[#FFFDF9]/40" />
+            <div className="absolute inset-0 bg-gradient-to-r from-[#FFFDF9] via-[#FFFDF9]/85 md:via-[#FFFDF9]/65 to-transparent" />
+            <div className="absolute inset-0 bg-gradient-to-t from-[#FFFDF9]/45 via-transparent to-[#FFFDF9]/20" />
           </div>
 
           <div className="max-w-7xl mx-auto w-full flex flex-col md:flex-row items-center justify-between py-6 sm:py-8 md:py-12 lg:py-14 relative z-10 px-4 sm:px-6 lg:px-8 gap-8">
@@ -117,9 +123,10 @@ export const SectionRenderer = ({ section, eventConfig, activities, faqs }) => {
                 <img
                   src={heroGraphicUrl}
                   alt={section.title || 'Anti-Drug Movement Marathon Runners'}
-                  className="w-full h-auto max-h-[220px] sm:max-h-[300px] object-cover block"
+                  className="w-full h-auto max-h-[220px] sm:max-h-[300px] object-cover object-[center_20%] block"
                   onError={(e) => {
-                    e.target.src = heroRunnersImage;
+                    e.currentTarget.onerror = null;
+                    e.currentTarget.src = heroRunnersImage;
                   }}
                 />
               </div>

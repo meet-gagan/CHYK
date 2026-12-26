@@ -52,13 +52,10 @@ const clientDistPath = candidateDistPaths.find(
 
 const app = express();
 
-// Trust reverse proxies (Vercel, Render, Hostinger Nginx / LiteSpeed)
 app.set('trust proxy', 1);
 
-// Security Headers & CORS
 app.use(helmet({ crossOriginResourcePolicy: false }));
 
-// Merge env origins with hardcoded ones (sanitizing trailing slashes)
 const envOrigins = [
   ...(process.env.ALLOWED_ORIGINS
     ? process.env.ALLOWED_ORIGINS.split(',').map((o) => o.trim().replace(/\/+$/, '')).filter(Boolean)
@@ -85,13 +82,11 @@ const allowedOriginsSet = new Set([
   ...envOrigins,
 ]);
 
-// Regex: allow ALL Vercel & Netlify preview/production URLs (e.g. client-*.vercel.app, chyk.vercel.app)
 const vercelPattern = /^https:\/\/([a-z0-9_-]+)\.vercel\.app$/i;
 const netlifyPattern = /^https:\/\/([a-z0-9_-]+)\.netlify\.app$/i;
 
 const corsOptions = {
   origin: (origin, callback) => {
-    // Allow requests with no origin (curl, mobile apps, Render health checks)
     if (!origin) return callback(null, true);
     const sanitized = origin.replace(/\/+$/, '');
 
@@ -123,7 +118,6 @@ app.options('*', cors(corsOptions));
 app.use(express.json({ limit: '20mb' }));
 app.use(express.urlencoded({ extended: true, limit: '20mb' }));
 
-// Production Health & Load Balancer Readiness Check
 const healthHandler = (req, res) => {
   const dbStatus = isDBConnected();
   const statusCode = dbStatus ? 200 : 503;
@@ -141,12 +135,10 @@ const healthHandler = (req, res) => {
 
 app.get(['/api/health', '/health'], healthHandler);
 
-// When running without client dist, fallback root to health check
 if (!clientDistPath) {
   app.get('/', healthHandler);
 }
 
-// Mount API Routes (under /api/* and fallback for root when standalone)
 const routes = [
   { path: 'auth', router: authRoutes },
   { path: 'marathon/auth', router: marathonAuthRoutes },
@@ -184,13 +176,11 @@ const routes = [
 
 routes.forEach(({ path: routePath, router }) => {
   app.use(`/api/${routePath}`, router);
-  // Only mount at root if client dist is not being served to prevent collision with SPA
   if (!clientDistPath) {
     app.use(`/${routePath}`, router);
   }
 });
 
-// Serve client static build files
 if (clientDistPath) {
   app.use(
     express.static(clientDistPath, {
@@ -200,7 +190,6 @@ if (clientDistPath) {
   );
 }
 
-// Global API 404 handler
 app.all(['/api', '/api/*'], (req, res) => {
   res.status(404).json({
     success: false,
@@ -209,11 +198,9 @@ app.all(['/api', '/api/*'], (req, res) => {
   });
 });
 
-// Single Page Application (SPA) Catch-all for Client Routing
 if (clientDistPath) {
   const indexHtmlPath = path.join(clientDistPath, 'index.html');
   app.get('*', (req, res, next) => {
-    // If request has a file extension and wasn't matched by express.static, return 404
     const ext = path.extname(req.path);
     if (ext && ext !== '.html') {
       return res.status(404).send('Asset not found');
@@ -227,7 +214,6 @@ if (clientDistPath) {
   });
 }
 
-// Global 404 Route for remaining unhandled requests
 app.use((req, res) => {
   res.status(404).json({
     success: false,
@@ -236,7 +222,6 @@ app.use((req, res) => {
   });
 });
 
-// Global error handler
 app.use((err, req, res, _next) => {
   console.error('[Global Express Error]:', err.stack || err.message);
 

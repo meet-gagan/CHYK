@@ -1,8 +1,8 @@
 import Thought from '../models/Thought.js';
 import User from '../models/User.js';
 import MarathonUser from '../models/MarathonUser.js';
+import SubAdmin from '../models/SubAdmin.js';
 
-// Available pastel sticky note colors for the editorial Story Board
 const VALID_COLORS = ['sky', 'yellow', 'coral', 'mint', 'lavender', 'peach', 'cream'];
 
 const escapeRegex = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -17,11 +17,6 @@ const formatMarathonAuthor = (mu) => ({
   role: 'marathon_user',
 });
 
-/**
- * @desc   Create a new thought submission (User)
- * @route  POST /api/thoughts
- * @access Private (Authenticated User)
- */
 export const createThought = async (req, res) => {
   try {
     const actor = req.marathonUser || req.user;
@@ -69,7 +64,6 @@ export const createThought = async (req, res) => {
       });
     }
 
-    // Use requested color if valid, otherwise assign a random palette color
     const selectedColor = VALID_COLORS.includes(color)
       ? color
       : VALID_COLORS[Math.floor(Math.random() * VALID_COLORS.length)];
@@ -82,7 +76,6 @@ export const createThought = async (req, res) => {
       status: 'PENDING',
     });
 
-    // PRIVACY: Explicitly return only safe confirmation data (NO author details)
     return res.status(201).json({
       success: true,
       message: 'Thank you for sharing your thoughts! Your submission is awaiting review.',
@@ -103,11 +96,6 @@ export const createThought = async (req, res) => {
   }
 };
 
-/**
- * @desc   Get approved thoughts for public Story Board (Anonymous)
- * @route  GET /api/thoughts
- * @access Public
- */
 export const getApprovedThoughts = async (req, res) => {
   try {
     const page = Math.max(1, parseInt(req.query.page, 10) || 1);
@@ -118,9 +106,6 @@ export const getApprovedThoughts = async (req, res) => {
 
     const total = await Thought.countDocuments(query);
 
-    // CRITICAL PRIVACY RULE:
-    // Explicitly select ONLY public fields: _id, content, color, createdAt.
-    // NEVER select or return user, reviewedBy, reviewedAt, or personal fields.
     const thoughts = await Thought.find(query)
       .select('_id content color createdAt')
       .sort({ createdAt: -1 })
@@ -148,11 +133,6 @@ export const getApprovedThoughts = async (req, res) => {
   }
 };
 
-/**
- * @desc   Get single approved thought by ID (Anonymous)
- * @route  GET /api/thoughts/:id
- * @access Public
- */
 export const getApprovedThoughtById = async (req, res) => {
   try {
     const { id } = req.params;
@@ -183,11 +163,6 @@ export const getApprovedThoughtById = async (req, res) => {
   }
 };
 
-/**
- * @desc   Get thought submissions for moderation (Admin only)
- * @route  GET /api/admin/thoughts
- * @access Private (Admin)
- */
 export const getAdminThoughts = async (req, res) => {
   try {
     const page = Math.max(1, parseInt(req.query.page, 10) || 1);
@@ -219,30 +194,54 @@ export const getAdminThoughts = async (req, res) => {
       .filter(Boolean);
 
     if (rawAuthorIds.length > 0) {
-      const [mUsers, mainUsers] = await Promise.all([
+      const [mUsers, mainUsers, subAdminUsers] = await Promise.all([
         MarathonUser.find({ _id: { $in: rawAuthorIds } })
           .select('full_name email phone profession')
           .lean(),
         User.find({ _id: { $in: rawAuthorIds } })
           .select('fullName email phone profession role')
           .lean(),
+        SubAdmin.find({ _id: { $in: rawAuthorIds } })
+          .select('fullName roleName email')
+          .lean(),
       ]);
 
       const mMap = new Map(mUsers.map((u) => [u._id.toString(), u]));
       const mainMap = new Map(mainUsers.map((u) => [u._id.toString(), u]));
+      const subMap = new Map(subAdminUsers.map((u) => [u._id.toString(), u]));
 
       for (const t of thoughts) {
+        if (!t.reviewedBy && t.reviewedByName) {
+          t.reviewedBy = { fullName: t.reviewedByName };
+        }
         const rawId = typeof t.user === 'object' && t.user?._id ? t.user._id.toString() : t.user?.toString();
         if (!rawId) continue;
 
         if (t.userSource === 'marathon' && mMap.has(rawId)) {
           t.user = formatMarathonAuthor(mMap.get(rawId));
+        } else if (t.userSource === 'subadmin' && subMap.has(rawId)) {
+          const sa = subMap.get(rawId);
+          t.user = {
+            _id: sa._id,
+            fullName: t.authorName || sa.fullName || sa.roleName || sa.email,
+            email: sa.email,
+            role: 'subadmin',
+          };
         } else if (mainMap.has(rawId)) {
-          t.user = mainMap.get(rawId);
+          const mu = mainMap.get(rawId);
+          t.user = t.authorName ? { ...mu, fullName: t.authorName } : mu;
         } else if (mMap.has(rawId)) {
           t.user = formatMarathonAuthor(mMap.get(rawId));
+        } else if (subMap.has(rawId)) {
+          const sa = subMap.get(rawId);
+          t.user = {
+            _id: sa._id,
+            fullName: t.authorName || sa.fullName || sa.roleName || sa.email,
+            email: sa.email,
+            role: 'subadmin',
+          };
         } else {
-          t.user = null;
+          t.user = t.authorName ? { fullName: t.authorName } : null;
         }
       }
     }
@@ -267,11 +266,6 @@ export const getAdminThoughts = async (req, res) => {
   }
 };
 
-/**
- * @desc   Get moderation statistics for Story Board (Admin only)
- * @route  GET /api/admin/thoughts/stats
- * @access Private (Admin)
- */
 export const getAdminThoughtStats = async (req, res) => {
   try {
     const [total, pending, approved] = await Promise.all([
@@ -298,11 +292,6 @@ export const getAdminThoughtStats = async (req, res) => {
   }
 };
 
-/**
- * @desc   Approve a pending thought (Admin only)
- * @route  PATCH /api/admin/thoughts/:id/approve
- * @access Private (Admin)
- */
 export const approveThought = async (req, res) => {
   try {
     const { id } = req.params;
@@ -319,6 +308,7 @@ export const approveThought = async (req, res) => {
 
     thought.status = 'APPROVED';
     thought.reviewedBy = req.user._id;
+    thought.reviewedByName = req.user.fullName || req.user.email || 'Admin';
     thought.reviewedAt = new Date();
 
     await thought.save();
@@ -353,11 +343,6 @@ export const approveThought = async (req, res) => {
   }
 };
 
-/**
- * @desc   Reject and permanently delete a thought submission (Admin only)
- * @route  DELETE /api/admin/thoughts/:id
- * @access Private (Admin)
- */
 export const rejectThought = async (req, res) => {
   try {
     const { id } = req.params;
@@ -372,7 +357,6 @@ export const rejectThought = async (req, res) => {
       });
     }
 
-    // Policy requirement: permanently delete rejected thought so it is never published
     await Thought.findByIdAndDelete(id);
 
     return res.status(200).json({
@@ -386,6 +370,113 @@ export const rejectThought = async (req, res) => {
       success: false,
       message: 'Failed to delete thought submission.',
       errorCode: 'REJECT_FAILED',
+    });
+  }
+};
+
+export const createAdminThought = async (req, res) => {
+  try {
+    const { content, color, status, authorName } = req.body;
+    const trimmedContent = typeof content === 'string' ? content.trim() : '';
+    if (trimmedContent.length < 3 || trimmedContent.length > 2000) {
+      return res.status(400).json({
+        success: false,
+        message: 'Thought content must be between 3 and 2,000 characters.',
+      });
+    }
+
+    const selectedColor = VALID_COLORS.includes(color) ? color : 'yellow';
+    const nextStatus = status && ['PENDING', 'APPROVED'].includes(status.toUpperCase())
+      ? status.toUpperCase()
+      : 'APPROVED';
+    const actorName = (authorName || '').toString().trim() || req.user.fullName || req.user.email || 'Administrator';
+
+    const thought = await Thought.create({
+      user: req.user._id,
+      userSource: req.user?.role === 'subadmin' ? 'subadmin' : 'admin',
+      authorName: actorName,
+      content: trimmedContent,
+      color: selectedColor,
+      status: nextStatus,
+      reviewedBy: nextStatus === 'APPROVED' ? req.user._id : null,
+      reviewedByName: nextStatus === 'APPROVED' ? req.user.fullName || req.user.email || 'Admin' : '',
+      reviewedAt: nextStatus === 'APPROVED' ? new Date() : null,
+    });
+
+    const plain = thought.toObject();
+    plain.user = {
+      _id: req.user._id,
+      fullName: actorName,
+      email: req.user.email,
+      role: req.user.role,
+    };
+
+    return res.status(201).json({
+      success: true,
+      message: 'Story Board thought created successfully.',
+      data: plain,
+    });
+  } catch (error) {
+    return res.status(500).json({
+      success: false,
+      message: error.message || 'Failed to create thought.',
+    });
+  }
+};
+
+export const updateAdminThought = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { content, color, status, authorName } = req.body;
+
+    const thought = await Thought.findById(id);
+    if (!thought) {
+      return res.status(404).json({
+        success: false,
+        message: 'Thought not found.',
+      });
+    }
+
+    if (content !== undefined) {
+      const trimmed = typeof content === 'string' ? content.trim() : '';
+      if (trimmed.length < 3 || trimmed.length > 2000) {
+        return res.status(400).json({
+          success: false,
+          message: 'Thought content must be between 3 and 2,000 characters.',
+        });
+      }
+      thought.content = trimmed;
+    }
+
+    if (color !== undefined && VALID_COLORS.includes(color)) {
+      thought.color = color;
+    }
+
+    if (authorName !== undefined) {
+      thought.authorName = authorName.toString().trim();
+    }
+
+    if (status !== undefined && ['PENDING', 'APPROVED'].includes(status.toUpperCase())) {
+      const nextStatus = status.toUpperCase();
+      thought.status = nextStatus;
+      if (nextStatus === 'APPROVED') {
+        thought.reviewedBy = req.user._id;
+        thought.reviewedByName = req.user.fullName || req.user.email || 'Admin';
+        thought.reviewedAt = new Date();
+      }
+    }
+
+    await thought.save();
+
+    return res.status(200).json({
+      success: true,
+      message: 'Story Board thought updated successfully.',
+      data: thought,
+    });
+  } catch (error) {
+    return res.status(500).json({
+      success: false,
+      message: error.message || 'Failed to update thought.',
     });
   }
 };

@@ -2,9 +2,6 @@ import GeneralEnquiry from '../models/GeneralEnquiry.js';
 
 const escapeRegex = (str) => str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
-// @desc    Submit a new General Enquiry from homepage pop-up
-// @route   POST /api/general-enquiry
-// @access  Public
 export const submitGeneralEnquiry = async (req, res) => {
   try {
     const name = (req.body.name || req.body.fullName || '').trim();
@@ -66,9 +63,6 @@ export const submitGeneralEnquiry = async (req, res) => {
   }
 };
 
-// @desc    Get all general enquiries for Admin Panel
-// @route   GET /api/general-enquiry
-// @access  Admin
 export const getGeneralEnquiriesAdmin = async (req, res) => {
   try {
     const { search, status } = req.query;
@@ -106,9 +100,6 @@ export const getGeneralEnquiriesAdmin = async (req, res) => {
   }
 };
 
-// @desc    Update status of an enquiry (NEW, READ, RESPONDED)
-// @route   PATCH /api/general-enquiry/:id/status
-// @access  Admin
 export const updateGeneralEnquiryStatus = async (req, res) => {
   try {
     const { id } = req.params;
@@ -153,9 +144,6 @@ export const updateGeneralEnquiryStatus = async (req, res) => {
   }
 };
 
-// @desc    Delete an enquiry
-// @route   DELETE /api/general-enquiry/:id
-// @access  Admin
 export const deleteGeneralEnquiry = async (req, res) => {
   try {
     const { id } = req.params;

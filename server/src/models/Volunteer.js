@@ -4,10 +4,10 @@ const volunteerSchema = new mongoose.Schema(
   {
     userId: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null, index: true },
     fullName: { type: String, required: true, trim: true },
-    dob: { type: String, required: true, trim: true }, // Stored as YYYY-MM-DD or formatted string
+    dob: { type: String, required: true, trim: true },
     phone: { type: String, required: true, trim: true },
     email: { type: String, required: true, trim: true, lowercase: true },
-    interest: { type: String, required: true, trim: true }, // What is your interest in volunteering?
+    interest: { type: String, required: true, trim: true },
     status: {
       type: String,
       enum: ['NEW', 'CONTACTED', 'APPROVED', 'ARCHIVED'],

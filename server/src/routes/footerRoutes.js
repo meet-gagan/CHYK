@@ -12,11 +12,9 @@ import { requireAdmin } from '../middleware/adminMiddleware.js';
 
 const router = express.Router();
 
-// Public Route
 router.get('/', getPublicFooter);
 router.get('/public', getPublicFooter);
 
-// Admin Protected Routes
 router.get('/admin/all', protect, requireAdmin, getAllAdminFooters);
 router.get('/admin', protect, requireAdmin, getAdminFooter);
 router.post('/admin', protect, requireAdmin, createFooter);

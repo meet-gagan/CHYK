@@ -1,5 +1,3 @@
-/* Sacred image gallery styles (white background theme) */
-
 .gallery-page-container {
   --bg-0: #FFFFFF;
   --bg-1: #F8FAFC;
@@ -56,7 +54,6 @@
   }
 }
 
-/* Breadcrumb Sub-Nav */
 .gallery-subnav {
   display: flex;
   justify-content: space-between;
@@ -112,7 +109,6 @@
   border-color: var(--gold);
 }
 
-/* Hero Section */
 .gallery-hero {
   position: relative;
   text-align: center;
@@ -160,7 +156,6 @@
   line-height: 1.6;
 }
 
-/* Controls Bar (Sticky) */
 .gallery-controls-bar {
   position: sticky;
   top: 64px;
@@ -190,7 +185,6 @@
   flex-wrap: wrap;
 }
 
-/* Search Box */
 .gallery-search-box {
   position: relative;
   flex: 1 1 200px;
@@ -246,7 +240,6 @@
   color: var(--gold);
 }
 
-/* Category Filter Pills */
 .gallery-pills {
   display: flex;
   gap: 8px;
@@ -291,7 +284,6 @@
   font-family: var(--f-mono);
 }
 
-/* Grid Layout */
 .gallery-images-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
@@ -306,7 +298,6 @@
   }
 }
 
-/* Image Card */
 .gallery-image-card {
   background: #FFFFFF;
   border: 1px solid rgba(7, 22, 45, 0.1);
@@ -321,7 +312,6 @@
   flex-direction: column;
 }
 
-/* Kakatiya Ornamental Corners */
 .gallery-image-card::before,
 .gallery-image-card::after {
   content: "";
@@ -354,7 +344,6 @@
   box-shadow: 0 16px 36px -4px rgba(7, 22, 45, 0.12), 0 0 24px var(--gold-glow);
 }
 
-/* Thumbnail - Full Image Totally Visible */
 .gallery-thumb-wrap {
   position: relative;
   width: 100%;
@@ -430,7 +419,6 @@
   transform: translateY(0);
 }
 
-/* Card Body */
 .gallery-card-body {
   padding: 22px 24px;
   display: flex;
@@ -469,7 +457,6 @@
   margin-top: 6px;
 }
 
-/* Card Footer */
 .gallery-card-footer {
   border-top: 1px solid var(--line-soft);
   padding-top: 14px;
@@ -517,7 +504,6 @@
   background: rgba(240, 68, 29, 0.06);
 }
 
-/* Empty State */
 .gallery-empty-state {
   text-align: center;
   padding: 90px 24px;
@@ -539,7 +525,6 @@
   margin-bottom: 12px;
 }
 
-/* Lightbox Modal */
 .gallery-lightbox-backdrop {
   position: fixed;
   inset: 0;
@@ -693,8 +678,6 @@
   background: var(--gold-soft);
   box-shadow: 0 4px 16px var(--gold-glow);
 }
-
-/* Collections and folders grid */
 
 .gallery-collections-grid {
   display: grid;
@@ -880,8 +863,6 @@
   color: var(--gold-soft);
 }
 
-/* Breadcrumbs and folder details header */
-
 .gallery-breadcrumbs {
   display: flex;
   align-items: center;
@@ -943,7 +924,6 @@
   margin-bottom: 16px;
 }
 
-/* Video Card indicator */
 .gallery-video-play-indicator {
   position: absolute;
   inset: 0;

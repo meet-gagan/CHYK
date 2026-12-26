@@ -211,7 +211,7 @@ export const DEFAULT_LEGAL_DOCUMENTS = {
         order: 3,
         title: 'Physical Fitness & Medical Clearance',
         content:
-          'The participant confirms that they are physically fit, in good cardiovascular health, and sufficiently conditioned to complete the approx. 3.9 KM (4K) mini-marathon distance. Participants with pre-existing heart ailments, respiratory disorders, severe hypertension, or other medical contraindications must consult a qualified physician and obtain medical clearance before running.',
+          'The participant confirms that they are physically fit, in good cardiovascular health, and sufficiently conditioned to complete the approx. 4 KM (4K) mini-marathon distance. Participants with pre-existing heart ailments, respiratory disorders, severe hypertension, or other medical contraindications must consult a qualified physician and obtain medical clearance before running.',
       },
       {
         id: 'mar-terms-4',
@@ -259,7 +259,7 @@ export const DEFAULT_LEGAL_DOCUMENTS = {
         order: 9,
         title: 'On-Route Medical & First Aid Support',
         content:
-          'Organizers provide hydration stations, emergency ambulances, and mobile medical volunteer squads along the approx. 3.9 KM route. In the event of injury, dehydration, or medical distress, event personnel are authorized to provide first aid and arrange transport to the nearest government or private hospital.',
+          'Organizers provide hydration stations, emergency ambulances, and mobile medical volunteer squads along the approx. 4 KM route. In the event of injury, dehydration, or medical distress, event personnel are authorized to provide first aid and arrange transport to the nearest government or private hospital.',
       },
       {
         id: 'mar-terms-10',

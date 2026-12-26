@@ -1,8 +1,3 @@
-/**
- * Extract YouTube Video ID from various YouTube URL formats
- * @param {string} url
- * @returns {string|null}
- */
 export function extractYouTubeId(url) {
   if (!url || typeof url !== 'string') return null;
   const trimmed = url.trim();
@@ -22,11 +17,6 @@ export function extractYouTubeId(url) {
   return null;
 }
 
-/**
- * Get YouTube High Quality thumbnail URL
- * @param {string} videoId
- * @returns {string}
- */
 export function getYouTubeThumbnailUrl(videoId) {
   if (!videoId) return '';
   return `https://img.youtube.com/vi/${videoId}/hqdefault.jpg`;

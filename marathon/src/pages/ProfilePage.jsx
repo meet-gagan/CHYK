@@ -429,8 +429,8 @@ export const ProfilePage = () => {
       </div>
 
       {showPasswordModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm animate-in fade-in">
-          <div className="bg-[var(--bg-secondary)] border border-[var(--border-color)] rounded-[32px] max-w-md w-full p-6 sm:p-8 shadow-2xl relative space-y-6">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm animate-in fade-in overflow-y-auto">
+          <div className="bg-[var(--bg-secondary)] border border-[var(--border-color)] rounded-[32px] max-w-md w-full p-6 sm:p-8 shadow-2xl relative space-y-6 my-auto max-h-[90vh] overflow-y-auto">
             <button
               onClick={() => setShowPasswordModal(false)}
               className="absolute top-5 right-5 p-2 rounded-full bg-[var(--bg-tertiary)] text-[var(--text-muted)] hover:text-red-500 transition-colors"

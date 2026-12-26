@@ -4,9 +4,6 @@ import { QrCode, Copy, Check } from 'lucide-react';
 const UPI_ID = '9848798873@kbl';
 const QR_IMAGE_SRC = '/assets/images/chinmaya-upi-qr.jpg';
 
-/**
- * Displays the official Chinmaya Mission UPI QR code and UPI ID inside review/payment modals.
- */
 export function PaymentQrBox({
   amount = 0,
   title = 'Payment QR Code',
@@ -21,7 +18,6 @@ export function PaymentQrBox({
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     } catch {
-      // Clipboard API unavailable in restricted contexts
     }
   };
 

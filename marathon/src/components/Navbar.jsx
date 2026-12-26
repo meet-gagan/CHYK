@@ -96,14 +96,11 @@ export const Navbar = () => {
 
   return (
     <header className="fixed top-0 left-0 right-0 z-50 w-full bg-white text-[#1F2937] border-b border-slate-200 transition-colors duration-200">
-      {/* SECTION A: TOP HEADER */}
       <div className="w-full max-w-[1440px] mx-auto px-3 sm:px-5 lg:px-8 h-[60px] lg:h-[72px] grid grid-cols-[1fr_auto_1fr] items-center gap-3 lg:gap-6">
-        {/* LEFT SECTION: Chinmaya Mission Logo */}
         <div className="justify-self-start flex items-center shrink-0 min-w-0">
           <LeftLogo />
         </div>
 
-        {/* CENTER SECTION: MINI-MARATHON 2027 / Anti-Drug Movement Run */}
         <Link
           to="/"
           className="justify-self-center flex items-center justify-center min-w-0 no-underline group"
@@ -123,7 +120,6 @@ export const Navbar = () => {
           </div>
         </Link>
 
-        {/* RIGHT SECTION: REGISTER NOW | Sign In | Sign Up | Chyk */}
         <div className="justify-self-end flex items-center shrink-0">
           <div className="hidden lg:flex items-center gap-2 xl:gap-3">
             <button
@@ -216,7 +212,6 @@ export const Navbar = () => {
             />
           </Link>
 
-          {/* Mobile / Tablet right logo & menu button */}
           <div className="flex lg:hidden items-center gap-2 shrink-0">
             <img
               src="/assets/logos/chyk-logo.png"
@@ -237,7 +232,6 @@ export const Navbar = () => {
         </div>
       </div>
 
-      {/* SECTION B (DESKTOP): MAIN NAVIGATION BAR */}
       <nav
         aria-label="Mini-Marathon Main Navigation"
         className="hidden lg:block w-full bg-white border-t border-slate-200/90 h-[46px]"
@@ -279,7 +273,6 @@ export const Navbar = () => {
         </div>
       </nav>
 
-      {/* MOBILE / TABLET SECONDARY BAR: Always keep Register Now, Sign In, Sign Up accessible */}
       <div className="lg:hidden w-full bg-white border-t border-slate-200/80 h-[44px] px-2 sm:px-4 flex items-center justify-center gap-1.5 sm:gap-2.5 overflow-x-auto">
         <button
           type="button"
@@ -327,7 +320,6 @@ export const Navbar = () => {
         )}
       </div>
 
-      {/* MOBILE / TABLET DRAWER MENU */}
       {mobileMenuOpen && (
         <div className="lg:hidden bg-white border-t border-slate-200 shadow-xl px-4 py-4 space-y-3 max-h-[calc(100vh-104px)] overflow-y-auto">
           <nav className="flex flex-col space-y-1" aria-label="Mobile Navigation">

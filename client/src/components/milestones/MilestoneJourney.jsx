@@ -30,11 +30,6 @@ const generateStraightPathGeometry = () => {
 
 const { points: STOP_POINTS, totalSvgHeight: TOTAL_SVG_HEIGHT, pathD: PATH_D } = generateStraightPathGeometry();
 
-/**
- * MilestoneJourney Component
- * Renders a straight vertical SVG road through the center with an animated coach
- * travelling down the timeline alongside alternating milestone cards.
- */
 export const MilestoneJourney = () => {
   const containerRef = useRef(null);
   const roadContainerRef = useRef(null);
@@ -78,7 +73,6 @@ export const MilestoneJourney = () => {
         if (!roadHeight) return;
         const windowHeight = window.innerHeight;
 
-        // Trigger line near vertical center of viewport
         const triggerY = windowHeight * 0.45;
 
         let progress = (triggerY - roadTop) / roadHeight;

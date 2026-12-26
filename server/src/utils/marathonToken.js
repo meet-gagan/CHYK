@@ -8,11 +8,6 @@ export const MARATHON_TOKEN_ISSUER = 'chyk_marathon_auth';
 
 let ephemeralDevSecret = null;
 
-/**
- * Resolves the dedicated signing secret for Mini-Marathon authentication tokens.
- * Uses `MARATHON_JWT_SECRET` if configured; otherwise derives an isolated HMAC key
- * distinct from Chinmaya Mission's `JWT_SECRET` so tokens are never interchangeable.
- */
 export const getMarathonJwtSecret = () => {
   const explicitSecret = (process.env.MARATHON_JWT_SECRET || '').trim();
   if (explicitSecret) {

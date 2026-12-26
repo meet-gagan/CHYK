@@ -80,7 +80,6 @@ export const SiteSettingsProvider = ({ children }) => {
         }
       });
 
-    // Never keep the site blocked behind a full-screen loader for more than 1.5s
     const timer = setTimeout(() => {
       setLoading(false);
     }, 1500);

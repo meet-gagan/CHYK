@@ -4,7 +4,6 @@ import {
   registrationService,
 } from '../../services/api';
 import { RegistrationSummaryCards } from '../../components/admin/RegistrationSummaryCards';
-import { ClassSummary } from '../../components/admin/ClassSummary';
 import { RegistrationDetailsModal } from '../../components/admin/RegistrationDetailsModal';
 import { RegistrationEditModal } from '../../components/admin/RegistrationEditModal';
 import {
@@ -372,8 +371,6 @@ export const RegistrationsManager = () => {
 
       <RegistrationSummaryCards summary={summaryData} loading={loadingSummary} />
 
-      <ClassSummary summary={summaryData} loading={loadingSummary} />
-
       <div className="flex flex-wrap items-center gap-2 p-1.5 rounded-2xl bg-[var(--bg-tertiary)] border border-[var(--border-color)]">
         {[
           { id: 'ALL', label: 'All Registrations' },
@@ -510,7 +507,6 @@ export const RegistrationsManager = () => {
                   <th className="p-3.5">Institution / School</th>
                   <th className="p-3.5">Class / Standard</th>
                   <th className="p-3.5">Contact Phone</th>
-                  <th className="p-3.5">Size</th>
                   <th className="p-3.5">Type</th>
                   <th className="p-3.5 text-right">Actions</th>
                 </tr>
@@ -518,7 +514,7 @@ export const RegistrationsManager = () => {
               <tbody className="divide-y divide-[var(--border-color)] font-semibold text-[var(--text-primary)]">
                 {loadingRegistrations ? (
                   <tr>
-                    <td colSpan="9" className="p-8 text-center text-[var(--text-muted)]">
+                    <td colSpan="8" className="p-8 text-center text-[var(--text-muted)]">
                       Loading registrations...
                     </td>
                   </tr>
@@ -555,11 +551,6 @@ export const RegistrationsManager = () => {
                         </td>
                         <td className="p-3.5 font-mono text-[var(--text-muted)]">
                           {reg.contactNumber}
-                        </td>
-                        <td className="p-3.5">
-                          <span className="px-2 py-0.5 rounded-md bg-[var(--yellow)]/15 text-[var(--yellow)] font-bold">
-                            {reg.tShirtSize}
-                          </span>
                         </td>
                         <td className="p-3.5">
                           <span className={`px-2 py-0.5 rounded-md text-[10px] font-bold ${
@@ -607,7 +598,7 @@ export const RegistrationsManager = () => {
                 })
                 ) : (
                   <tr>
-                    <td colSpan="9" className="p-8 text-center text-[var(--text-muted)]">
+                    <td colSpan="8" className="p-8 text-center text-[var(--text-muted)]">
                       No matching registration records found.
                     </td>
                   </tr>
@@ -751,8 +742,8 @@ export const RegistrationsManager = () => {
       )}
 
       {showBulkDeleteRegModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-in fade-in">
-          <div className="bg-[var(--bg-secondary)] border border-red-500/40 rounded-3xl max-w-md w-full p-6 space-y-5 shadow-2xl relative">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-in fade-in overflow-y-auto">
+          <div className="bg-[var(--bg-secondary)] border border-red-500/40 rounded-3xl max-w-md w-full p-6 space-y-5 shadow-2xl relative my-auto max-h-[90vh] overflow-y-auto">
             <div className="flex items-center gap-3">
               <div className="w-12 h-12 rounded-2xl bg-red-500/15 text-red-500 flex items-center justify-center">
                 <AlertTriangle className="w-6 h-6" />

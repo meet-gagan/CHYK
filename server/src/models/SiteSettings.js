@@ -8,7 +8,6 @@ const siteSettingsSchema = new mongoose.Schema(
       unique: true,
       index: true,
     },
-    // true = Live site | false = Coming Soon mode
     isLive: {
       type: Boolean,
       default: true,

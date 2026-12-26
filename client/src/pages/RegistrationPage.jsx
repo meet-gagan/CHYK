@@ -55,7 +55,7 @@ const formatDeadlineLabel = (dateValue) => {
 export const RegistrationPage = () => {
   const { user } = useAuth();
   const location = useLocation();
-  const [tab, setTab] = useState('INDIVIDUAL'); // 'INDIVIDUAL' | 'BULK'
+  const [tab, setTab] = useState('INDIVIDUAL');
 
   const [institutions, setInstitutions] = useState(adoniInstitutionsList);
   const [eventConfig, setEventConfig] = useState(null);
@@ -87,7 +87,7 @@ export const RegistrationPage = () => {
     otherInstitution: '',
   });
   const [bulkFile, setBulkFile] = useState(null);
-  const [parsedData, setParsedData] = useState(null); // { totalRows, validRows, invalidRows, preview }
+  const [parsedData, setParsedData] = useState(null);
   const [bulkParsing, setBulkParsing] = useState(false);
   const [bulkSubmitting, setBulkSubmitting] = useState(false);
   const [bulkStatus, setBulkStatus] = useState({ success: false, message: null, error: null });
@@ -905,7 +905,7 @@ export const RegistrationPage = () => {
             {parsedData && (
               <div className="space-y-4 pt-4 border-t border-[var(--border-color)] animate-in fade-in">
                 
-                <div className="grid grid-cols-3 gap-3 text-center">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-center">
                   <div className="p-3 rounded-2xl bg-[var(--bg-primary)] border border-[var(--border-color)]">
                     <span className="text-xs font-bold text-[var(--text-muted)] block">TOTAL ROWS</span>
                     <span className="text-xl font-black text-[var(--text-primary)]">{parsedData.totalRows}</span>
@@ -927,7 +927,6 @@ export const RegistrationPage = () => {
                         <th className="p-3">#</th>
                         <th className="p-3">Full Name</th>
                         <th className="p-3">Phone</th>
-                        <th className="p-3">T-Shirt Size</th>
                         <th className="p-3">Status</th>
                       </tr>
                     </thead>
@@ -937,7 +936,6 @@ export const RegistrationPage = () => {
                           <td className="p-3 font-bold">{row.rowNumber}</td>
                           <td className="p-3 font-semibold">{row.fullName || '—'}</td>
                           <td className="p-3">{row.phone || '—'}</td>
-                          <td className="p-3 font-bold text-[var(--orange)]">{row.tShirtSize}</td>
                           <td className="p-3">
                             {row.isValid ? (
                               <span className="text-emerald-500 font-extrabold flex items-center gap-1">

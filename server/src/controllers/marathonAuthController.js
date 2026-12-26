@@ -43,11 +43,6 @@ const parseOptionalDobAndAge = (rawDob, rawAge) => {
   return { dob, dateOfBirth, age };
 };
 
-/**
- * @desc   Register a new Mini-Marathon 2027 account in `marathon_signups.users`
- * @route  POST /api/marathon/auth/signup
- * @access Public
- */
 export const signupMarathonUser = async (req, res) => {
   try {
     const {
@@ -107,7 +102,6 @@ export const signupMarathonUser = async (req, res) => {
       });
     }
 
-    // Check only the Marathon users collection; primary Mission accounts are separate
     const existingByEmail = await MarathonUser.findOne({ email: normalizedEmail }).lean();
     if (existingByEmail) {
       return res.status(409).json({
@@ -180,11 +174,6 @@ export const signupMarathonUser = async (req, res) => {
   }
 };
 
-/**
- * @desc   Sign in an existing Mini-Marathon user using Mobile Number & Password ONLY against `marathon_signups.users`
- * @route  POST /api/marathon/auth/signin
- * @access Public
- */
 export const signinMarathonUser = async (req, res) => {
   try {
     const { phone, password } = req.body || {};
@@ -214,7 +203,6 @@ export const signinMarathonUser = async (req, res) => {
       });
     }
 
-    // Authenticate only against marathon_signups.users, not the primary Chinmaya Mission DB
     const user = await MarathonUser.findOne({ phone: cleanPhone }).select('+password_hash');
 
     if (!user) {
@@ -258,11 +246,6 @@ export const signinMarathonUser = async (req, res) => {
   }
 };
 
-/**
- * @desc   Sign out of Mini-Marathon 2027 session without affecting Chinmaya Mission session
- * @route  POST /api/marathon/auth/logout
- * @access Public / Optional Marathon Auth
- */
 export const logoutMarathonUser = async (req, res) => {
   try {
     if (req.marathonUser?._id) {
@@ -288,11 +271,6 @@ export const logoutMarathonUser = async (req, res) => {
   }
 };
 
-/**
- * @desc   Get currently authenticated Mini-Marathon user profile
- * @route  GET /api/marathon/auth/me
- * @access Private (Marathon User)
- */
 export const getMarathonMe = async (req, res) => {
   return res.status(200).json({
     success: true,
@@ -300,11 +278,6 @@ export const getMarathonMe = async (req, res) => {
   });
 };
 
-/**
- * @desc   Update authenticated Mini-Marathon user profile
- * @route  PUT /api/marathon/auth/profile
- * @access Private (Marathon User)
- */
 export const updateMarathonProfile = async (req, res) => {
   try {
     const user = await MarathonUser.findById(req.marathonUser._id);
@@ -412,11 +385,6 @@ export const updateMarathonProfile = async (req, res) => {
   }
 };
 
-/**
- * @desc   Change password for authenticated Mini-Marathon user
- * @route  PUT /api/marathon/auth/change-password
- * @access Private (Marathon User)
- */
 export const changeMarathonPassword = async (req, res) => {
   try {
     const { currentPassword, newPassword, confirmNewPassword } = req.body || {};

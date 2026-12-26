@@ -27,12 +27,12 @@ export const RegistrationAuthModal = ({
   initialMode = 'signup',
   prefill = DEFAULT_PREFILL,
   onAuthSuccess,
-  pendingAction = 'REGISTER_NOW', // 'REGISTER_NOW' | 'INDIVIDUAL' | 'BULK'
+  pendingAction = 'REGISTER_NOW',
   redirectUrl = '/register',
 }) => {
   const navigate = useNavigate();
   const { login, signup } = useAuth();
-  const [mode, setMode] = useState(initialMode); // 'signup' | 'login'
+  const [mode, setMode] = useState(initialMode);
 
   const [signupForm, setSignupForm] = useState({
     fullName: '',
@@ -269,7 +269,7 @@ export const RegistrationAuthModal = ({
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="relative w-full max-w-md my-8 bg-[var(--bg-secondary)] border border-[var(--border-color)] rounded-[28px] sm:rounded-[32px] p-5 sm:p-7 shadow-2xl overflow-hidden cursor-default"
+        className="relative w-full max-w-md my-auto bg-[var(--bg-secondary)] border border-[var(--border-color)] rounded-[28px] sm:rounded-[32px] p-5 sm:p-7 shadow-2xl overflow-hidden cursor-default"
       >
         <div className="absolute -top-20 -right-20 w-40 h-40 bg-[var(--orange)]/15 rounded-full blur-3xl pointer-events-none" />
         <div className="absolute -bottom-20 -left-20 w-40 h-40 bg-[var(--cyan)]/15 rounded-full blur-3xl pointer-events-none" />

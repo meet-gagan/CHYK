@@ -2,9 +2,19 @@ import React from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
 import { useAdminAuth } from '../context/AdminAuthContext';
 import { Shield } from 'lucide-react';
+import { getDefaultSubAdminPath } from '../utils/subAdminPermissions';
 
-export const ProtectedRoute = ({ children }) => {
-  const { isAuthenticated, initialChecking } = useAdminAuth();
+export const ProtectedRoute = ({
+  children,
+  requireSubAdmin = false,
+  requiredPermission = null,
+}) => {
+  const {
+    isAuthenticated,
+    isSubAdminAuthenticated,
+    subAdminUser,
+    initialChecking,
+  } = useAdminAuth();
   const location = useLocation();
 
   if (initialChecking) {
@@ -14,10 +24,25 @@ export const ProtectedRoute = ({ children }) => {
           <Shield className="w-7 h-7 text-white" />
         </div>
         <p className="text-xs font-bold tracking-widest text-[#94A3B8] uppercase">
-          Verifying Administrator Session...
+          Verifying Session...
         </p>
       </div>
     );
+  }
+
+  if (requireSubAdmin) {
+    if (!isSubAdminAuthenticated) {
+      const returnUrl = encodeURIComponent(location.pathname + location.search);
+      return <Navigate to={`/subadmin/login?redirect=${returnUrl}`} replace />;
+    }
+    if (
+      requiredPermission &&
+      (!Array.isArray(subAdminUser?.permissions) ||
+        !subAdminUser.permissions.includes(requiredPermission))
+    ) {
+      return <Navigate to={getDefaultSubAdminPath(subAdminUser?.permissions)} replace />;
+    }
+    return children;
   }
 
   if (!isAuthenticated) {

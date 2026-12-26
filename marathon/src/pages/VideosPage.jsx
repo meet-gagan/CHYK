@@ -209,7 +209,6 @@ export const VideosPage = () => {
                         loading="lazy"
                         className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                         onError={(e) => {
-                          // Fallback to standard quality if maxres or hq is unavailable
                           if (e.target.src !== `https://img.youtube.com/vi/${video.youtubeId}/mqdefault.jpg`) {
                             e.target.src = `https://img.youtube.com/vi/${video.youtubeId}/mqdefault.jpg`;
                           }

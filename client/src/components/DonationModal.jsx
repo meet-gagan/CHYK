@@ -1,5 +1,4 @@
 import React, { useState, useEffect } from 'react';
-import { createPortal } from 'react-dom';
 import {
   X,
   Heart,
@@ -22,17 +21,9 @@ import { PaymentQrBox } from './common/PaymentQrBox';
 
 const AMOUNT_PRESETS = [501, 1001, 2501, 5001, 11000, 25000];
 
-function formatReceiptDate(value) {
-  return new Date(value).toLocaleDateString('en-IN', {
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-  });
-}
-
 const DonationModalContent = ({ onClose, modalTitle, modalSubtitle }) => {
   const { normalUser } = useAuth();
-  const [step, setStep] = useState('form'); // 'form' | 'review' | 'proof' | 'confirmed'
+  const [step, setStep] = useState('form');
   const [formData, setFormData] = useState({
     amount: '',
     name: null,
@@ -46,7 +37,6 @@ const DonationModalContent = ({ onClose, modalTitle, modalSubtitle }) => {
   const [errors, setErrors] = useState({});
   const [step3Errors, setStep3Errors] = useState({});
   const [submittedReceipt, setSubmittedReceipt] = useState(null);
-  const [draftMeta, setDraftMeta] = useState(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const resolvedName = formData.name ?? normalUser?.fullName ?? '';
@@ -106,13 +96,6 @@ const DonationModalContent = ({ onClose, modalTitle, modalSubtitle }) => {
   const handleReviewClick = (e) => {
     e.preventDefault();
     if (validateStep1()) {
-      const now = new Date();
-      setDraftMeta((prev) =>
-        prev || {
-          refId: `DON-${now.getTime().toString(36).slice(-5).toUpperCase()}`,
-          dateStr: formatReceiptDate(now),
-        }
-      );
       setStep('review');
     }
   };
@@ -187,400 +170,8 @@ const DonationModalContent = ({ onClose, modalTitle, modalSubtitle }) => {
     }
   };
 
-  const printRefId =
-    submittedReceipt?.refId ||
-    submittedReceipt?.bookingId ||
-    draftMeta?.refId ||
-    'DON-PENDING';
-
-  const printAmount = submittedReceipt?.amount || formData.amount || 0;
-
-  const receiptTimestamp = submittedReceipt?.submittedAt || submittedReceipt?.createdAt;
-  const printDateStr = receiptTimestamp
-    ? formatReceiptDate(receiptTimestamp)
-    : draftMeta?.dateStr || 'Pending';
-
   return (
     <>
-      {typeof document !== 'undefined' &&
-        createPortal(
-          <div id="donation-printable-receipt" aria-hidden="true">
-            <style>{`
-              @media screen {
-                #donation-printable-receipt {
-                  display: none !important;
-                }
-              }
-              @media print {
-                @page {
-                  size: A4 portrait;
-                  margin: 6mm 10mm;
-                }
-                html, body {
-                  background: #ffffff !important;
-                  margin: 0 !important;
-                  padding: 0 !important;
-                  height: auto !important;
-                  overflow: visible !important;
-                }
-                #root {
-                  display: none !important;
-                }
-                #donation-printable-receipt {
-                  display: block !important;
-                  position: static !important;
-                  width: 100% !important;
-                  max-width: 190mm !important;
-                  margin: 0 auto !important;
-                  padding: 2mm 0 !important;
-                  box-sizing: border-box !important;
-                  background: #ffffff !important;
-                  color: #0f172a !important;
-                  page-break-after: avoid !important;
-                  page-break-before: avoid !important;
-                  page-break-inside: avoid !important;
-                  break-inside: avoid !important;
-                  -webkit-print-color-adjust: exact !important;
-                  print-color-adjust: exact !important;
-                }
-                #donation-printable-receipt * {
-                  visibility: visible !important;
-                  -webkit-print-color-adjust: exact !important;
-                  print-color-adjust: exact !important;
-                }
-              }
-            `}</style>
-            <div
-              style={{
-                border: '2px solid #b45309',
-                padding: '12px 16px',
-                borderRadius: '8px',
-                background: '#ffffff',
-                pageBreakInside: 'avoid',
-                breakInside: 'avoid',
-              }}
-            >
-              <div
-                style={{
-                  textAlign: 'center',
-                  borderBottom: '2px solid #d97706',
-                  paddingBottom: '8px',
-                  marginBottom: '10px',
-                }}
-              >
-                <div
-                  style={{
-                    fontSize: '11px',
-                    fontWeight: 'bold',
-                    letterSpacing: '0.25em',
-                    color: '#b45309',
-                    textTransform: 'uppercase',
-                  }}
-                >
-                  ॥ श्री चिन्मय मिशन आधोनी ॥
-                </div>
-                <h1
-                  style={{
-                    fontSize: '19px',
-                    fontWeight: '900',
-                    color: '#0f172a',
-                    margin: '3px 0 2px',
-                    textTransform: 'uppercase',
-                    letterSpacing: '0.04em',
-                  }}
-                >
-                  CHINMAYA MISSION, ADONI
-                </h1>
-                <div style={{ fontSize: '11px', fontWeight: '700', color: '#475569' }}>
-                  Official Sacred Contribution & Donation Acknowledgment
-                </div>
-                <div
-                  style={{
-                    display: 'inline-block',
-                    marginTop: '4px',
-                    padding: '2px 10px',
-                    background: '#fef3c7',
-                    border: '1px solid #f59e0b',
-                    borderRadius: '9999px',
-                    fontSize: '10px',
-                    fontWeight: '800',
-                    color: '#92400e',
-                    textTransform: 'uppercase',
-                  }}
-                >
-                  Seva & Contribution Receipt
-                </div>
-              </div>
-
-              <div
-                style={{
-                  display: 'flex',
-                  justifyContent: 'space-between',
-                  alignItems: 'center',
-                  background: '#f8fafc',
-                  border: '1px solid #e2e8f0',
-                  padding: '6px 10px',
-                  borderRadius: '6px',
-                  marginBottom: '10px',
-                  fontSize: '11px',
-                }}
-              >
-                <div>
-                  <span style={{ color: '#64748b', fontWeight: '600' }}>Receipt / Ref No: </span>
-                  <strong
-                    style={{
-                      fontFamily: 'monospace',
-                      fontSize: '12px',
-                      color: '#b45309',
-                    }}
-                  >
-                    {printRefId}
-                  </strong>
-                </div>
-                <div>
-                  <span style={{ color: '#64748b', fontWeight: '600' }}>Date: </span>
-                  <strong>{printDateStr}</strong>
-                </div>
-                <div>
-                  <span style={{ color: '#64748b', fontWeight: '600' }}>Status: </span>
-                  <strong style={{ color: '#16a34a' }}>
-                    {submittedReceipt
-                      ? '✓ Payment Proof Submitted & Under Verification'
-                      : '✓ Acknowledged & Under Accounts Verification'}
-                  </strong>
-                </div>
-              </div>
-
-              <div
-                style={{
-                  background: '#fffbeb',
-                  border: '1.5px solid #fcd34d',
-                  borderRadius: '6px',
-                  padding: '9px 12px',
-                  marginBottom: '10px',
-                }}
-              >
-                <div
-                  style={{
-                    display: 'flex',
-                    justifyContent: 'space-between',
-                    alignItems: 'flex-start',
-                    flexWrap: 'wrap',
-                    gap: '8px',
-                  }}
-                >
-                  <div>
-                    <div
-                      style={{
-                        fontSize: '10px',
-                        fontWeight: '800',
-                        textTransform: 'uppercase',
-                        color: '#b45309',
-                        letterSpacing: '0.08em',
-                      }}
-                    >
-                      Contribution Cause / Seva
-                    </div>
-                    <div
-                      style={{
-                        fontSize: '14px',
-                        fontWeight: '800',
-                        color: '#0f172a',
-                        marginTop: '1px',
-                      }}
-                    >
-                      {modalTitle || 'Support Our Mission'}
-                    </div>
-                    {submittedReceipt?.utrId || formData.utrId ? (
-                      <div style={{ fontSize: '11px', color: '#475569', marginTop: '2px' }}>
-                        UTR / Txn ID:{' '}
-                        <strong style={{ fontFamily: 'monospace' }}>
-                          {submittedReceipt?.utrId || formData.utrId}
-                        </strong>
-                      </div>
-                    ) : (
-                      <div style={{ fontSize: '11px', color: '#64748b', marginTop: '2px' }}>
-                        Payment Mode:{' '}
-                        <strong style={{ fontFamily: 'monospace' }}>UPI QR Code</strong>
-                      </div>
-                    )}
-                  </div>
-                  <div style={{ textAlign: 'right' }}>
-                    <div
-                      style={{
-                        fontSize: '10px',
-                        fontWeight: '800',
-                        textTransform: 'uppercase',
-                        color: '#b45309',
-                        letterSpacing: '0.08em',
-                      }}
-                    >
-                      Donation Amount
-                    </div>
-                    <div
-                      style={{
-                        fontSize: '17px',
-                        fontWeight: '900',
-                        color: '#0f172a',
-                        marginTop: '1px',
-                      }}
-                    >
-                      ₹{Number(printAmount).toLocaleString('en-IN')}
-                    </div>
-                    <div style={{ fontSize: '10px', color: '#16a34a', fontWeight: '700' }}>
-                      Official Devotee Contribution Receipt
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              <div style={{ marginBottom: '10px' }}>
-                <div
-                  style={{
-                    fontSize: '11px',
-                    fontWeight: '800',
-                    textTransform: 'uppercase',
-                    color: '#0f172a',
-                    letterSpacing: '0.06em',
-                    borderBottom: '1px solid #e2e8f0',
-                    paddingBottom: '3px',
-                    marginBottom: '5px',
-                  }}
-                >
-                  Donor Information
-                </div>
-                <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '11px' }}>
-                  <tbody>
-                    <tr style={{ borderBottom: '1px solid #f1f5f9' }}>
-                      <td
-                        style={{
-                          padding: '3.5px 6px',
-                          width: '22%',
-                          color: '#64748b',
-                          fontWeight: '600',
-                        }}
-                      >
-                        Donor Name:
-                      </td>
-                      <td
-                        style={{
-                          padding: '3.5px 6px',
-                          width: '38%',
-                          fontWeight: '700',
-                          color: '#0f172a',
-                        }}
-                      >
-                        {submittedReceipt?.name || submittedReceipt?.devoteeName || resolvedName || '—'}
-                      </td>
-                      <td
-                        style={{
-                          padding: '3.5px 6px',
-                          width: '18%',
-                          color: '#64748b',
-                          fontWeight: '600',
-                        }}
-                      >
-                        PAN Number:
-                      </td>
-                      <td
-                        style={{
-                          padding: '3.5px 6px',
-                          width: '22%',
-                          fontWeight: '700',
-                          color: '#0f172a',
-                        }}
-                      >
-                        {submittedReceipt?.panNumber || formData.panNumber || 'Not Provided'}
-                      </td>
-                    </tr>
-                    <tr style={{ borderBottom: '1px solid #f1f5f9' }}>
-                      <td style={{ padding: '3.5px 6px', color: '#64748b', fontWeight: '600' }}>
-                        Phone Number:
-                      </td>
-                      <td style={{ padding: '3.5px 6px', fontWeight: '700', color: '#0f172a' }}>
-                        {submittedReceipt?.phoneNumber || submittedReceipt?.phone || resolvedPhone || '—'}
-                      </td>
-                      <td style={{ padding: '3.5px 6px', color: '#64748b', fontWeight: '600' }}>
-                        Email Address:
-                      </td>
-                      <td style={{ padding: '3.5px 6px', fontWeight: '600', color: '#0f172a' }}>
-                        {submittedReceipt?.email || resolvedEmail || '—'}
-                      </td>
-                    </tr>
-                    <tr>
-                      <td style={{ padding: '3.5px 6px', color: '#64748b', fontWeight: '600' }}>
-                        Address:
-                      </td>
-                      <td colSpan="3" style={{ padding: '3.5px 6px', color: '#334155' }}>
-                        {submittedReceipt?.address || formData.address || 'Adoni, Andhra Pradesh'}
-                      </td>
-                    </tr>
-                  </tbody>
-                </table>
-              </div>
-
-              <div
-                style={{
-                  background: '#f8fafc',
-                  borderLeft: '3px solid #b45309',
-                  padding: '6px 9px',
-                  borderRadius: '4px',
-                  marginBottom: '10px',
-                  fontSize: '10px',
-                  lineHeight: '1.4',
-                  color: '#475569',
-                }}
-              >
-                <strong style={{ color: '#0f172a' }}>Hari Om! </strong>
-                Thank you for supporting Chinmaya Mission, Adoni. Your voluntary contribution will be
-                utilized for noble dharmic, cultural, youth development, and spiritual activities. May
-                Pujya Gurudev’s divine grace be with you and your family.
-              </div>
-
-              <div
-                style={{
-                  display: 'flex',
-                  justifyContent: 'space-between',
-                  alignItems: 'flex-end',
-                  borderTop: '1px solid #e2e8f0',
-                  paddingTop: '8px',
-                  fontSize: '10px',
-                  color: '#64748b',
-                }}
-              >
-                <div>
-                  <div>
-                    <strong>Chinmaya Mission, Adoni</strong>
-                  </div>
-                  <div>Near Arts College, Adoni, Andhra Pradesh - 518301</div>
-                  <div>Helpline: +91 94402 85859 | Web: chinmayamissionadoni.org</div>
-                </div>
-                <div style={{ textAlign: 'center' }}>
-                  <div
-                    style={{
-                      width: '130px',
-                      borderBottom: '1px dashed #94a3b8',
-                      height: '26px',
-                      marginBottom: '2px',
-                    }}
-                  ></div>
-                  <div
-                    style={{
-                      fontSize: '9px',
-                      fontWeight: '700',
-                      textTransform: 'uppercase',
-                      color: '#475569',
-                    }}
-                  >
-                    Authorized Accounts Signature
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>,
-          document.body
-        )}
-
       <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 md:p-6 overflow-y-auto">
 
       <div
@@ -1156,11 +747,12 @@ const DonationModalContent = ({ onClose, modalTitle, modalSubtitle }) => {
                 </div>
               )}
 
-              <div className="bg-slate-50 p-4 rounded-xl border border-slate-200 max-w-md mx-auto text-xs text-slate-600 leading-relaxed shadow-sm">
+              <div className="bg-amber-50/70 p-4 rounded-xl border border-amber-200/80 max-w-md mx-auto text-xs text-slate-700 leading-relaxed shadow-sm">
                 <p>
-                  Official receipt and formal acknowledgement will be emailed to{' '}
-                  <strong>{resolvedEmail}</strong> once your details are verified by our accounts
-                  department.
+                  Once your details are verified and confirmed by our admin team, your official{' '}
+                  <strong>Contribution Pass</strong> will become visible and downloadable in{' '}
+                  <strong>Profile → My Seva Bookings &amp; Donations</strong>. A formal acknowledgement
+                  will also be emailed to <strong>{resolvedEmail}</strong>.
                 </p>
               </div>
 

@@ -1,7 +1,8 @@
-import React from 'react';
+import React, { useState } from 'react';
+import { Pencil, Trash2, Check, X, Plus } from 'lucide-react';
+import { extractCommitteeState } from '../utils/whoAreWeData';
 import './ManagingCommittee.css';
 
-// Traditional Lotus Motif SVG
 const LotusIcon = ({ className = 'w-6 h-6', color = '#B49350' }) => (
   <svg
     viewBox="0 0 100 70"
@@ -32,7 +33,6 @@ const LotusIcon = ({ className = 'w-6 h-6', color = '#B49350' }) => (
   </svg>
 );
 
-// Small decorative divider with central diamond
 const CardDivider = ({ className = 'my-2' }) => (
   <div
     className={`flex items-center justify-center gap-1.5 w-16 mx-auto ${className}`}
@@ -44,7 +44,6 @@ const CardDivider = ({ className = 'my-2' }) => (
   </div>
 );
 
-// Ornamental corner brackets component
 const CardCorners = () => (
   <>
     <div className="mc-card-inner" aria-hidden="true" />
@@ -55,43 +54,171 @@ const CardCorners = () => (
   </>
 );
 
-// Office Bearers Data
-const PRESIDENT = {
-  designation: 'PRESIDENT',
-  name: 'Yaggati Pratap',
+const MemberCardActions = ({
+  editable,
+  isEditing,
+  isConfirmingDelete,
+  saving,
+  onStartEdit,
+  onRequestDelete,
+  onConfirmDelete,
+  onCancelDelete,
+}) => {
+  if (!editable || isEditing) return null;
+
+  if (isConfirmingDelete) {
+    return (
+      <div className="relative z-10 mt-2.5 flex items-center justify-center gap-1.5">
+        <button
+          type="button"
+          onClick={onConfirmDelete}
+          disabled={saving}
+          className="px-2.5 py-1 rounded-lg bg-red-600 hover:bg-red-700 text-white text-[11px] font-bold cursor-pointer disabled:opacity-50"
+        >
+          Confirm Delete
+        </button>
+        <button
+          type="button"
+          onClick={onCancelDelete}
+          disabled={saving}
+          className="px-2.5 py-1 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-800 text-[11px] font-bold cursor-pointer"
+        >
+          Cancel
+        </button>
+      </div>
+    );
+  }
+
+  return (
+    <div className="relative z-10 mt-2.5 flex items-center justify-center gap-1.5">
+      <button
+        type="button"
+        onClick={onStartEdit}
+        disabled={saving}
+        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#1B362A]/10 hover:bg-[#1B362A] text-[#1B362A] hover:text-white text-[11px] font-bold transition-colors cursor-pointer disabled:opacity-50"
+      >
+        <Pencil className="w-3 h-3" />
+        <span>Edit</span>
+      </button>
+      <button
+        type="button"
+        onClick={onRequestDelete}
+        disabled={saving}
+        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-red-500/10 hover:bg-red-600 text-red-700 hover:text-white text-[11px] font-bold transition-colors cursor-pointer disabled:opacity-50"
+      >
+        <Trash2 className="w-3 h-3" />
+        <span>Delete</span>
+      </button>
+    </div>
+  );
 };
 
-const LEADERSHIP_ROW = [
-  { designation: 'VICE PRESIDENT', name: 'Vitta Radhika' },
-  { designation: 'SECRETARY', name: 'Medehal Raghunath' },
-  { designation: 'JOINT SECRETARY', name: 'Br. Narayana Chaitanya' },
-  { designation: 'JOINT SECRETARY', name: 'K.G. Ramesh' },
-];
+export const ManagingCommittee = ({
+  sections = null,
+  editable = false,
+  saving = false,
+  onUpdateMember,
+  onDeleteMember,
+  onAddMember,
+}) => {
+  const data = extractCommitteeState(sections);
+  const [editingKey, setEditingKey] = useState(null);
+  const [draftName, setDraftName] = useState('');
+  const [draftDesignation, setDraftDesignation] = useState('');
+  const [confirmDeleteKey, setConfirmDeleteKey] = useState(null);
+  const [addingSection, setAddingSection] = useState(null);
+  const [newName, setNewName] = useState('');
+  const [newDesignation, setNewDesignation] = useState('');
 
-const TREASURER = {
-  designation: 'TREASURER',
-  name: 'M. Jagadeesh Chandra Bose',
-};
+  const beginEdit = (key, name, designation = '') => {
+    setConfirmDeleteKey(null);
+    setEditingKey(key);
+    setDraftName(name || '');
+    setDraftDesignation(designation || '');
+  };
 
-// Honorary Members Data
-const HONORARY_MEMBERS = [
-  'Vitta Ramesh',
-  'Adappa Mohan Reddy',
-  'H. Sujatha',
-];
+  const cancelEdit = () => {
+    setEditingKey(null);
+    setDraftName('');
+    setDraftDesignation('');
+  };
 
-// 7 Committee Members Data
-const COMMITTEE_MEMBERS = [
-  'E. Sreenivasulu',
-  'B. Sreenivasulu Setty',
-  'K. Bhagya Lakshmi',
-  'K. Jaya Lakshmi',
-  'U. Jyothi',
-  'P. Ramesh Kummar',
-  'T. G. Murali',
-];
+  const submitEdit = async (sectionId, itemId, includeDesignation) => {
+    const cleanName = draftName.trim();
+    if (!cleanName || !onUpdateMember) return;
+    await onUpdateMember(sectionId, itemId, {
+      title: cleanName,
+      ...(includeDesignation ? { subtitle: draftDesignation.trim() || 'OFFICE BEARER' } : {}),
+    });
+    cancelEdit();
+  };
 
-export const ManagingCommittee = () => {
+  const confirmDelete = async (sectionId, itemId) => {
+    if (!onDeleteMember) return;
+    await onDeleteMember(sectionId, itemId);
+    setConfirmDeleteKey(null);
+  };
+
+  const openAddForm = (sectionId, defaultDesignation = '') => {
+    setAddingSection(sectionId);
+    setNewName('');
+    setNewDesignation(defaultDesignation);
+  };
+
+  const submitAdd = async (e, sectionId, includeDesignation) => {
+    e.preventDefault();
+    const cleanName = newName.trim();
+    if (!cleanName || !onAddMember) return;
+    await onAddMember(sectionId, {
+      title: cleanName,
+      ...(includeDesignation ? { subtitle: newDesignation.trim() || 'MEMBER', badge: 'row' } : {}),
+    });
+    setAddingSection(null);
+    setNewName('');
+    setNewDesignation('');
+  };
+
+  const renderInlineEditor = (sectionId, itemId, includeDesignation) => (
+    <div className="relative z-10 w-full space-y-2 mt-1">
+      {includeDesignation && (
+        <input
+          type="text"
+          value={draftDesignation}
+          onChange={(e) => setDraftDesignation(e.target.value)}
+          placeholder="Designation"
+          className="w-full px-2.5 py-1.5 rounded-lg border border-[#B49350] bg-white mc-designation text-xs sm:text-sm text-center uppercase focus:outline-none"
+        />
+      )}
+      <input
+        type="text"
+        value={draftName}
+        onChange={(e) => setDraftName(e.target.value)}
+        placeholder="Member Name"
+        className="w-full px-2.5 py-1.5 rounded-lg border border-[#B49350] bg-white mc-name-serif mc-text-navy text-base sm:text-lg font-bold text-center leading-snug focus:outline-none"
+      />
+      <div className="flex items-center justify-center gap-1.5">
+        <button
+          type="button"
+          disabled={saving || !draftName.trim()}
+          onClick={() => submitEdit(sectionId, itemId, includeDesignation)}
+          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold cursor-pointer disabled:opacity-50"
+        >
+          <Check className="w-3 h-3" />
+          <span>Update</span>
+        </button>
+        <button
+          type="button"
+          disabled={saving}
+          onClick={cancelEdit}
+          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-800 text-[11px] font-bold cursor-pointer"
+        >
+          <X className="w-3 h-3" />
+          <span>Cancel</span>
+        </button>
+      </div>
+    </div>
+  );
+
   return (
     <section
       aria-label="Managing Committee"
@@ -105,11 +232,11 @@ export const ManagingCommittee = () => {
         </div>
 
         <p className="text-xs sm:text-sm mc-designation uppercase">
-          OUR CENTER
+          {data.centerLabel}
         </p>
 
         <h2 className="text-2xl sm:text-3xl md:text-4xl font-bold mc-heading-serif mc-text-navy tracking-wide">
-          MANAGING COMMITTEE
+          {data.heading}
         </h2>
 
         <div className="flex items-center justify-center gap-2 pt-0.5" aria-hidden="true">
@@ -121,54 +248,174 @@ export const ManagingCommittee = () => {
         </div>
 
         <p className="text-sm sm:text-base mc-text-subtitle font-medium leading-relaxed">
-          Working together for a stronger community and a brighter future
+          {data.subtitle}
         </p>
       </header>
 
       <div className="space-y-6 sm:space-y-8">
-        <div className="flex justify-center">
-          <article className="mc-card w-full max-w-md p-6 sm:p-7 flex flex-col items-center justify-center text-center">
-            <CardCorners />
-            <span className="text-xs sm:text-sm mc-designation uppercase">
-              {PRESIDENT.designation}
-            </span>
-            <CardDivider className="my-2.5 w-20" />
-            <h3 className="text-xl sm:text-2xl md:text-[26px] font-bold mc-name-serif mc-text-navy leading-snug">
-              {PRESIDENT.name}
-            </h3>
-          </article>
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
-          {LEADERSHIP_ROW.map((member, index) => (
-            <article
-              key={index}
-              className="mc-card p-4 sm:p-5 flex flex-col items-center justify-center text-center min-h-[110px]"
-            >
+        {data.president && (
+          <div className="flex justify-center">
+            <article className="mc-card w-full max-w-md p-6 sm:p-7 flex flex-col items-center justify-center text-center">
               <CardCorners />
-              <span className="text-[11px] sm:text-xs mc-designation uppercase">
-                {member.designation}
-              </span>
-              <CardDivider className="my-2 w-16" />
-              <h3 className="text-base sm:text-lg font-bold mc-name-serif mc-text-navy leading-snug">
-                {member.name}
-              </h3>
+              {editingKey === `managing_committee_bearers:${data.president.itemId}` ? (
+                renderInlineEditor('managing_committee_bearers', data.president.itemId, true)
+              ) : (
+                <>
+                  <span className="text-xs sm:text-sm mc-designation uppercase">
+                    {data.president.designation}
+                  </span>
+                  <CardDivider className="my-2.5 w-20" />
+                  <h3 className="text-xl sm:text-2xl md:text-[26px] font-bold mc-name-serif mc-text-navy leading-snug">
+                    {data.president.name}
+                  </h3>
+                  <MemberCardActions
+                    editable={editable}
+                    isEditing={false}
+                    isConfirmingDelete={confirmDeleteKey === `managing_committee_bearers:${data.president.itemId}`}
+                    saving={saving}
+                    onStartEdit={() =>
+                      beginEdit(
+                        `managing_committee_bearers:${data.president.itemId}`,
+                        data.president.name,
+                        data.president.designation
+                      )
+                    }
+                    onRequestDelete={() => setConfirmDeleteKey(`managing_committee_bearers:${data.president.itemId}`)}
+                    onConfirmDelete={() => confirmDelete('managing_committee_bearers', data.president.itemId)}
+                    onCancelDelete={() => setConfirmDeleteKey(null)}
+                  />
+                </>
+              )}
             </article>
-          ))}
-        </div>
+          </div>
+        )}
 
-        <div className="flex justify-center">
-          <article className="mc-card w-full sm:w-[calc(50%-0.5rem)] lg:w-[calc(25%-0.9375rem)] max-w-xs p-4 sm:p-5 flex flex-col items-center justify-center text-center min-h-[110px]">
-            <CardCorners />
-            <span className="text-[11px] sm:text-xs mc-designation uppercase">
-              {TREASURER.designation}
-            </span>
-            <CardDivider className="my-2 w-16" />
-            <h3 className="text-base sm:text-lg font-bold mc-name-serif mc-text-navy leading-snug">
-              {TREASURER.name}
-            </h3>
-          </article>
-        </div>
+        {data.officeBearers.length > 0 && (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
+            {data.officeBearers.map((member, index) => {
+              const key = `managing_committee_bearers:${member.itemId || index}`;
+              const isEditing = editingKey === key;
+              return (
+                <article
+                  key={member.itemId || index}
+                  className="mc-card p-4 sm:p-5 flex flex-col items-center justify-center text-center min-h-[110px]"
+                >
+                  <CardCorners />
+                  {isEditing ? (
+                    renderInlineEditor('managing_committee_bearers', member.itemId, true)
+                  ) : (
+                    <>
+                      <span className="text-[11px] sm:text-xs mc-designation uppercase">
+                        {member.designation}
+                      </span>
+                      <CardDivider className="my-2 w-16" />
+                      <h3 className="text-base sm:text-lg font-bold mc-name-serif mc-text-navy leading-snug">
+                        {member.name}
+                      </h3>
+                      <MemberCardActions
+                        editable={editable}
+                        isEditing={false}
+                        isConfirmingDelete={confirmDeleteKey === key}
+                        saving={saving}
+                        onStartEdit={() => beginEdit(key, member.name, member.designation)}
+                        onRequestDelete={() => setConfirmDeleteKey(key)}
+                        onConfirmDelete={() => confirmDelete('managing_committee_bearers', member.itemId)}
+                        onCancelDelete={() => setConfirmDeleteKey(null)}
+                      />
+                    </>
+                  )}
+                </article>
+              );
+            })}
+          </div>
+        )}
+
+        {data.treasurer && (
+          <div className="flex justify-center">
+            <article className="mc-card w-full sm:w-[calc(50%-0.5rem)] lg:w-[calc(25%-0.9375rem)] max-w-xs p-4 sm:p-5 flex flex-col items-center justify-center text-center min-h-[110px]">
+              <CardCorners />
+              {editingKey === `managing_committee_bearers:${data.treasurer.itemId}` ? (
+                renderInlineEditor('managing_committee_bearers', data.treasurer.itemId, true)
+              ) : (
+                <>
+                  <span className="text-[11px] sm:text-xs mc-designation uppercase">
+                    {data.treasurer.designation}
+                  </span>
+                  <CardDivider className="my-2 w-16" />
+                  <h3 className="text-base sm:text-lg font-bold mc-name-serif mc-text-navy leading-snug">
+                    {data.treasurer.name}
+                  </h3>
+                  <MemberCardActions
+                    editable={editable}
+                    isEditing={false}
+                    isConfirmingDelete={confirmDeleteKey === `managing_committee_bearers:${data.treasurer.itemId}`}
+                    saving={saving}
+                    onStartEdit={() =>
+                      beginEdit(
+                        `managing_committee_bearers:${data.treasurer.itemId}`,
+                        data.treasurer.name,
+                        data.treasurer.designation
+                      )
+                    }
+                    onRequestDelete={() => setConfirmDeleteKey(`managing_committee_bearers:${data.treasurer.itemId}`)}
+                    onConfirmDelete={() => confirmDelete('managing_committee_bearers', data.treasurer.itemId)}
+                    onCancelDelete={() => setConfirmDeleteKey(null)}
+                  />
+                </>
+              )}
+            </article>
+          </div>
+        )}
+
+        {editable && (
+          <div className="flex justify-center pt-1">
+            {addingSection === 'managing_committee_bearers' ? (
+              <form
+                onSubmit={(e) => submitAdd(e, 'managing_committee_bearers', true)}
+                className="flex flex-wrap items-center justify-center gap-2 p-3 rounded-2xl bg-white/90 border border-[#B49350]/50 shadow-sm"
+              >
+                <input
+                  type="text"
+                  value={newDesignation}
+                  onChange={(e) => setNewDesignation(e.target.value)}
+                  placeholder="Role (e.g. JOINT SECRETARY)"
+                  className="px-3 py-1.5 rounded-xl border border-[#B49350]/60 text-xs mc-designation uppercase bg-white focus:outline-none"
+                />
+                <input
+                  type="text"
+                  required
+                  value={newName}
+                  onChange={(e) => setNewName(e.target.value)}
+                  placeholder="Member Full Name *"
+                  className="px-3 py-1.5 rounded-xl border border-[#B49350]/60 text-sm font-bold mc-name-serif mc-text-navy bg-white focus:outline-none"
+                />
+                <button
+                  type="submit"
+                  disabled={saving}
+                  className="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold cursor-pointer"
+                >
+                  Save Office Bearer
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setAddingSection(null)}
+                  className="px-3 py-1.5 rounded-xl bg-slate-200 text-slate-800 text-xs font-bold cursor-pointer"
+                >
+                  Cancel
+                </button>
+              </form>
+            ) : (
+              <button
+                type="button"
+                onClick={() => openAddForm('managing_committee_bearers', 'JOINT SECRETARY')}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-dashed border-[#B49350] text-xs font-bold text-[#1B362A] bg-white/70 hover:bg-white cursor-pointer transition-colors"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                <span>Add Office Bearer</span>
+              </button>
+            )}
+          </div>
+        )}
       </div>
 
       <div className="space-y-6 pt-2">
@@ -178,7 +425,7 @@ export const ManagingCommittee = () => {
             <span className="w-1.5 h-1.5 rotate-45 bg-[#B49350] shrink-0" />
           </div>
           <h3 className="mc-heading-serif text-sm sm:text-lg md:text-xl font-bold tracking-wider mc-text-navy uppercase text-center px-1 sm:px-2 shrink-0">
-            HONORARY MEMBERS
+            {data.honoraryHeading}
           </h3>
           <div className="flex items-center gap-1.5 flex-1 justify-start">
             <span className="w-1.5 h-1.5 rotate-45 bg-[#B49350] shrink-0" />
@@ -187,19 +434,82 @@ export const ManagingCommittee = () => {
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-5 sm:gap-6 max-w-4xl mx-auto">
-          {HONORARY_MEMBERS.map((name, index) => (
-            <article
-              key={index}
-              className="mc-card p-4 sm:p-5 flex flex-col items-center justify-center text-center min-h-[96px] sm:min-h-[104px]"
-            >
-              <CardCorners />
-              <CardDivider className="my-1.5 w-14" />
-              <h4 className="text-sm sm:text-base font-bold mc-name-serif mc-text-navy leading-snug">
-                {name}
-              </h4>
-            </article>
-          ))}
+          {data.honoraryMembers.map((member, index) => {
+            const key = `honorary_members:${member.itemId || index}`;
+            const isEditing = editingKey === key;
+            return (
+              <article
+                key={member.itemId || index}
+                className="mc-card p-4 sm:p-5 flex flex-col items-center justify-center text-center min-h-[96px] sm:min-h-[104px]"
+              >
+                <CardCorners />
+                {isEditing ? (
+                  renderInlineEditor('honorary_members', member.itemId, false)
+                ) : (
+                  <>
+                    <CardDivider className="my-1.5 w-14" />
+                    <h4 className="text-sm sm:text-base font-bold mc-name-serif mc-text-navy leading-snug">
+                      {member.name}
+                    </h4>
+                    <MemberCardActions
+                      editable={editable}
+                      isEditing={false}
+                      isConfirmingDelete={confirmDeleteKey === key}
+                      saving={saving}
+                      onStartEdit={() => beginEdit(key, member.name)}
+                      onRequestDelete={() => setConfirmDeleteKey(key)}
+                      onConfirmDelete={() => confirmDelete('honorary_members', member.itemId)}
+                      onCancelDelete={() => setConfirmDeleteKey(null)}
+                    />
+                  </>
+                )}
+              </article>
+            );
+          })}
         </div>
+
+        {editable && (
+          <div className="flex justify-center">
+            {addingSection === 'honorary_members' ? (
+              <form
+                onSubmit={(e) => submitAdd(e, 'honorary_members', false)}
+                className="flex flex-wrap items-center justify-center gap-2 p-3 rounded-2xl bg-white/90 border border-[#B49350]/50 shadow-sm"
+              >
+                <input
+                  type="text"
+                  required
+                  value={newName}
+                  onChange={(e) => setNewName(e.target.value)}
+                  placeholder="Honorary Member Name *"
+                  className="px-3 py-1.5 rounded-xl border border-[#B49350]/60 text-sm font-bold mc-name-serif mc-text-navy bg-white focus:outline-none"
+                />
+                <button
+                  type="submit"
+                  disabled={saving}
+                  className="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold cursor-pointer"
+                >
+                  Add Honorary Member
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setAddingSection(null)}
+                  className="px-3 py-1.5 rounded-xl bg-slate-200 text-slate-800 text-xs font-bold cursor-pointer"
+                >
+                  Cancel
+                </button>
+              </form>
+            ) : (
+              <button
+                type="button"
+                onClick={() => openAddForm('honorary_members')}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-dashed border-[#B49350] text-xs font-bold text-[#1B362A] bg-white/70 hover:bg-white cursor-pointer transition-colors"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                <span>Add Honorary Member</span>
+              </button>
+            )}
+          </div>
+        )}
       </div>
 
       <div className="space-y-6 pt-2">
@@ -209,7 +519,7 @@ export const ManagingCommittee = () => {
             <span className="w-1.5 h-1.5 rotate-45 bg-[#B49350] shrink-0" />
           </div>
           <h3 className="mc-heading-serif text-sm sm:text-lg md:text-xl font-bold tracking-wider mc-text-navy uppercase text-center px-1 sm:px-2 shrink-0">
-            COMMITTEE MEMBERS
+            {data.committeeHeading}
           </h3>
           <div className="flex items-center gap-1.5 flex-1 justify-start">
             <span className="w-1.5 h-1.5 rotate-45 bg-[#B49350] shrink-0" />
@@ -218,33 +528,99 @@ export const ManagingCommittee = () => {
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-5 sm:gap-6 max-w-4xl mx-auto">
-          {COMMITTEE_MEMBERS.map((name, index) => {
-            const isLast = index === COMMITTEE_MEMBERS.length - 1;
+          {data.committeeMembers.map((member, index) => {
+            const count = data.committeeMembers.length;
+            const isLast = index === count - 1;
+            const centerDesktopLast = count % 3 === 1 && isLast;
+            const centerTabletLast = count % 2 === 1 && isLast;
+            const key = `committee_members:${member.itemId || index}`;
+            const isEditing = editingKey === key;
 
             return (
               <article
-                key={index}
+                key={member.itemId || index}
                 className={`mc-card p-4 sm:p-5 flex flex-col items-center justify-center text-center min-h-[96px] sm:min-h-[104px] ${
-                  isLast
-                    ? 'md:col-start-2 sm:max-md:col-span-2 sm:max-md:max-w-xs sm:max-md:mx-auto sm:max-md:w-full'
+                  centerDesktopLast ? 'md:col-start-2' : ''
+                } ${
+                  centerTabletLast
+                    ? 'sm:max-md:col-span-2 sm:max-md:max-w-xs sm:max-md:mx-auto sm:max-md:w-full'
                     : ''
                 }`}
               >
                 <CardCorners />
-                <CardDivider className="my-1.5 w-14" />
-                <h4 className="text-sm sm:text-base font-bold mc-name-serif mc-text-navy leading-snug">
-                  {name}
-                </h4>
+                {isEditing ? (
+                  renderInlineEditor('committee_members', member.itemId, false)
+                ) : (
+                  <>
+                    <CardDivider className="my-1.5 w-14" />
+                    <h4 className="text-sm sm:text-base font-bold mc-name-serif mc-text-navy leading-snug">
+                      {member.name}
+                    </h4>
+                    <MemberCardActions
+                      editable={editable}
+                      isEditing={false}
+                      isConfirmingDelete={confirmDeleteKey === key}
+                      saving={saving}
+                      onStartEdit={() => beginEdit(key, member.name)}
+                      onRequestDelete={() => setConfirmDeleteKey(key)}
+                      onConfirmDelete={() => confirmDelete('committee_members', member.itemId)}
+                      onCancelDelete={() => setConfirmDeleteKey(null)}
+                    />
+                  </>
+                )}
               </article>
             );
           })}
         </div>
+
+        {editable && (
+          <div className="flex justify-center">
+            {addingSection === 'committee_members' ? (
+              <form
+                onSubmit={(e) => submitAdd(e, 'committee_members', false)}
+                className="flex flex-wrap items-center justify-center gap-2 p-3 rounded-2xl bg-white/90 border border-[#B49350]/50 shadow-sm"
+              >
+                <input
+                  type="text"
+                  required
+                  value={newName}
+                  onChange={(e) => setNewName(e.target.value)}
+                  placeholder="Committee Member Name *"
+                  className="px-3 py-1.5 rounded-xl border border-[#B49350]/60 text-sm font-bold mc-name-serif mc-text-navy bg-white focus:outline-none"
+                />
+                <button
+                  type="submit"
+                  disabled={saving}
+                  className="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold cursor-pointer"
+                >
+                  Add Committee Member
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setAddingSection(null)}
+                  className="px-3 py-1.5 rounded-xl bg-slate-200 text-slate-800 text-xs font-bold cursor-pointer"
+                >
+                  Cancel
+                </button>
+              </form>
+            ) : (
+              <button
+                type="button"
+                onClick={() => openAddForm('committee_members')}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-dashed border-[#B49350] text-xs font-bold text-[#1B362A] bg-white/70 hover:bg-white cursor-pointer transition-colors"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                <span>Add Committee Member</span>
+              </button>
+            )}
+          </div>
+        )}
       </div>
 
       <footer className="pt-6 sm:pt-8 border-t border-[#B49350]/30 flex flex-col items-center justify-center gap-2.5">
         <LotusIcon className="w-5 h-5 sm:w-6 sm:h-6 text-[#B49350]" color="#B49350" />
         <p className="mc-heading-serif text-[11px] sm:text-xs font-semibold tracking-[0.25em] text-[#9A7632] uppercase text-center">
-          TRADITION • SERVICE • TOGETHERNESS
+          {data.footerTagline}
         </p>
       </footer>
     </section>

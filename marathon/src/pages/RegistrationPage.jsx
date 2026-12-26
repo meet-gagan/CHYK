@@ -62,7 +62,6 @@ export const RegistrationPage = () => {
   const [institutions, setInstitutions] = useState(adoniInstitutionsList);
   const [eventConfig, setEventConfig] = useState(null);
 
-  // Participant 1 (Primary User) Form State
   const [indForm, setIndForm] = useState({
     fullName: '',
     email: '',
@@ -79,7 +78,6 @@ export const RegistrationPage = () => {
   });
   const [indErrors, setIndErrors] = useState({});
 
-  // Add Friends Feature State (Supports 1 to 5 participants)
   const createBlankFriend = () => ({
     fullName: '',
     email: '',
@@ -102,7 +100,6 @@ export const RegistrationPage = () => {
 
   const [indSubmitting, setIndSubmitting] = useState(false);
 
-  // Bulk Form State (School & College Coordinators)
   const [bulkForm, setBulkForm] = useState({
     contactPersonName: '',
     phone: '',
@@ -116,13 +113,11 @@ export const RegistrationPage = () => {
   const [bulkSubmitting, setBulkSubmitting] = useState(false);
   const [bulkStatus, setBulkStatus] = useState({ success: false, message: null, error: null });
 
-  // Receipt / Entry Pass Modal State
   const [receiptData, setReceiptData] = useState(null);
 
-  // Auth Modal State (Triggered upon submitting if unauthenticated)
   const [authModalOpen, setAuthModalOpen] = useState(false);
-  const [authModalMode, setAuthModalMode] = useState('signup'); // 'signup' | 'login'
-  const [pendingSubmitType, setPendingSubmitType] = useState(null); // 'INDIVIDUAL' | 'BULK'
+  const [authModalMode, setAuthModalMode] = useState('signup');
+  const [pendingSubmitType, setPendingSubmitType] = useState(null);
   const [notice, setNotice] = useState({ type: null, text: '' });
 
   const showNotice = (type, text) => {
@@ -132,7 +127,6 @@ export const RegistrationPage = () => {
     }, 5000);
   };
 
-  // Persist in-progress form inputs across auth redirects
   const saveFormToSession = () => {
     try {
       sessionStorage.setItem(
@@ -197,7 +191,6 @@ export const RegistrationPage = () => {
     }).catch(() => {});
   }, [location.hash]);
 
-  // Restore saved form data after a standalone login or signup redirect
   useEffect(() => {
     try {
       const saved = sessionStorage.getItem('chyk_marathon_pending_reg');
@@ -260,7 +253,6 @@ export const RegistrationPage = () => {
     ? eventConfig.registrationOpen && !isPastDeadline
     : true;
 
-  // Validate Participant 1 Form
   const validateParticipant1 = () => {
     const errs = {};
     if (!indForm.fullName.trim()) errs.fullName = 'Full Name is required for certificate';
@@ -289,7 +281,6 @@ export const RegistrationPage = () => {
     return Object.keys(errs).length === 0;
   };
 
-  // Handle participant count change via dropdown (1 to 5)
   const handleFriendsCountChange = (newCount) => {
     const count = parseInt(newCount, 10);
     if (isNaN(count) || count < 1 || count > 5) return;
@@ -325,7 +316,6 @@ export const RegistrationPage = () => {
     });
   };
 
-  // Update specific participant's field
   const updateFriendField = (index, field, value) => {
     setFriendsList((prev) => {
       const updated = [...prev];
@@ -341,7 +331,6 @@ export const RegistrationPage = () => {
     }
   };
 
-  // Remove all participants with confirmation
   const handleRemoveAllFriends = () => {
     const hasData = friendsList.some((f) =>
       f.fullName.trim() || f.contactNumber.trim() || f.profession.trim() || f.dob?.trim() || f.age?.trim()
@@ -360,7 +349,6 @@ export const RegistrationPage = () => {
     setFriendsErrors([{}]);
   };
 
-  // Remove a single participant at specific index
   const handleRemoveFriendAtIndex = (idx) => {
     if (friendsList.length <= 1) {
       handleRemoveAllFriends();
@@ -381,7 +369,6 @@ export const RegistrationPage = () => {
     setFriendsErrors((prev) => prev.filter((_, i) => i !== idx));
   };
 
-  // Validate All Participants Form
   const validateFriends = () => {
     let isValid = true;
     const newErrors = [];
@@ -423,7 +410,6 @@ export const RegistrationPage = () => {
     return isValid;
   };
 
-  // Core Individual or Group Registration Submission Logic
   const executeIndividualSubmit = async () => {
     setIndSubmitting(true);
     try {
@@ -439,7 +425,6 @@ export const RegistrationPage = () => {
         : (indForm.age ? parseInt(indForm.age, 10) : undefined);
 
       if (hasFriends && friendsList.length > 0) {
-        // Group registration submission (Primary + 1 to 5 friends)
         const formattedFriends = friendsList.map((f) => {
           const friendAge = f.dob
             ? calculateAgeFromDob(f.dob)
@@ -534,7 +519,6 @@ export const RegistrationPage = () => {
     }
   };
 
-  // Submit Registration Entry Point (Individual or Group)
   const handleIndividualSubmit = async (e) => {
     if (e) e.preventDefault();
 
@@ -558,7 +542,6 @@ export const RegistrationPage = () => {
       return;
     }
 
-    // If user is not signed in / logged in, prompt Auth Modal first!
     if (!isUserAuthenticated && !user) {
       saveFormToSession();
       setPendingSubmitType('INDIVIDUAL');
@@ -570,7 +553,6 @@ export const RegistrationPage = () => {
     await executeIndividualSubmit();
   };
 
-  // Bulk File Upload & Client Parse
   const handleFileUpload = async (e) => {
     const file = e.target.files[0];
     if (!file) return;
@@ -598,7 +580,6 @@ export const RegistrationPage = () => {
     }
   };
 
-  // Download Sample Excel/CSV Template
   const downloadSampleTemplate = () => {
     const csvContent =
       'Student Name,Age,Standard / Class,Parent\'s Phone Number,School / College\n' +
@@ -670,7 +651,6 @@ export const RegistrationPage = () => {
     }
   };
 
-  // Submit Bulk Batch Entry Point
   const handleBulkSubmit = async (e) => {
     if (e) e.preventDefault();
 
@@ -709,7 +689,6 @@ export const RegistrationPage = () => {
       return;
     }
 
-    // If user is not signed in / logged in, prompt Auth Modal first!
     if (!isUserAuthenticated && !user) {
       saveFormToSession();
       setPendingSubmitType('BULK');
@@ -721,12 +700,9 @@ export const RegistrationPage = () => {
     await executeBulkSubmit();
   };
 
-  // Callback after the user successfully signs up or logs in via the Auth Modal
   const handleAuthSuccess = async () => {
-    // Small delay so auth context state fully propagates
     await new Promise((resolve) => setTimeout(resolve, 300));
 
-    // Auto-submit the pending registration now that the user is authenticated
     if (pendingSubmitType === 'INDIVIDUAL') {
       await executeIndividualSubmit();
     } else if (pendingSubmitType === 'BULK') {

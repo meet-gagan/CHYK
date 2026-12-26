@@ -286,9 +286,6 @@ const ensureWebsiteFooter = async (website, userId = null) => {
   return footer;
 };
 
-// @desc    Get public active footer configuration for a website
-// @route   GET /api/footer?website=chinmaya|marathon
-// @access  Public
 export const getPublicFooter = async (req, res) => {
   const website = normalizeWebsite(req.query.website);
   try {
@@ -315,9 +312,6 @@ export const getPublicFooter = async (req, res) => {
   }
 };
 
-// @desc    Get admin footer configuration for a specific website
-// @route   GET /api/footer/admin?website=chinmaya|marathon
-// @access  Private/Admin
 export const getAdminFooter = async (req, res) => {
   const website = normalizeWebsite(req.query.website);
   try {
@@ -336,9 +330,6 @@ export const getAdminFooter = async (req, res) => {
   }
 };
 
-// @desc    Get both Chinmaya Mission and Marathon admin footer configurations
-// @route   GET /api/footer/admin/all
-// @access  Private/Admin
 export const getAllAdminFooters = async (req, res) => {
   try {
     res.set('Cache-Control', 'no-store');
@@ -362,9 +353,6 @@ export const getAllAdminFooters = async (req, res) => {
   }
 };
 
-// @desc    Create footer configuration for a website
-// @route   POST /api/footer/admin
-// @access  Private/Admin
 export const createFooter = async (req, res) => {
   const website = normalizeWebsite(req.query.website || req.body?.website);
   try {
@@ -398,9 +386,6 @@ export const createFooter = async (req, res) => {
   }
 };
 
-// @desc    Update footer configuration for a specific website
-// @route   PUT /api/footer/admin?website=chinmaya|marathon
-// @access  Private/Admin
 export const updateFooter = async (req, res) => {
   const website = normalizeWebsite(req.query.website || req.body?.website);
   try {
@@ -480,9 +465,6 @@ export const updateFooter = async (req, res) => {
   }
 };
 
-// @desc    Delete / reset footer configuration
-// @route   DELETE /api/footer/admin/:id
-// @access  Private/Admin
 export const deleteFooter = async (req, res) => {
   try {
     const { id } = req.params;

@@ -1030,8 +1030,8 @@ export const GalleryManagementPage = () => {
       )}
 
       {showCreateFolderModal && (
-        <div className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4 backdrop-blur-sm animate-in fade-in">
-          <div className="w-full max-w-lg rounded-3xl bg-[#1C2541] border border-white/10 shadow-2xl p-6 overflow-hidden">
+        <div className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4 backdrop-blur-sm animate-in fade-in overflow-y-auto">
+          <div className="w-full max-w-lg rounded-3xl bg-[#1C2541] border border-white/10 shadow-2xl p-6 my-auto max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between pb-4 border-b border-white/10">
               <h3 className="text-xl font-black text-white">Create Gallery Folder</h3>
               <button onClick={() => setShowCreateFolderModal(false)} className="text-white/60 hover:text-white">
@@ -1115,8 +1115,8 @@ export const GalleryManagementPage = () => {
       )}
 
       {showEditFolderModal && editingFolder && (
-        <div className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4 backdrop-blur-sm animate-in fade-in">
-          <div className="w-full max-w-lg rounded-3xl bg-[#1C2541] border border-white/10 shadow-2xl p-6 overflow-hidden">
+        <div className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4 backdrop-blur-sm animate-in fade-in overflow-y-auto">
+          <div className="w-full max-w-lg rounded-3xl bg-[#1C2541] border border-white/10 shadow-2xl p-6 my-auto max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between pb-4 border-b border-white/10">
               <h3 className="text-xl font-black text-white">Edit Folder Details</h3>
               <button onClick={() => setShowEditFolderModal(false)} className="text-white/60 hover:text-white">
@@ -1196,8 +1196,8 @@ export const GalleryManagementPage = () => {
       )}
 
       {showDeleteFolderModal && deletingFolder && (
-        <div className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4 backdrop-blur-sm animate-in fade-in">
-          <div className="w-full max-w-md rounded-3xl bg-[#1C2541] border border-red-500/30 shadow-2xl p-6 text-center">
+        <div className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4 backdrop-blur-sm animate-in fade-in overflow-y-auto">
+          <div className="w-full max-w-md rounded-3xl bg-[#1C2541] border border-red-500/30 shadow-2xl p-6 text-center my-auto max-h-[90vh] overflow-y-auto">
             <AlertTriangle className="w-12 h-12 text-red-400 mx-auto mb-4" />
             <h3 className="text-lg font-black text-white mb-2">Delete Collection?</h3>
             <p className="text-xs text-white/60 mb-6">
@@ -1223,8 +1223,8 @@ export const GalleryManagementPage = () => {
       )}
 
       {showUploadImageModal && selectedFolder && (
-        <div className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4 backdrop-blur-sm animate-in fade-in">
-          <div className="w-full max-w-lg rounded-3xl bg-[#1C2541] border border-white/10 shadow-2xl p-6 overflow-hidden">
+        <div className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4 backdrop-blur-sm animate-in fade-in overflow-y-auto">
+          <div className="w-full max-w-lg rounded-3xl bg-[#1C2541] border border-white/10 shadow-2xl p-6 my-auto max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between pb-4 border-b border-white/10">
               <h3 className="text-xl font-black text-white">Upload Images</h3>
               <button onClick={() => setShowUploadImageModal(false)} className="text-white/60 hover:text-white">
@@ -1301,8 +1301,8 @@ export const GalleryManagementPage = () => {
       )}
 
       {showUploadVideoModal && selectedFolder && (
-        <div className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4 backdrop-blur-sm animate-in fade-in">
-          <div className="w-full max-w-lg rounded-3xl bg-[#1C2541] border border-white/10 shadow-2xl p-6 overflow-hidden">
+        <div className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4 backdrop-blur-sm animate-in fade-in overflow-y-auto">
+          <div className="w-full max-w-lg rounded-3xl bg-[#1C2541] border border-white/10 shadow-2xl p-6 my-auto max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between pb-4 border-b border-white/10">
               <h3 className="text-xl font-black text-white">Add Video</h3>
               <button onClick={() => setShowUploadVideoModal(false)} className="text-white/60 hover:text-white">
@@ -1370,8 +1370,8 @@ export const GalleryManagementPage = () => {
       )}
 
       {showEditMediaModal && editingMedia && (
-        <div className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4 backdrop-blur-sm animate-in fade-in">
-          <div className="w-full max-w-lg rounded-3xl bg-[#1C2541] border border-white/10 shadow-2xl p-6 overflow-hidden">
+        <div className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4 backdrop-blur-sm animate-in fade-in overflow-y-auto">
+          <div className="w-full max-w-lg rounded-3xl bg-[#1C2541] border border-white/10 shadow-2xl p-6 my-auto max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between pb-4 border-b border-white/10">
               <h3 className="text-xl font-black text-white">Edit Media Details</h3>
               <button onClick={() => setShowEditMediaModal(false)} className="text-white/60 hover:text-white">
@@ -1431,8 +1431,8 @@ export const GalleryManagementPage = () => {
       )}
 
       {showDeleteMediaModal && deletingMedia && (
-        <div className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4 backdrop-blur-sm animate-in fade-in">
-          <div className="w-full max-w-md rounded-3xl bg-[#1C2541] border border-red-500/30 shadow-2xl p-6 text-center">
+        <div className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4 backdrop-blur-sm animate-in fade-in overflow-y-auto">
+          <div className="w-full max-w-md rounded-3xl bg-[#1C2541] border border-red-500/30 shadow-2xl p-6 text-center my-auto max-h-[90vh] overflow-y-auto">
             <AlertTriangle className="w-12 h-12 text-red-400 mx-auto mb-4" />
             <h3 className="text-lg font-black text-white mb-2">Remove Media?</h3>
             <p className="text-xs text-white/60 mb-6">

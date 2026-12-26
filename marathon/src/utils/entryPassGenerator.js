@@ -1,15 +1,8 @@
 import { toPng } from 'html-to-image';
 import html2canvas from 'html2canvas';
 
-// Download and print helpers for the participant entry pass.
-
 let isGenerating = false;
 
-/**
- * Download the Entry Pass element as a high-resolution PNG image
- * @param {HTMLElement | string} elementOrId
- * @param {string} registrationId
- */
 export const downloadEntryPassAsImage = async (elementOrId, registrationId = 'Entry_Pass') => {
   if (isGenerating) {
     console.warn('Entry pass generation already in progress...');
@@ -29,7 +22,6 @@ export const downloadEntryPassAsImage = async (elementOrId, registrationId = 'En
 
     let dataUrl = null;
 
-    // Prefer html-to-image for CSS/SVG fidelity, falling back to html2canvas.
     try {
       dataUrl = await toPng(element, {
         pixelRatio: 2.5,
@@ -78,9 +70,6 @@ export const downloadEntryPassAsImage = async (elementOrId, registrationId = 'En
   }
 };
 
-/**
- * Print the Entry Pass using the browser print dialog
- */
 export const printEntryPass = () => {
   window.print();
 };

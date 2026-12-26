@@ -24,7 +24,6 @@
   box-sizing: border-box;
 }
 
-/* Hero Section */
 .hero {
   min-height: clamp(680px, 80vh, 880px);
   position: relative;
@@ -37,7 +36,6 @@
   width: 100%;
 }
 
-/* Background Video & Scrim */
 .hero-video-wrap {
   position: absolute;
   inset: 0;
@@ -61,17 +59,14 @@
   object-position: center center;
 }
 
-/* Desktop video: visible on desktop, laptop & tablet */
 .hero-video-desktop {
   display: block;
 }
 
-/* Mobile inline video wrap: hidden by default on desktop/laptop/tablet */
 .hero-mobile-video-wrap {
   display: none !important;
 }
 
-/* Mobile phones: show mobile video directly under content */
 @media (max-width: 768px) {
   .hero-video-wrap-desktop {
     display: none !important;
@@ -397,7 +392,6 @@
   pointer-events: none;
 }
 
-/* Sections Common */
 .section-wrap {
   width: 100%;
   max-width: 100%;
@@ -432,7 +426,6 @@
   gap: 15px;
 }
 
-/* About Section */
 .about-section {
   display: block;
   width: 100%;
@@ -481,7 +474,6 @@
   max-width: 100%;
 }
 
-/* Values Section (Vision, Mission & Motto) */
 .values-section {
   width: 100%;
   background: #ffffff;
@@ -588,7 +580,6 @@
   margin: 0;
 }
 
-/* CHYK Section */
 .chyk-section {
   display: grid;
   grid-template-columns: 1fr 1.2fr;
@@ -660,7 +651,6 @@
   color: var(--green);
 }
 
-/* Events Section */
 .events-section {
   width: 100%;
   padding-top: 50px;
@@ -915,7 +905,6 @@
   flex-shrink: 0;
 }
 
-/* Quote Banner */
 .quote-banner {
   min-height: 170px;
   position: relative;
@@ -978,7 +967,6 @@
   background: #ffffff;
 }
 
-/* Responsive Media Queries */
 @media (min-width: 1400px) {
   .hero {
     min-height: clamp(740px, 84vh, 920px);

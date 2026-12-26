@@ -2,15 +2,6 @@ import React from 'react';
 import { Calendar, MapPin } from 'lucide-react';
 import { QRCodeSVG } from 'qrcode.react';
 
-/**
- * Reusable EntryPass Component
- * Faithfully matches the official Chinmaya Mission, Adoni Entry Pass design reference.
- * 
- * @param {object} props
- * @param {object} props.registration - Registration record data
- * @param {object} [props.eventConfig] - Optional marathon event details
- * @param {string} [props.id] - Optional HTML container ID (defaults to 'official-entry-pass')
- */
 export const EntryPass = ({ registration, eventConfig, id = 'official-entry-pass' }) => {
   if (!registration) return null;
 
@@ -26,7 +17,6 @@ export const EntryPass = ({ registration, eventConfig, id = 'official-entry-pass
 
   const displayLocation = eventConfig?.venue || 'Chinmaya Mission, Adoni';
 
-  // Format institution / type string
   const institutionName = (registration.institutionName || '').trim();
   const institutionType = (registration.institutionType || '').trim();
   let institutionDisplay = 'N/A';
@@ -41,7 +31,6 @@ export const EntryPass = ({ registration, eventConfig, id = 'official-entry-pass
     institutionDisplay = 'INDIVIDUAL';
   }
 
-  // Format contact number with "+91  XXXXXXXXXX" spacing matching reference
   const formattedPhone = registration.contactNumber
     ? `+91  ${String(registration.contactNumber).replace(/^\+?91/, '').trim()}`
     : '—';

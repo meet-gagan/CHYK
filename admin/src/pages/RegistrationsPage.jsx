@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { adminRegistrationService } from '../services/adminApi';
 import { RegistrationSummaryCards } from '../components/RegistrationSummaryCards';
-import { ClassSummary } from '../components/ClassSummary';
 import { RegistrationDetailsModal } from '../components/RegistrationDetailsModal';
 import { RegistrationEditModal } from '../components/RegistrationEditModal';
 import {
@@ -378,8 +377,6 @@ export const RegistrationsPage = () => {
 
       <RegistrationSummaryCards summary={summaryData} loading={loadingSummary} />
 
-      <ClassSummary summary={summaryData} loading={loadingSummary} />
-
       <div className="flex flex-wrap items-center gap-2 p-1.5 rounded-2xl bg-[#1C2541] border border-white/10">
         {[
           { id: 'ALL', label: 'All Registrations' },
@@ -507,7 +504,6 @@ export const RegistrationsPage = () => {
                   <th className="p-3.5">Institution / School</th>
                   <th className="p-3.5">Class / Standard</th>
                   <th className="p-3.5">Contact Phone</th>
-                  <th className="p-3.5">Size</th>
                   <th className="p-3.5">Type</th>
                   <th className="p-3.5 text-right">Actions</th>
                 </tr>
@@ -515,7 +511,7 @@ export const RegistrationsPage = () => {
               <tbody className="divide-y divide-white/5 font-semibold text-[#F8FAFC]">
                 {loadingRegistrations ? (
                   <tr>
-                    <td colSpan="9" className="p-8 text-center text-[#94A3B8]">
+                    <td colSpan="8" className="p-8 text-center text-[#94A3B8]">
                       Loading registrations...
                     </td>
                   </tr>
@@ -552,11 +548,6 @@ export const RegistrationsPage = () => {
                         </td>
                         <td className="p-3.5 font-mono text-[#94A3B8]">
                           {reg.contactNumber}
-                        </td>
-                        <td className="p-3.5">
-                          <span className="px-2 py-0.5 rounded-md bg-[#F59E0B]/15 text-[#F59E0B] font-bold">
-                            {reg.tShirtSize}
-                          </span>
                         </td>
                         <td className="p-3.5">
                           <span className={`px-2 py-0.5 rounded-md text-[10px] font-bold ${
@@ -604,7 +595,7 @@ export const RegistrationsPage = () => {
                 })
               ) : (
                   <tr>
-                    <td colSpan="9" className="p-8 text-center text-[#94A3B8]">
+                    <td colSpan="8" className="p-8 text-center text-[#94A3B8]">
                       No matching registration records found.
                     </td>
                   </tr>
@@ -740,8 +731,8 @@ export const RegistrationsPage = () => {
       )}
 
       {showBulkDeleteRegModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-in fade-in">
-          <div className="bg-[#1C2541] border border-red-500/40 rounded-3xl max-w-md w-full p-6 space-y-5 shadow-2xl relative">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-in fade-in overflow-y-auto">
+          <div className="bg-[#1C2541] border border-red-500/40 rounded-3xl max-w-md w-full p-6 space-y-5 shadow-2xl relative my-auto max-h-[90vh] overflow-y-auto">
             <div className="flex items-center gap-3">
               <div className="w-12 h-12 rounded-2xl bg-red-500/15 text-red-400 flex items-center justify-center">
                 <AlertTriangle className="w-6 h-6" />

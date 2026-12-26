@@ -1,8 +1,5 @@
 import React from 'react';
 
-/**
- * Landscape Tree Decorative SVG
- */
 const LandscapeTree = ({ x, y, flip = false }) => (
   <g transform={`translate(${x}, ${y}) scale(0.9)`} className="pointer-events-none select-none">
     <rect x="13" y="24" width="4" height="12" rx="2" fill="#78350F" />
@@ -15,9 +12,6 @@ const LandscapeTree = ({ x, y, flip = false }) => (
   </g>
 );
 
-/**
- * Landscape Heritage Lamp Post SVG
- */
 const HeritageLamp = ({ x, y, active = false }) => (
   <g transform={`translate(${x}, ${y}) scale(0.85)`} className="pointer-events-none select-none">
     <path d="M10 36 L10 10 Q10 4 16 4" stroke="#475569" strokeWidth="2.5" strokeLinecap="round" />
@@ -28,19 +22,6 @@ const HeritageLamp = ({ x, y, active = false }) => (
   </g>
 );
 
-/**
- * JourneyRoad Component (Straight Vertical Highway)
- * Renders a completely straight vertical road through the center of the timeline with
- * horizontal milestone connectors, station nodes, asphalt layers, dashed center line, and roadside greenery.
- * 
- * @param {object} props
- * @param {string} props.pathD - SVG straight line path string ("M 500 0 L 500 totalHeight")
- * @param {number} props.totalHeight - Total height of the road track in px
- * @param {Array} props.stopPoints - Array of {x, y, id, year, side} coordinate points along the straight road
- * @param {number} props.activeStopIndex - Index of currently active milestone
- * @param {Function} props.onStopClick - Callback when a road node is clicked
- * @param {React.RefObject} props.pathRef - Ref to the main straight SVG path
- */
 export const JourneyRoad = ({
   pathD,
   totalHeight = 3600,

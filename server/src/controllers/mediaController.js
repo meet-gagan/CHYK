@@ -10,9 +10,6 @@ import { seedInitialData } from '../utils/seedData.js';
 
 const escapeRegex = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
-// @desc    Get paginated media items with search & filtering
-// @route   GET /api/media
-// @access  Private/Admin
 export const getMediaList = async (req, res) => {
   try {
     const totalMedia = await Media.countDocuments();
@@ -153,9 +150,6 @@ export const getMediaList = async (req, res) => {
   }
 };
 
-// @desc    Get single media item by ID
-// @route   GET /api/media/:id
-// @access  Private/Admin
 export const getMediaById = async (req, res) => {
   try {
     const media = await Media.findById(req.params.id);
@@ -172,9 +166,6 @@ export const getMediaById = async (req, res) => {
   }
 };
 
-// @desc    Upload new image asset & create media record
-// @route   POST /api/media/upload
-// @access  Private/Admin
 export const uploadMedia = async (req, res) => {
   try {
     const {
@@ -263,7 +254,6 @@ export const uploadMedia = async (req, res) => {
 
     await media.save();
 
-    // Immediately sync new image across all relevant CMS collections
     await syncMediaImageToCollections(media);
 
     res.status(201).json({
@@ -281,7 +271,6 @@ export const uploadMedia = async (req, res) => {
   }
 };
 
-// Sync media URL and title changes across CMS collections
 export const syncMediaImageToCollections = async (mediaItem, oldUrl) => {
   try {
     if (!mediaItem || !mediaItem.url) return;
@@ -318,7 +307,6 @@ export const syncMediaImageToCollections = async (mediaItem, oldUrl) => {
       }
     }
 
-    // Sync Horizontal Banner (Hero)
     if (
       mediaItem.section === 'Hero Banner' ||
       (mediaItem.category === 'Banner' && (mediaItem.title || '').toLowerCase().includes('hero'))
@@ -478,7 +466,6 @@ export const syncMediaImageToCollections = async (mediaItem, oldUrl) => {
               }
             });
 
-            // If it's explicitly an Upcoming or Ongoing image and wasn't in the items list yet, add it
             if (!matched && (isUpcoming || isOngoing) && mediaItem.title) {
               const isDisallowedUpcoming =
                 mediaTitleLower.includes('daily hanuman chalisa') ||
@@ -516,9 +503,6 @@ export const syncMediaImageToCollections = async (mediaItem, oldUrl) => {
   }
 };
 
-// @desc    Update media asset & metadata (With optional image file replacement)
-// @route   PUT /api/media/:id
-// @access  Private/Admin
 export const updateMedia = async (req, res) => {
   try {
     const media = await Media.findById(req.params.id);
@@ -547,7 +531,6 @@ export const updateMedia = async (req, res) => {
       usedIn,
     } = req.body;
 
-    // Check if a new image file is uploaded with the edit request
     if (req.file) {
       const catName = category || media.category || 'other';
       const folder = `chinmaya/media/${catName.toLowerCase().replace(/\s+/g, '_')}`;
@@ -594,7 +577,6 @@ export const updateMedia = async (req, res) => {
     media.updatedBy = req.user?._id;
     await media.save();
 
-    // Trigger cross-collection image synchronization
     await syncMediaImageToCollections(media, oldUrl);
 
     res.json({
@@ -608,9 +590,6 @@ export const updateMedia = async (req, res) => {
   }
 };
 
-// @desc    Replace underlying image file
-// @route   PUT /api/media/:id/replace
-// @access  Private/Admin
 export const replaceMediaFile = async (req, res) => {
   try {
     const media = await Media.findById(req.params.id);
@@ -635,7 +614,6 @@ export const replaceMediaFile = async (req, res) => {
     const folder = `chinmaya/media/${media.category.toLowerCase().replace(/\s+/g, '_')}`;
     const result = await uploadToR2(req.file.buffer, folder, req.file.mimetype, req.file.originalname);
 
-    // Delete old R2 object (non-blocking)
     if (oldPublicId) deleteFromR2(oldPublicId).catch(() => {});
 
     media.url = result.url;
@@ -648,7 +626,6 @@ export const replaceMediaFile = async (req, res) => {
 
     await media.save();
 
-    // Trigger cross-collection image synchronization
     await syncMediaImageToCollections(media, oldUrl);
 
     res.json({
@@ -661,9 +638,6 @@ export const replaceMediaFile = async (req, res) => {
   }
 };
 
-// @desc    Delete media asset
-// @route   DELETE /api/media/:id
-// @access  Private/Admin
 export const deleteMedia = async (req, res) => {
   try {
     const { force } = req.query;
@@ -676,7 +650,6 @@ export const deleteMedia = async (req, res) => {
       });
     }
 
-    // Safety check if image is currently used in CMS sections
     if (media.usedIn && media.usedIn.length > 0 && force !== 'true') {
       const locations = media.usedIn.map((u) => `${u.page} → ${u.section}`).join(', ');
       return res.status(400).json({
@@ -740,7 +713,6 @@ export const deleteMedia = async (req, res) => {
 
     await Media.findByIdAndDelete(req.params.id);
 
-    // Delete from Cloudflare R2
     if (mediaPublicId) {
       await deleteFromR2(mediaPublicId);
     }
@@ -755,9 +727,6 @@ export const deleteMedia = async (req, res) => {
   }
 };
 
-// @desc    Get public active media list (e.g. for Marathon portal)
-// @route   GET /api/media/public
-// @access  Public
 export const getPublicMedia = async (req, res) => {
   try {
     const { category, pageName, section } = req.query;
@@ -799,9 +768,6 @@ export const getPublicMedia = async (req, res) => {
   }
 };
 
-// @desc    Get categories & page list for filters
-// @route   GET /api/media/categories
-// @access  Private/Admin
 export const getMediaCategories = async (req, res) => {
   try {
     const { website } = req.query;

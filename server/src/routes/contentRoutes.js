@@ -6,10 +6,8 @@ import { requireAdmin } from '../middleware/adminMiddleware.js';
 
 const router = express.Router();
 
-// Public multi-website dynamic page content endpoint
 router.get('/website/:website/page/:pageSlug', getPublicWebContent);
 
-// Legacy sectionKey endpoints
 router.get('/:sectionKey', getPageContent);
 router.put('/:sectionKey', protect, requireAdmin, updatePageContent);
 

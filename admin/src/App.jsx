@@ -1,11 +1,14 @@
 import React from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
-import { AdminAuthProvider } from './context/AdminAuthContext';
+import { AdminAuthProvider, useAdminAuth } from './context/AdminAuthContext';
 import { ProtectedRoute } from './components/ProtectedRoute';
 import { AdminLayout } from './components/AdminLayout';
+import { getDefaultSubAdminPath } from './utils/subAdminPermissions';
 
-// Admin Pages
 import { AdminLoginPage } from './pages/AdminLoginPage';
+import { SubAdminLoginPage } from './pages/SubAdminLoginPage';
+import { RolesPage } from './pages/RolesPage';
+import { SevaBookingsPage } from './pages/SevaBookingsPage';
 import { DashboardStatsPage } from './pages/DashboardStatsPage';
 import { UserManagementPage } from './pages/UserManagementPage';
 import { AdminProfilePage } from './pages/AdminProfilePage';
@@ -21,8 +24,14 @@ import { FooterCmsPage } from './pages/FooterCmsPage';
 import { ChangePasswordPage } from './pages/ChangePasswordPage';
 import { StoryBoardPage } from './pages/StoryBoardPage';
 import { UpdateContentPage } from './pages/UpdateContentPage';
+import { CommitteeMembersPage } from './pages/CommitteeMembersPage';
 import { GalleryManagementPage } from './pages/GalleryManagementPage';
 import { TermsPrivacyPage } from './pages/TermsPrivacyPage';
+
+const SubAdminIndexRedirect = () => {
+  const { subAdminUser } = useAdminAuth();
+  return <Navigate to={getDefaultSubAdminPath(subAdminUser?.permissions)} replace />;
+};
 
 export function App() {
   return (
@@ -30,6 +39,8 @@ export function App() {
       <Router>
         <Routes>
           <Route path="/login" element={<AdminLoginPage />} />
+          <Route path="/admin/login" element={<AdminLoginPage />} />
+          <Route path="/subadmin/login" element={<SubAdminLoginPage />} />
 
           <Route
             path="/"
@@ -59,6 +70,95 @@ export function App() {
               <ProtectedRoute>
                 <AdminLayout>
                   <UserManagementPage />
+                </AdminLayout>
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/roles"
+            element={
+              <ProtectedRoute>
+                <AdminLayout>
+                  <RolesPage />
+                </AdminLayout>
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/bookings"
+            element={
+              <ProtectedRoute>
+                <AdminLayout>
+                  <SevaBookingsPage />
+                </AdminLayout>
+              </ProtectedRoute>
+            }
+          />
+
+          <Route
+            path="/subadmin"
+            element={
+              <ProtectedRoute requireSubAdmin>
+                <SubAdminIndexRedirect />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/subadmin/bookings"
+            element={
+              <ProtectedRoute requireSubAdmin requiredPermission="bookings">
+                <AdminLayout isSubAdminMode>
+                  <SevaBookingsPage />
+                </AdminLayout>
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/subadmin/registrations"
+            element={
+              <ProtectedRoute requireSubAdmin requiredPermission="registrations">
+                <AdminLayout isSubAdminMode>
+                  <RegistrationsPage />
+                </AdminLayout>
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/subadmin/gallery"
+            element={
+              <ProtectedRoute requireSubAdmin requiredPermission="gallery">
+                <AdminLayout isSubAdminMode>
+                  <GalleryManagementPage />
+                </AdminLayout>
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/subadmin/story-board"
+            element={
+              <ProtectedRoute requireSubAdmin requiredPermission="story_board">
+                <AdminLayout isSubAdminMode>
+                  <StoryBoardPage />
+                </AdminLayout>
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/subadmin/lets-connect"
+            element={
+              <ProtectedRoute requireSubAdmin requiredPermission="lets_connect">
+                <AdminLayout isSubAdminMode>
+                  <LetsConnectPage />
+                </AdminLayout>
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/subadmin/committee-members"
+            element={
+              <ProtectedRoute requireSubAdmin requiredPermission="committee_members">
+                <AdminLayout isSubAdminMode>
+                  <CommitteeMembersPage />
                 </AdminLayout>
               </ProtectedRoute>
             }
@@ -114,6 +214,16 @@ export function App() {
               <ProtectedRoute>
                 <AdminLayout>
                   <UpdateContentPage />
+                </AdminLayout>
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/committee-members"
+            element={
+              <ProtectedRoute>
+                <AdminLayout>
+                  <CommitteeMembersPage />
                 </AdminLayout>
               </ProtectedRoute>
             }

@@ -31,7 +31,6 @@ export const Navbar = () => {
   const location = useLocation();
   const [prevPathname, setPrevPathname] = useState(location.pathname);
 
-  // Reset open drawers and dropdowns during render when route changes
   if (prevPathname !== location.pathname) {
     setPrevPathname(location.pathname);
     setMobileMenuOpen(false);
@@ -42,7 +41,6 @@ export const Navbar = () => {
     setUserDropdownOpen(false);
   }
 
-  // Click outside listener for desktop dropdowns
   useEffect(() => {
     const handleClickOutside = (event) => {
       if (aboutDropdownRef.current && !aboutDropdownRef.current.contains(event.target)) {
@@ -579,7 +577,7 @@ export const Navbar = () => {
                                 setMobileTemplesOpen(false);
                                 setMobileMenuOpen(false);
                               }}
-                              className={`text-xs sm:text-sm font-bold px-3 py-2 rounded-lg text-decoration-none transition-colors whitespace-nowrap ${
+                              className={`text-xs sm:text-sm font-bold px-3 py-2 rounded-lg text-decoration-none transition-colors sm:whitespace-nowrap ${
                                 active
                                   ? 'bg-[var(--orange)]/15 text-[var(--orange)] font-extrabold'
                                   : 'text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)]'

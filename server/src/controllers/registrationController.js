@@ -21,9 +21,6 @@ const parseSpreadsheetRows = (file) => {
   return XLSX.utils.sheet_to_json(sheet);
 };
 
-/**
- * Check if marathon registration is currently open in EventConfig
- */
 const formatDeadlineLabel = (dateValue) => {
   const d = new Date(dateValue);
   if (Number.isNaN(d.getTime())) return '30 January 2027 (30/01/2027)';
@@ -59,10 +56,6 @@ const checkEventRegistrationOpen = async () => {
   return { isOpen: true };
 };
 
-/**
- * Submit Individual Registration
- * Endpoint: POST /api/registrations/individual (and POST /api/registrations/form)
- */
 export const submitIndividualRegistration = async (req, res) => {
   try {
     const eventCheck = await checkEventRegistrationOpen();
@@ -142,15 +135,8 @@ export const submitIndividualRegistration = async (req, res) => {
   }
 };
 
-/**
- * Alias for group registrations
- */
 export const submitGroupRegistration = submitIndividualRegistration;
 
-/**
- * Submit School / College Registration (supports both single student and bulk uploads)
- * Endpoint: POST /api/registrations/school-college (and POST /api/registrations/bulk)
- */
 export const submitSchoolCollegeRegistration = async (req, res) => {
   try {
     const eventCheck = await checkEventRegistrationOpen();
@@ -164,7 +150,6 @@ export const submitSchoolCollegeRegistration = async (req, res) => {
 
     const { contactPersonName, phone, institutionType, institutionName, studentsData } = req.body;
 
-    // Check if this is a bulk registration request (either studentsData is present or a file is attached)
     let parsedStudents = [];
     if (studentsData) {
       if (typeof studentsData === 'string') {
@@ -186,7 +171,6 @@ export const submitSchoolCollegeRegistration = async (req, res) => {
     const actorId = actor ? actor._id : null;
     const isMarathonUser = Boolean(req.marathonUser);
 
-    // BULK REGISTRATION FLOW
     if (parsedStudents && parsedStudents.length > 0) {
       const result = await registrationService.createBulkSchoolCollegeRegistrations({
         contactPersonName: contactPersonName || req.body.fullName || 'Institution Coordinator',
@@ -212,7 +196,6 @@ export const submitSchoolCollegeRegistration = async (req, res) => {
       });
     }
 
-    // SINGLE STUDENT SCHOOL / COLLEGE REGISTRATION FLOW
     const registration = await registrationService.createSchoolCollegeRegistration(
       req.body,
       actorId,
@@ -246,15 +229,8 @@ export const submitSchoolCollegeRegistration = async (req, res) => {
   }
 };
 
-/**
- * Alias for bulk school/college registrations
- */
 export const submitBulkRegistration = submitSchoolCollegeRegistration;
 
-/**
- * Get all registrations with filtering, searching, and pagination
- * Endpoint: GET /api/registrations
- */
 export const getRegistrations = async (req, res) => {
   try {
     const result = await registrationService.getRegistrations(req.query);
@@ -268,10 +244,6 @@ export const getRegistrations = async (req, res) => {
   }
 };
 
-/**
- * Get single registration by ID
- * Endpoint: GET /api/registrations/:registrationId
- */
 export const getRegistrationById = async (req, res) => {
   try {
     const id = req.params.registrationId || req.params.id;
@@ -283,7 +255,6 @@ export const getRegistrationById = async (req, res) => {
       });
     }
 
-    // Strict Authorization: Only the owner, booking registrant, or an administrator can view the full record
     if (req.marathonUser) {
       const mId = req.marathonUser._id.toString();
       const mEmail = normalizeEmail(req.marathonUser.email);
@@ -306,7 +277,11 @@ export const getRegistrationById = async (req, res) => {
     }
 
     const userRole = (req.user?.role || '').toLowerCase();
-    const isAdmin = userRole === 'admin';
+    const isAdmin =
+      userRole === 'admin' ||
+      (userRole === 'subadmin' &&
+        Array.isArray(req.user?.permissions) &&
+        req.user.permissions.includes('registrations'));
     const isOwner = req.user && (
       (registration.userId && registration.userId.toString() === req.user._id.toString()) ||
       (registration.registeredBy && registration.registeredBy.toString() === req.user._id.toString()) ||
@@ -327,10 +302,6 @@ export const getRegistrationById = async (req, res) => {
   }
 };
 
-/**
- * Update a registration (Registration ID is immutable)
- * Endpoint: PUT /api/registrations/:registrationId
- */
 export const updateRegistration = async (req, res) => {
   try {
     const id = req.params.registrationId || req.params.id;
@@ -345,10 +316,6 @@ export const updateRegistration = async (req, res) => {
   }
 };
 
-/**
- * Delete a registration (Atomic counter is not decremented)
- * Endpoint: DELETE /api/registrations/:registrationId
- */
 export const deleteRegistration = async (req, res) => {
   try {
     const id = req.params.registrationId || req.params.id;
@@ -362,10 +329,6 @@ export const deleteRegistration = async (req, res) => {
   }
 };
 
-/**
- * Dynamic summary calculation
- * Endpoint: GET /api/registrations/summary
- */
 export const getRegistrationSummary = async (req, res) => {
   try {
     const summary = await registrationService.getSummary(req.query.year);
@@ -379,10 +342,6 @@ export const getRegistrationSummary = async (req, res) => {
   }
 };
 
-/**
- * Quick counts
- * Endpoint: GET /api/registrations/counts
- */
 export const getRegistrationCounts = async (req, res) => {
   try {
     const counts = await registrationService.getCounts();
@@ -395,10 +354,6 @@ export const getRegistrationCounts = async (req, res) => {
   }
 };
 
-/**
- * Parse uploaded spreadsheet file for bulk preview
- * Endpoint: POST /api/registrations/parse-file
- */
 export const parseSpreadsheetFile = async (req, res) => {
   try {
     if (!req.file) {
@@ -470,10 +425,6 @@ export const parseSpreadsheetFile = async (req, res) => {
   }
 };
 
-/**
- * Get institutions list
- * Endpoint: GET /api/registrations/institutions
- */
 export const getInstitutions = async (req, res) => {
   try {
     const list = await Institution.find().sort({ name: 1 });
@@ -485,10 +436,6 @@ export const getInstitutions = async (req, res) => {
   }
 };
 
-/**
- * Get logged-in user registrations
- * Endpoint: GET /api/registrations/my-registrations
- */
 export const getUserRegistrations = async (req, res) => {
   try {
     if (req.marathonUser) {
@@ -540,10 +487,6 @@ export const getUserRegistrations = async (req, res) => {
   }
 };
 
-/**
- * Public Entry Pass Verification
- * Endpoint: GET /api/registrations/verify-pass/:passId (or /api/registrations/pass/:passId/verify)
- */
 export const verifyPass = async (req, res) => {
   try {
     const passId = req.params.passId || req.params.id;

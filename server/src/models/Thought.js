@@ -10,9 +10,14 @@ const thoughtSchema = new mongoose.Schema(
     },
     userSource: {
       type: String,
-      enum: ['main', 'marathon'],
+      enum: ['main', 'marathon', 'admin', 'subadmin'],
       default: 'main',
       index: true,
+    },
+    authorName: {
+      type: String,
+      trim: true,
+      default: '',
     },
     content: {
       type: String,
@@ -35,6 +40,11 @@ const thoughtSchema = new mongoose.Schema(
       type: mongoose.Schema.Types.ObjectId,
       ref: 'User',
       default: null,
+    },
+    reviewedByName: {
+      type: String,
+      trim: true,
+      default: '',
     },
     reviewedAt: {
       type: Date,

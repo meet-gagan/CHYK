@@ -21,7 +21,6 @@ import {
 import { useAuth } from '../context/AuthContext';
 import { thoughtService, webContentService } from '../services/api';
 
-// Curated pastel color palette matching editorial stationery look
 const COLOR_THEMES = {
   sky: {
     name: 'Sky Blue',
@@ -88,7 +87,6 @@ const COLOR_THEMES = {
   },
 };
 
-// Deterministic rotation variations for organic sticky note feel
 const ROTATION_STYLES = [
   '-rotate-1 hover:rotate-0',
   'rotate-1 hover:rotate-0',
@@ -180,7 +178,6 @@ export const YourThoughtsPage = () => {
 
   const f = pageData?.fieldsMap || {};
 
-  // Retry once on transient failures while keeping cached stories visible
   const loadThoughtsRequest = useCallback(async () => {
     let lastErr = null;
     for (let attempt = 0; attempt < 2; attempt++) {
@@ -244,7 +241,6 @@ export const YourThoughtsPage = () => {
     };
   }, [loadThoughtsRequest]);
 
-  // Persist draft so users don't lose text when redirected to sign in
   useEffect(() => {
     try {
       if (composerContent) {
@@ -353,7 +349,6 @@ export const YourThoughtsPage = () => {
     }
   };
 
-  // Omit identifying details when formatting publication date
   const formatPublishedDate = (isoString) => {
     if (!isoString) return 'Mini-Marathon Community';
     try {
@@ -585,7 +580,6 @@ export const YourThoughtsPage = () => {
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 sm:gap-7 pt-4">
               {paginatedThoughts.map((thought, idx) => {
                 const theme = COLOR_THEMES[thought.color] || COLOR_THEMES.yellow;
-                // Use global index so sticky-note tilt stays consistent across pages
                 const globalIdx = (safeCurrentPage - 1) * ITEMS_PER_PAGE + idx;
                 const rotationClass = ROTATION_STYLES[globalIdx % ROTATION_STYLES.length];
                 const isLong = (thought.content || '').length > 220;

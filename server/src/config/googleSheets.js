@@ -3,11 +3,6 @@ import dotenv from 'dotenv';
 
 dotenv.config();
 
-/**
- * Synchronizes a registration record with Google Sheets.
- * If credentials are missing or API fails, returns status: 'failed' with error message
- * without throwing, so MongoDB save is NEVER lost.
- */
 export const syncRegistrationToGoogleSheets = async (registration) => {
   const sheetId = process.env.GOOGLE_SHEETS_ID;
   const clientEmail = process.env.GOOGLE_SERVICE_ACCOUNT_EMAIL;

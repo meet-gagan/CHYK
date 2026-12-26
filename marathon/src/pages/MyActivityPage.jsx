@@ -22,7 +22,7 @@ const MAIN_SITE_URL =
 export const MyActivityPage = () => {
   const { user } = useAuth();
 
-  const [activeTab, setActiveTab] = useState('ALL'); // 'ALL' | 'REGISTRATIONS' | 'INQUIRIES'
+  const [activeTab, setActiveTab] = useState('ALL');
   const [loading, setLoading] = useState(true);
   const [activityData, setActivityData] = useState({
     summary: {

@@ -713,8 +713,8 @@ export const UserManager = () => {
       )}
 
       {userToDelete && (
-        <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="glass-card max-w-md w-full p-6 sm:p-8 rounded-3xl border border-red-500/40 bg-[var(--bg-secondary)] space-y-6 animate-in zoom-in-95">
+        <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+          <div className="glass-card max-w-md w-full p-6 sm:p-8 rounded-3xl border border-red-500/40 bg-[var(--bg-secondary)] space-y-6 animate-in zoom-in-95 my-auto max-h-[90vh] overflow-y-auto">
             <div className="flex items-center gap-3 text-red-500">
               <div className="p-3 rounded-2xl bg-red-500/15">
                 <AlertTriangle className="w-6 h-6" />
@@ -760,8 +760,8 @@ export const UserManager = () => {
       )}
 
       {showBulkDeleteModal && (
-        <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="glass-card max-w-md w-full p-6 sm:p-8 rounded-3xl border border-red-500/40 bg-[var(--bg-secondary)] space-y-6 animate-in zoom-in-95">
+        <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+          <div className="glass-card max-w-md w-full p-6 sm:p-8 rounded-3xl border border-red-500/40 bg-[var(--bg-secondary)] space-y-6 animate-in zoom-in-95 my-auto max-h-[90vh] overflow-y-auto">
             <div className="flex items-center gap-3 text-red-500">
               <div className="p-3 rounded-2xl bg-red-500/15">
                 <AlertTriangle className="w-6 h-6" />

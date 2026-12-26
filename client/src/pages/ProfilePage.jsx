@@ -1,10 +1,18 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { Link, useSearchParams, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { userService } from '../services/api';
 import { formatPhoneInput, getCleanPhoneNumber } from '../utils/phoneUtils';
 import { calculateAgeFromDob, getMaxDobDate } from '../utils/dateUtils';
+import { downloadSevaPassAsImage } from '../utils/entryPassGenerator';
+import {
+  formatSevaPassDate,
+  getSevaBookingStatusMeta,
+  isSevaBookingConfirmed,
+} from '../utils/sevaPassUtils';
+import { SevaPass } from '../components/SevaPass';
+import { SevaPassModal } from '../components/SevaPassModal';
 import {
   User,
   Phone,
@@ -21,12 +29,14 @@ import {
   Sparkles,
   Save,
   X,
-  Printer,
   Copy,
   RefreshCw,
   LogOut,
   Eye,
   EyeOff,
+  Download,
+  Ticket,
+  Clock,
 } from 'lucide-react';
 
 const getSafeDob = (user) => {
@@ -108,9 +118,12 @@ export const ProfilePage = ({ initialTab }) => {
 
   const [bookings, setBookings] = useState(null);
   const [loadingBookings, setLoadingBookings] = useState(false);
-  const [selectedBookingForReceipt, setSelectedBookingForReceipt] = useState(null);
-  const [receiptPrintDate, setReceiptPrintDate] = useState('');
+  const [selectedBookingForPass, setSelectedBookingForPass] = useState(null);
+  const [passToExport, setPassToExport] = useState(null);
+  const [downloadingPassId, setDownloadingPassId] = useState(null);
+  const [downloadedPassId, setDownloadedPassId] = useState(null);
   const [copiedId, setCopiedId] = useState(null);
+  const isDownloadingPassRef = useRef(false);
 
   const [activities, setActivities] = useState(null);
   const [loadingActivities, setLoadingActivities] = useState(false);
@@ -273,19 +286,55 @@ export const ProfilePage = ({ initialTab }) => {
     setTimeout(() => setCopiedId(null), 2000);
   };
 
-  const handlePrintReceipt = (booking) => {
-    setSelectedBookingForReceipt(booking);
-    setReceiptPrintDate(
-      new Date().toLocaleDateString('en-IN', {
-        day: 'numeric',
-        month: 'short',
-        year: 'numeric',
-      })
-    );
-    setTimeout(() => {
-      window.print();
-    }, 300);
+  const handleOpenPass = (booking) => {
+    if (!isSevaBookingConfirmed(booking)) return;
+    setSelectedBookingForPass(booking);
   };
+
+  const handleDirectDownloadPass = (booking) => {
+    if (!isSevaBookingConfirmed(booking) || isDownloadingPassRef.current) return;
+    const key = booking._id || booking.bookingId;
+    isDownloadingPassRef.current = true;
+    setDownloadingPassId(key);
+    setPassToExport(booking);
+  };
+
+  useEffect(() => {
+    if (!passToExport) return undefined;
+    let cancelled = false;
+    const key = passToExport._id || passToExport.bookingId;
+
+    const timer = setTimeout(() => {
+      requestAnimationFrame(() => {
+        downloadSevaPassAsImage('profile-seva-pass-export', passToExport)
+          .then((ok) => {
+            if (!cancelled && ok) {
+              setDownloadedPassId(key);
+              setTimeout(() => setDownloadedPassId((curr) => (curr === key ? null : curr)), 3000);
+            }
+          })
+          .catch((err) => {
+            console.error('Failed to download Seva Pass directly:', err);
+            if (!cancelled) {
+              setSelectedBookingForPass(passToExport);
+            }
+          })
+          .finally(() => {
+            if (!cancelled) {
+              setPassToExport(null);
+              setDownloadingPassId(null);
+              isDownloadingPassRef.current = false;
+            }
+          });
+      });
+    }, 60);
+
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+      isDownloadingPassRef.current = false;
+    };
+  }, [passToExport]);
 
   const joinedDate = activeUser?.createdAt
     ? new Date(activeUser.createdAt).toLocaleDateString('en-IN', {
@@ -689,78 +738,152 @@ export const ProfilePage = ({ initialTab }) => {
             </div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-              {bookings.map((booking) => (
-                <div
-                  key={booking._id || booking.bookingId}
-                  className="bg-[var(--bg-secondary)] border border-[var(--border-color)] rounded-3xl p-6 shadow-md hover:shadow-xl transition-all space-y-4 relative overflow-hidden"
-                >
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="space-y-1">
-                      <span className="inline-block px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-[var(--orange)]/15 text-[var(--orange)]">
-                        {booking.templeName || 'Chinmaya Mission'}
-                      </span>
-                      <h3 className="text-lg font-black text-[var(--text-primary)] leading-snug">
-                        {booking.sevaName}
-                      </h3>
-                      <p className="text-xs text-[var(--text-muted)] font-medium">
-                        Devotee: <span className="text-[var(--text-primary)] font-bold">{booking.devoteeName}</span>
-                        {booking.gotram && ` • Gotram: ${booking.gotram}`}
-                        {booking.nakshatra && ` • Nakshatra: ${booking.nakshatra}`}
-                      </p>
-                    </div>
+              {bookings.map((booking) => {
+                const bookingKey = booking._id || booking.bookingId;
+                const statusMeta = getSevaBookingStatusMeta(booking.status);
+                const canAccessPass = isSevaBookingConfirmed(booking);
+                const isDownloadingThis = downloadingPassId === bookingKey;
+                const isDownloadedThis = downloadedPassId === bookingKey;
 
-                    <div className="text-right shrink-0">
-                      <span className="text-base font-black text-[var(--orange)]">₹{booking.amount}</span>
-                      <span className="block text-[10px] font-bold text-emerald-600">PAID</span>
-                    </div>
-                  </div>
+                return (
+                  <div
+                    key={bookingKey}
+                    className="bg-[var(--bg-secondary)] border border-[var(--border-color)] rounded-3xl p-6 shadow-md hover:shadow-xl transition-all space-y-4 relative overflow-hidden"
+                  >
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="space-y-1">
+                        <span className="inline-block px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-[var(--orange)]/15 text-[var(--orange)]">
+                          {booking.templeName || 'Chinmaya Mission'}
+                        </span>
+                        <h3 className="text-lg font-black text-[var(--text-primary)] leading-snug">
+                          {booking.sevaName}
+                        </h3>
+                        <p className="text-xs text-[var(--text-muted)] font-medium">
+                          Devotee: <span className="text-[var(--text-primary)] font-bold">{booking.devoteeName}</span>
+                          {booking.gotram && ` • Gotram: ${booking.gotram}`}
+                          {booking.nakshatra && ` • Nakshatra: ${booking.nakshatra}`}
+                        </p>
+                      </div>
 
-                  <div className="grid grid-cols-2 gap-3 p-3 rounded-2xl bg-[var(--bg-tertiary)] text-[11px]">
-                    <div>
-                      <span className="text-[var(--text-muted)] font-semibold block">Booking Reference:</span>
-                      <div className="flex items-center gap-1 font-mono font-bold text-[var(--text-primary)]">
-                        <span>{booking.bookingId}</span>
-                        <button
-                          onClick={() => handleCopy(booking.bookingId, booking.bookingId)}
-                          className="p-1 hover:text-[var(--orange)] cursor-pointer"
-                          title="Copy Reference ID"
+                      <div className="text-right shrink-0">
+                        <span className="text-base font-black text-[var(--orange)]">
+                          ₹{Number(booking.amount || 0).toLocaleString('en-IN')}
+                        </span>
+                        <span
+                          className={`block text-[10px] font-bold ${
+                            statusMeta.isConfirmed
+                              ? 'text-emerald-600'
+                              : statusMeta.isCancelled
+                              ? 'text-red-500'
+                              : 'text-amber-600'
+                          }`}
                         >
-                          {copiedId === booking.bookingId ? <CheckCircle className="w-3 h-3 text-emerald-500" /> : <Copy className="w-3 h-3" />}
-                        </button>
+                          {statusMeta.paymentLabel}
+                        </span>
                       </div>
                     </div>
-                    <div>
-                      <span className="text-[var(--text-muted)] font-semibold block">Date of Seva:</span>
-                      <span className="font-bold text-[var(--text-primary)]">{booking.date || 'Scheduled'}</span>
+
+                    <div className="grid grid-cols-2 gap-3 p-3 rounded-2xl bg-[var(--bg-tertiary)] text-[11px]">
+                      <div>
+                        <span className="text-[var(--text-muted)] font-semibold block">Booking Reference:</span>
+                        <div className="flex items-center gap-1 font-mono font-bold text-[var(--text-primary)]">
+                          <span>{booking.bookingId}</span>
+                          <button
+                            onClick={() => handleCopy(booking.bookingId, booking.bookingId)}
+                            className="p-1 hover:text-[var(--orange)] cursor-pointer"
+                            title="Copy Reference ID"
+                          >
+                            {copiedId === booking.bookingId ? (
+                              <CheckCircle className="w-3 h-3 text-emerald-500" />
+                            ) : (
+                              <Copy className="w-3 h-3" />
+                            )}
+                          </button>
+                        </div>
+                      </div>
+                      <div>
+                        <span className="text-[var(--text-muted)] font-semibold block">Date of Seva:</span>
+                        <span className="font-bold text-[var(--text-primary)]">
+                          {formatSevaPassDate(booking.date)}
+                        </span>
+                      </div>
+                      <div className="col-span-2 pt-1 border-t border-[var(--border-color)]/60 flex items-center justify-between">
+                        <span className="text-[var(--text-muted)] font-semibold">Bank UTR / UPI Ref:</span>
+                        <span className="font-mono text-[var(--text-primary)] font-bold">{booking.utrId || '—'}</span>
+                      </div>
                     </div>
-                    <div className="col-span-2 pt-1 border-t border-[var(--border-color)]/60 flex items-center justify-between">
-                      <span className="text-[var(--text-muted)] font-semibold">Bank UTR / UPI Ref:</span>
-                      <span className="font-mono text-[var(--text-primary)] font-bold">{booking.utrId || '—'}</span>
+
+                    <div className="flex flex-wrap items-center justify-between gap-2.5 pt-1">
+                      <div className="flex items-center gap-1.5">
+                        <span
+                          className={`w-2 h-2 rounded-full ${
+                            statusMeta.isConfirmed
+                              ? 'bg-emerald-500'
+                              : statusMeta.isCancelled
+                              ? 'bg-red-500'
+                              : 'bg-amber-500 animate-pulse'
+                          }`}
+                        />
+                        <span
+                          className={`text-[11px] font-bold ${
+                            statusMeta.isConfirmed
+                              ? 'text-emerald-600'
+                              : statusMeta.isCancelled
+                              ? 'text-red-500'
+                              : 'text-amber-600'
+                          }`}
+                        >
+                          {statusMeta.label}
+                        </span>
+                      </div>
+
+                      {canAccessPass ? (
+                        <div className="flex items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() => handleOpenPass(booking)}
+                            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-600 hover:bg-emerald-600 hover:text-white text-xs font-bold transition-all cursor-pointer"
+                          >
+                            <Ticket className="w-3.5 h-3.5" />
+                            <span>View Pass</span>
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => handleDirectDownloadPass(booking)}
+                            disabled={isDownloadingThis}
+                            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[var(--orange)] text-white hover:opacity-90 text-xs font-bold transition-all cursor-pointer shadow-sm disabled:opacity-60"
+                          >
+                            <Download className={`w-3.5 h-3.5 ${isDownloadingThis ? 'animate-bounce' : ''}`} />
+                            <span>
+                              {isDownloadingThis
+                                ? 'Saving...'
+                                : isDownloadedThis
+                                ? 'Saved!'
+                                : 'Download Pass'}
+                            </span>
+                          </button>
+                        </div>
+                      ) : (
+                        <span
+                          className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-[11px] font-semibold ${
+                            statusMeta.isCancelled
+                              ? 'bg-red-500/10 text-red-500 border border-red-500/20'
+                              : 'bg-amber-500/10 text-amber-600 border border-amber-500/20'
+                          }`}
+                        >
+                          {!statusMeta.isCancelled && <Clock className="w-3 h-3 shrink-0" />}
+                          <span>
+                            {statusMeta.isCancelled
+                              ? 'Pass unavailable'
+                              : 'Pass visible after admin confirmation'}
+                          </span>
+                        </span>
+                      )}
                     </div>
                   </div>
-
-                  <div className="flex items-center justify-between pt-1">
-                    <div className="flex items-center gap-1.5">
-                      <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-                      <span className="text-[11px] font-bold text-emerald-600">
-                        {booking.status === 'CONFIRMED'
-                          ? 'Confirmed'
-                          : booking.status === 'COMPLETED'
-                          ? 'Completed'
-                          : 'Verification Pending'}
-                      </span>
-                    </div>
-
-                    <button
-                      onClick={() => handlePrintReceipt(booking)}
-                      className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[var(--orange)]/15 border border-[var(--orange)]/30 text-[var(--orange)] hover:bg-[var(--orange)] hover:text-white text-xs font-bold transition-all cursor-pointer"
-                    >
-                      <Printer className="w-3.5 h-3.5" />
-                      <span>Print Receipt</span>
-                    </button>
-                  </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           )}
         </div>
@@ -802,38 +925,76 @@ export const ProfilePage = ({ initialTab }) => {
             </div>
           ) : (
             <div className="space-y-3">
-              {activities.map((act) => (
-                <div
-                  key={act.id}
-                  className="p-4 rounded-2xl bg-[var(--bg-secondary)] border border-[var(--border-color)] flex items-center justify-between gap-4 shadow-sm"
-                >
-                  <div className="flex items-center gap-3.5">
-                    <div className="w-10 h-10 rounded-2xl bg-[var(--orange)]/15 text-[var(--orange)] flex items-center justify-center shrink-0">
-                      {act.activityType === 'SEVA_BOOKING' ? (
-                        <Calendar className="w-5 h-5" />
-                      ) : act.activityType === 'EVENT_REGISTRATION' ? (
-                        <Award className="w-5 h-5" />
-                      ) : (
-                        <Sparkles className="w-5 h-5" />
-                      )}
-                    </div>
-                    <div>
-                      <h4 className="text-xs sm:text-sm font-black text-[var(--text-primary)]">
-                        {act.title}
-                      </h4>
-                      <div className="flex items-center gap-2 text-[11px] text-[var(--text-muted)] font-medium">
-                        <span>Ref: {act.referenceNumber}</span>
-                        <span>•</span>
-                        <span>{new Date(act.date).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}</span>
+              {activities.map((act) => {
+                const isSevaAct = act.activityType === 'SEVA_BOOKING';
+                const sevaStatusMeta = isSevaAct ? getSevaBookingStatusMeta(act.status) : null;
+                const canViewSevaPass =
+                  isSevaAct &&
+                  act.bookingRecord &&
+                  isSevaBookingConfirmed(act.bookingRecord);
+
+                return (
+                  <div
+                    key={act.id}
+                    className="p-4 rounded-2xl bg-[var(--bg-secondary)] border border-[var(--border-color)] flex flex-wrap items-center justify-between gap-4 shadow-sm"
+                  >
+                    <div className="flex items-center gap-3.5">
+                      <div className="w-10 h-10 rounded-2xl bg-[var(--orange)]/15 text-[var(--orange)] flex items-center justify-center shrink-0">
+                        {isSevaAct ? (
+                          <Calendar className="w-5 h-5" />
+                        ) : act.activityType === 'EVENT_REGISTRATION' ? (
+                          <Award className="w-5 h-5" />
+                        ) : (
+                          <Sparkles className="w-5 h-5" />
+                        )}
+                      </div>
+                      <div>
+                        <h4 className="text-xs sm:text-sm font-black text-[var(--text-primary)]">
+                          {act.title}
+                        </h4>
+                        <div className="flex items-center gap-2 text-[11px] text-[var(--text-muted)] font-medium">
+                          <span>Ref: {act.referenceNumber}</span>
+                          <span>•</span>
+                          <span>
+                            {new Date(act.date).toLocaleDateString('en-IN', {
+                              day: 'numeric',
+                              month: 'short',
+                              year: 'numeric',
+                            })}
+                          </span>
+                        </div>
                       </div>
                     </div>
-                  </div>
 
-                  <span className="px-2.5 py-1 rounded-full text-[10px] font-black uppercase tracking-wider bg-[var(--bg-tertiary)] border border-[var(--border-color)] text-[var(--text-primary)]">
-                    {act.badgeText}
-                  </span>
-                </div>
-              ))}
+                    <div className="flex items-center gap-2">
+                      {canViewSevaPass && (
+                        <button
+                          type="button"
+                          onClick={() => handleOpenPass(act.bookingRecord)}
+                          className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-600 hover:bg-emerald-600 hover:text-white text-[11px] font-bold transition-all cursor-pointer"
+                        >
+                          <Ticket className="w-3.5 h-3.5" />
+                          <span>View Pass</span>
+                        </button>
+                      )}
+
+                      <span
+                        className={`px-2.5 py-1 rounded-full text-[10px] font-black uppercase tracking-wider border ${
+                          isSevaAct
+                            ? sevaStatusMeta.isConfirmed
+                              ? 'bg-emerald-500/15 border-emerald-500/30 text-emerald-600'
+                              : sevaStatusMeta.isCancelled
+                              ? 'bg-red-500/15 border-red-500/30 text-red-500'
+                              : 'bg-amber-500/15 border-amber-500/30 text-amber-600'
+                            : 'bg-[var(--bg-tertiary)] border-[var(--border-color)] text-[var(--text-primary)]'
+                        }`}
+                      >
+                        {isSevaAct ? sevaStatusMeta.label : act.badgeText}
+                      </span>
+                    </div>
+                  </div>
+                );
+              })}
             </div>
           )}
         </div>
@@ -956,133 +1117,29 @@ export const ProfilePage = ({ initialTab }) => {
         </div>
       )}
 
-      {selectedBookingForReceipt &&
+      {selectedBookingForPass && (
+        <SevaPassModal
+          booking={selectedBookingForPass}
+          onClose={() => setSelectedBookingForPass(null)}
+        />
+      )}
+
+      {passToExport &&
+        isSevaBookingConfirmed(passToExport) &&
         typeof document !== 'undefined' &&
         createPortal(
-          <div id="user-booking-printable-receipt" aria-hidden="true">
-            <style>{`
-              @media screen {
-                #user-booking-printable-receipt { display: none !important; }
-              }
-              @media print {
-                @page {
-                  size: A4 portrait;
-                  margin: 8mm;
-                }
-                html, body {
-                  background: #FFFFFF !important;
-                  color: #000000 !important;
-                  margin: 0 !important;
-                  padding: 0 !important;
-                  -webkit-print-color-adjust: exact !important;
-                  print-color-adjust: exact !important;
-                }
-                body > *:not(#user-booking-printable-receipt) {
-                  display: none !important;
-                }
-                #user-booking-printable-receipt {
-                  display: block !important;
-                  position: absolute !important;
-                  top: 0 !important;
-                  left: 0 !important;
-                  width: 100% !important;
-                  box-sizing: border-box !important;
-                  page-break-inside: avoid !important;
-                  break-inside: avoid !important;
-                  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif !important;
-                }
-                .print-card {
-                  border: 2px solid #E27B1E !important;
-                  border-radius: 12px !important;
-                  padding: 16px 20px !important;
-                  background: #FFFFFF !important;
-                  page-break-inside: avoid !important;
-                  break-inside: avoid !important;
-                }
-              }
-            `}</style>
-            <div className="print-card">
-              <div style={{ textAlign: 'center', borderBottom: '2px solid #E27B1E', paddingBottom: '10px', marginBottom: '12px' }}>
-                <h1 style={{ margin: 0, fontSize: '18pt', fontWeight: '900', color: '#E27B1E', textTransform: 'uppercase' }}>
-                  {selectedBookingForReceipt.templeName || 'Chinmaya Mission, Adoni'}
-                </h1>
-                <p style={{ margin: '4px 0 0', fontSize: '9pt', color: '#4A5568', fontWeight: 'bold' }}>
-                  CHINMAYA MISSION & CHINMAYA YUVA KENDRA, ADONI (KMS)
-                </p>
-                <div style={{ display: 'inline-block', marginTop: '6px', padding: '3px 12px', background: '#FFF5EB', border: '1px solid #E27B1E', borderRadius: '14px', fontSize: '9pt', fontWeight: 'bold', color: '#E27B1E' }}>
-                  {selectedBookingForReceipt.bookingType === 'DEVOTEE_CONTRIBUTION' ? 'OFFICIAL CONTRIBUTION RECEIPT' : 'SACRED SEVA BOOKING RECEIPT'}
-                </div>
-              </div>
-
-              <div style={{ display: 'flex', justifyContent: 'space-between', background: '#F8FAFC', padding: '8px 12px', borderRadius: '8px', border: '1px solid #E2E8F0', marginBottom: '12px', fontSize: '9pt' }}>
-                <div>
-                  <span style={{ color: '#64748B', fontWeight: '600' }}>Receipt No: </span>
-                  <strong style={{ color: '#0F172A', fontFamily: 'monospace' }}>{selectedBookingForReceipt.bookingId}</strong>
-                </div>
-                <div>
-                  <span style={{ color: '#64748B', fontWeight: '600' }}>Date: </span>
-                  <strong>{receiptPrintDate}</strong>
-                </div>
-                <div>
-                  <span style={{ color: '#64748B', fontWeight: '600' }}>Status: </span>
-                  <strong style={{ color: '#16A34A' }}>RECORDED IN ATLAS</strong>
-                </div>
-              </div>
-
-              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '9.5pt', marginBottom: '14px' }}>
-                <tbody>
-                  <tr style={{ borderBottom: '1px solid #F1F5F9' }}>
-                    <td style={{ padding: '6px 8px', color: '#64748B', width: '30%', fontWeight: '600' }}>Devotee Name</td>
-                    <td style={{ padding: '6px 8px', fontWeight: 'bold', color: '#0F172A' }}>{selectedBookingForReceipt.devoteeName}</td>
-                  </tr>
-                  <tr style={{ borderBottom: '1px solid #F1F5F9' }}>
-                    <td style={{ padding: '6px 8px', color: '#64748B', fontWeight: '600' }}>Primary Phone</td>
-                    <td style={{ padding: '6px 8px', fontWeight: 'bold', color: '#0F172A' }}>+91 {selectedBookingForReceipt.phone}</td>
-                  </tr>
-                  {selectedBookingForReceipt.email && (
-                    <tr style={{ borderBottom: '1px solid #F1F5F9' }}>
-                      <td style={{ padding: '6px 8px', color: '#64748B', fontWeight: '600' }}>Email Address</td>
-                      <td style={{ padding: '6px 8px', color: '#0F172A' }}>{selectedBookingForReceipt.email}</td>
-                    </tr>
-                  )}
-                  <tr style={{ borderBottom: '1px solid #F1F5F9' }}>
-                    <td style={{ padding: '6px 8px', color: '#64748B', fontWeight: '600' }}>Seva / Contribution</td>
-                    <td style={{ padding: '6px 8px', fontWeight: 'bold', color: '#E27B1E' }}>{selectedBookingForReceipt.sevaName}</td>
-                  </tr>
-                  <tr style={{ borderBottom: '1px solid #F1F5F9' }}>
-                    <td style={{ padding: '6px 8px', color: '#64748B', fontWeight: '600' }}>Seva Scheduled Date</td>
-                    <td style={{ padding: '6px 8px', fontWeight: 'bold', color: '#0F172A' }}>{selectedBookingForReceipt.date || 'As Scheduled by Priest'}</td>
-                  </tr>
-                  {selectedBookingForReceipt.gotram && (
-                    <tr style={{ borderBottom: '1px solid #F1F5F9' }}>
-                      <td style={{ padding: '6px 8px', color: '#64748B', fontWeight: '600' }}>Gotram & Nakshatram</td>
-                      <td style={{ padding: '6px 8px', color: '#0F172A' }}>
-                        {selectedBookingForReceipt.gotram} {selectedBookingForReceipt.nakshatra ? ` / ${selectedBookingForReceipt.nakshatra}` : ''}
-                      </td>
-                    </tr>
-                  )}
-                  <tr style={{ borderBottom: '1px solid #F1F5F9' }}>
-                    <td style={{ padding: '6px 8px', color: '#64748B', fontWeight: '600' }}>Bank UTR / UPI Ref</td>
-                    <td style={{ padding: '6px 8px', fontFamily: 'monospace', fontWeight: 'bold', color: '#0F172A' }}>{selectedBookingForReceipt.utrId}</td>
-                  </tr>
-                  <tr style={{ background: '#FFF5EB' }}>
-                    <td style={{ padding: '8px', color: '#E27B1E', fontWeight: '900', fontSize: '11pt' }}>Contribution Amount</td>
-                    <td style={{ padding: '8px', fontWeight: '900', fontSize: '12pt', color: '#E27B1E' }}>₹{selectedBookingForReceipt.amount}</td>
-                  </tr>
-                </tbody>
-              </table>
-
-              <div style={{ borderTop: '1px solid #E2E8F0', paddingTop: '10px', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', fontSize: '8.5pt', color: '#64748B' }}>
-                <div>
-                  <p style={{ margin: '0 0 2px', fontWeight: 'bold', color: '#E27B1E' }}>Om Tat Sat</p>
-                  <p style={{ margin: 0 }}>May the Lord bless you and your family with health, wisdom, and peace.</p>
-                </div>
-                <div style={{ textAlign: 'right' }}>
-                  <p style={{ margin: '0 0 2px', fontWeight: 'bold', color: '#0F172A' }}>Chinmaya Mission, Adoni</p>
-                  <p style={{ margin: 0, fontStyle: 'italic' }}>Computer Generated Receipt</p>
-                </div>
-              </div>
-            </div>
+          <div
+            style={{
+              position: 'fixed',
+              left: '-9999px',
+              top: 0,
+              width: '480px',
+              pointerEvents: 'none',
+              zIndex: -1,
+            }}
+            aria-hidden="true"
+          >
+            <SevaPass id="profile-seva-pass-export" booking={passToExport} />
           </div>,
           document.body
         )}

@@ -42,7 +42,6 @@
   border-radius: 2px;
 }
 
-/* Dawn hero */
 .coming-soon-root .dawn {
   position: relative;
   height: 100vh;
@@ -109,7 +108,6 @@
   color: var(--ash);
 }
 
-/* lamp sits on the horizon */
 .coming-soon-root .horizon {
   position: relative;
   display: flex;
@@ -186,7 +184,6 @@
   color: var(--flame);
 }
 
-/* What's coming */
 .coming-soon-root .coming {
   background: var(--ash);
   color: var(--night);
@@ -246,7 +243,6 @@
   max-width: 36ch;
 }
 
-/* Footer */
 .coming-soon-root footer {
   background: var(--night);
   color: var(--ash-dim);

@@ -1,9 +1,5 @@
 import React from 'react';
 
-/**
- * Replaces any occurrence of marathon with Mini-Marathon using a non-breaking hyphen (\u2011)
- * so it will NEVER wrap or split across lines in plain strings, alt attributes, or titles.
- */
 export const formatMiniMarathonText = (str) => {
   if (!str || typeof str !== 'string') return str;
   return str
@@ -19,11 +15,6 @@ export const formatMiniMarathonText = (str) => {
     );
 };
 
-/**
- * React JSX formatter that wraps any Mini-Marathon variation in
- * an inline-block whitespace-nowrap span with a non-breaking hyphen (\u2011),
- * guaranteeing it always stays on one line together.
- */
 export const renderNoBreakMiniMarathon = (content) => {
   if (!content) return content;
   if (typeof content !== 'string') return content;

@@ -134,7 +134,6 @@ export const UpdateContentManager = () => {
         if (res.data?.success && res.data.data) {
           const page = res.data.data;
 
-          // Ensure Chinmaya Home Page has the scrolling_announcement section
           if (page.website === 'chinmaya' && (page.pageSlug === 'home' || page.route === '/')) {
             const hasAnnouncement = (page.sections || []).some(
               (s) => s.sectionId === 'scrolling_announcement'
@@ -180,7 +179,6 @@ export const UpdateContentManager = () => {
             }
           }
 
-          // Ensure Chinmaya Let's Connect Page has Card 2 and Card 3 sections
           if (page.website === 'chinmaya' && page.pageSlug === 'lets-connect') {
             const existingSectionIds = new Set((page.sections || []).map((s) => s.sectionId));
             const newSections = [];
@@ -240,7 +238,6 @@ export const UpdateContentManager = () => {
               }
             }
 
-            // Ensure all 3 cards have the 'Name' field directly above Phone Number
             const cardConfigs = [
               { id: 'contact_info', defaultName: 'Chinmaya Mission Incharge' },
               { id: 'contact_card_2', defaultName: 'Temple Incharge' },
@@ -533,7 +530,6 @@ export const UpdateContentManager = () => {
           localStorage.setItem('cms_last_updated', Date.now().toString());
           window.dispatchEvent(new Event('cms_updated'));
         } catch {
-          // Ignore storage quota or private-mode errors
         }
         showMessage('success', `Content for '${saved.pageTitle}' updated and published successfully!`);
         fetchWebsitePages(selectedWebsite, saved._id, false);
@@ -659,7 +655,7 @@ export const UpdateContentManager = () => {
             </p>
           </div>
 
-          <div className="min-w-[280px] sm:min-w-[340px] space-y-2">
+          <div className="w-full lg:w-auto sm:min-w-[340px] space-y-2">
             <label className="text-xs font-extrabold text-cyan-300 uppercase tracking-wider block">
               SELECT TARGET WEBSITE:
             </label>
@@ -1383,8 +1379,8 @@ export const UpdateContentManager = () => {
       )}
 
       {isAddPageModalOpen && (
-        <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-[var(--bg-secondary)] border border-[var(--border-color)] rounded-3xl max-w-md w-full p-6 space-y-5 shadow-2xl animate-in zoom-in-95">
+        <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
+          <div className="bg-[var(--bg-secondary)] border border-[var(--border-color)] rounded-3xl max-w-md w-full p-6 space-y-5 shadow-2xl animate-in zoom-in-95 my-auto max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between border-b border-[var(--border-color)] pb-3">
               <div className="flex items-center gap-2">
                 <Plus className="w-5 h-5 text-cyan-400" />

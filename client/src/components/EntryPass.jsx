@@ -1,19 +1,9 @@
 import React from 'react';
 import { Calendar, MapPin } from 'lucide-react';
 
-/**
- * Reusable EntryPass Component
- * Faithfully matches the official Chinmaya Mission, Adoni Entry Pass design reference.
- * 
- * @param {object} props
- * @param {object} props.registration - Registration record data
- * @param {object} [props.eventConfig] - Optional marathon event details
- * @param {string} [props.id] - Optional HTML container ID (defaults to 'official-entry-pass')
- */
 export const EntryPass = ({ registration, eventConfig, id = 'official-entry-pass' }) => {
   if (!registration) return null;
 
-  // Format event date dynamically or fallback to reference date
   const displayDate = eventConfig?.eventDate
     ? new Date(eventConfig.eventDate).toLocaleDateString('en-IN', {
         weekday: 'long',
@@ -38,7 +28,6 @@ export const EntryPass = ({ registration, eventConfig, id = 'official-entry-pass
     institutionDisplay = 'INDIVIDUAL';
   }
 
-  // Two spaces after +91 match the printed entry pass layout
   const formattedPhone = registration.contactNumber
     ? `+91  ${String(registration.contactNumber).replace(/^\+?91/, '').trim()}`
     : '—';

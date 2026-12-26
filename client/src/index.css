@@ -1,4 +1,3 @@
-/* Global sizing & responsive layout */
 *,
 *::before,
 *::after {
@@ -45,7 +44,6 @@ body {
   position: relative;
 }
 
-/* Flexible content containment */
 #root > *,
 main,
 main > *,
@@ -56,7 +54,6 @@ section,
   max-width: 100%;
 }
 
-/* Media responsiveness */
 img,
 video {
   max-width: 100%;
@@ -67,7 +64,6 @@ iframe {
   max-width: 100%;
 }
 
-/* Prevent long text from breaking layout while preserving readability */
 p,
 h1,
 h2,
@@ -81,7 +77,6 @@ button {
   overflow-wrap: break-word;
 }
 
-/* Keep the global container responsive */
 .container-custom {
   width: 100%;
   max-width: var(--container-max, 1280px);

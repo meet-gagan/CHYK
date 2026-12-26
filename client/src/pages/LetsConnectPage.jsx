@@ -108,7 +108,7 @@ export const LetsConnectPage = () => {
           <span>{f.contact_info?.heading && !f.contact_info.heading.toLowerCase().includes('us') ? f.contact_info.heading : "Let's Connect With"}</span>
           <span className="block text-[var(--orange)] mt-1 sm:mt-2">Chinmaya Mission, Adoni</span>
         </h1>
-        <p className="text-sm sm:text-base text-[var(--text-muted)] font-medium max-w-5xl mx-auto whitespace-normal md:whitespace-nowrap">
+        <p className="text-sm sm:text-base text-[var(--text-muted)] font-medium max-w-5xl mx-auto whitespace-normal lg:whitespace-nowrap">
           {f.contact_info?.subtitle ? f.contact_info.subtitle.replace(/,\s*Adoni/gi, '') : 'We welcome your questions, thoughts, and participation in our spiritual, educational, and cultural activities.'}
         </p>
       </div>

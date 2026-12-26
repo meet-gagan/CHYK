@@ -11,7 +11,6 @@ import {
 } from 'lucide-react';
 import './MythsVsFactsSection.css';
 
-// Exact 16 cards data (Card 1 is the intro card, Cards 2-16 are the 15 Myth vs Fact pairs)
 const CARDS_DATA = [
   {
     id: 1,

@@ -1,5 +1,6 @@
 import jwt from 'jsonwebtoken';
 import User from '../models/User.js';
+import SubAdmin from '../models/SubAdmin.js';
 import MarathonUser from '../models/MarathonUser.js';
 import {
   MARATHON_AUTH_COOKIE_NAME,
@@ -9,6 +10,17 @@ import {
 } from '../utils/marathonToken.js';
 
 const JWT_SECRET = process.env.JWT_SECRET || 'chyk_adoni_anti_drug_marathon_2026_jwt_secret_key_987654321';
+
+const buildSubAdminRequestUser = (subAdmin) => ({
+  _id: subAdmin._id,
+  fullName: subAdmin.fullName || subAdmin.roleName || subAdmin.email.split('@')[0],
+  email: subAdmin.email,
+  role: 'subadmin',
+  roleName: subAdmin.roleName || 'Sub-Admin',
+  permissions: Array.isArray(subAdmin.permissions) ? subAdmin.permissions : [],
+  isActive: subAdmin.isActive !== false,
+  isSubAdmin: true,
+});
 
 export const protect = async (req, res, next) => {
   let token;
@@ -34,6 +46,26 @@ export const protect = async (req, res, next) => {
         message: 'Mini-Marathon accounts cannot access Chinmaya Mission credentials.',
         errorCode: 'WRONG_AUTH_SCOPE',
       });
+    }
+    if (decoded?.role === 'subadmin' || decoded?.scope === 'subadmin') {
+      const subAdmin = await SubAdmin.findById(decoded.id).select('-password');
+      if (!subAdmin) {
+        return res.status(401).json({
+          success: false,
+          message: 'Sub-admin session expired or account not found',
+          errorCode: 'SUBADMIN_NOT_FOUND',
+        });
+      }
+      if (!subAdmin.isActive) {
+        return res.status(403).json({
+          success: false,
+          message: 'Your sub-admin account has been disabled by the Super Administrator.',
+          errorCode: 'SUBADMIN_DISABLED',
+        });
+      }
+      req.subAdmin = subAdmin;
+      req.user = buildSubAdminRequestUser(subAdmin);
+      return next();
     }
     const user = await User.findById(decoded.id).select('-password');
     if (!user) {
@@ -66,13 +98,20 @@ export const optionalAuth = async (req, res, next) => {
     try {
       const decoded = jwt.verify(token, JWT_SECRET);
       if (!isMarathonScopedPayload(decoded)) {
-        const user = await User.findById(decoded.id).select('-password');
-        if (user) {
-          req.user = user;
+        if (decoded?.role === 'subadmin' || decoded?.scope === 'subadmin') {
+          const subAdmin = await SubAdmin.findById(decoded.id).select('-password');
+          if (subAdmin && subAdmin.isActive) {
+            req.subAdmin = subAdmin;
+            req.user = buildSubAdminRequestUser(subAdmin);
+          }
+        } else {
+          const user = await User.findById(decoded.id).select('-password');
+          if (user) {
+            req.user = user;
+          }
         }
       }
     } catch {
-      // Ignore token failure in optionalAuth
     }
   }
   next();
@@ -100,7 +139,6 @@ export const protectMarathon = async (req, res, next) => {
     });
   }
 
-  // CSRF defense for cookie-authenticated state-changing requests
   if (fromCookie && ['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method)) {
     const scopeHeader = req.headers['x-auth-scope'] || req.headers['x-requested-with'];
     if (!scopeHeader) {
@@ -170,7 +208,6 @@ export const optionalMarathonAuth = async (req, res, next) => {
       }
     }
   } catch {
-    // Ignore invalid/expired token on optional auth
   }
 
   next();

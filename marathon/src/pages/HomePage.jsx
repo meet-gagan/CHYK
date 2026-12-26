@@ -25,7 +25,7 @@ const DEFAULT_HOMEPAGE_SECTIONS = [
     primaryButtonLink: '/register',
     secondaryButtonText: 'EXPLORE THE MOVEMENT',
     secondaryButtonLink: '#about',
-    imageUrl: '/assets/images/hero-runners-chyk-2026.png',
+    imageUrl: 'https://pub-a82fda4a509e40dd884a6e855b6486db.r2.dev/chinmaya/media/hero_graphics/hero-runners-graphic_2f091148.jpg',
     isEnabled: true,
     order: 1,
   },
@@ -288,7 +288,7 @@ export const HomePage = () => {
         primaryButtonLink: heroConfig.primaryButtonLink || s.primaryButtonLink,
         secondaryButtonText: heroConfig.secondaryButtonText || s.secondaryButtonText,
         secondaryButtonLink: heroConfig.secondaryButtonLink || s.secondaryButtonLink,
-        imageUrl: heroConfig.imageUrl || s.imageUrl || '/assets/images/hero-runners-chyk-2026.png',
+        imageUrl: heroConfig.imageUrl || s.imageUrl || 'https://pub-a82fda4a509e40dd884a6e855b6486db.r2.dev/chinmaya/media/hero_graphics/hero-runners-graphic_2f091148.jpg',
       };
     }
     if (s.type === 'marathon' && marathonUpdates) {
@@ -323,7 +323,6 @@ export const HomePage = () => {
       s.sectionId !== 'faq-1'
   );
 
-  // Enforce section order: hero -> marathon -> cta
   const SECTION_ORDER = {
     hero: 1,
     marathon: 2,

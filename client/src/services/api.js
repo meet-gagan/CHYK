@@ -3,19 +3,16 @@ import axios from 'axios';
 const normalizeApiBaseUrl = (rawUrl) => {
   let url = (rawUrl || '').trim();
 
-  // If running locally in browser (localhost / 127.0.0.1), always target local backend on port 5000
   if (typeof window !== 'undefined' && (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')) {
     return 'http://localhost:5000/api';
   }
 
-  // If in Vite dev mode, default to local backend on port 5000
   if (import.meta.env.DEV) {
     if (!url || url === '/api' || url.includes('localhost') || url.includes('127.0.0.1')) {
       return 'http://localhost:5000/api';
     }
   }
 
-  // If hosted on vercel.app or netlify, automatically target the active Render production API
   if (typeof window !== 'undefined' && (window.location.hostname.includes('vercel.app') || window.location.hostname.includes('netlify.app'))) {
     if (!url || url === '/api' || url.includes('localhost') || url.includes('127.0.0.1') || url.includes('chinmaya-mission-adoni')) {
       return 'https://chyk.onrender.com/api';
@@ -48,6 +45,8 @@ const api = axios.create({
 export const AUTH_KEYS = {
   ADMIN_TOKEN: 'marathon_admin_token',
   ADMIN_USER: 'marathon_admin_user',
+  SUBADMIN_TOKEN: 'marathon_subadmin_token',
+  SUBADMIN_USER: 'marathon_subadmin_user',
   USER_TOKEN: 'marathon_user_token',
   USER_USER: 'marathon_user_user',
   LEGACY_TOKEN: 'marathon_token',
@@ -57,6 +56,14 @@ export const AUTH_KEYS = {
 export const getAdminToken = () => {
   try {
     return localStorage.getItem(AUTH_KEYS.ADMIN_TOKEN) || '';
+  } catch {
+    return '';
+  }
+};
+
+export const getSubAdminToken = () => {
+  try {
+    return localStorage.getItem(AUTH_KEYS.SUBADMIN_TOKEN) || '';
   } catch {
     return '';
   }
@@ -74,12 +81,10 @@ export const getUserToken = () => {
   }
 };
 
-const isAdminTarget = (config) => {
-  if (config.headers?.['X-Auth-Scope'] === 'admin') return true;
-  if (config.headers?.['X-Auth-Scope'] === 'user') return false;
-  
+const isAdminUrlTarget = (config) => {
   const url = (config.url || '').toLowerCase();
-  if (
+  const method = config.method?.toLowerCase() || 'get';
+  return (
     url.startsWith('/admin') ||
     url.includes('/admin/') ||
     url.includes('/media/upload') ||
@@ -89,25 +94,43 @@ const isAdminTarget = (config) => {
     url.includes('/activities/admin') ||
     url.includes('/contact/admin') ||
     url.includes('/faqs/admin') ||
-    (url.includes('/videos') && config.method?.toLowerCase() !== 'get') ||
-    (url.includes('/legal') && config.method?.toLowerCase() !== 'get') ||
+    url.includes('/gallery/folders') ||
+    url.includes('/gallery/media') ||
+    (url.includes('/videos') && method !== 'get') ||
+    (url.includes('/legal') && method !== 'get') ||
     url.includes('/legal/all')
-  ) {
-    return true;
+  );
+};
+
+const resolveRequestScope = (config) => {
+  const explicitScope = config.headers?.['X-Auth-Scope'];
+  const currentPath = typeof window !== 'undefined' ? window.location.pathname : '';
+  const onSubAdminRoute = currentPath.startsWith('/subadmin');
+  const onAdminRoute = currentPath.startsWith('/admin');
+
+  if (explicitScope === 'superadmin') return 'admin';
+  if (explicitScope === 'subadmin') return 'subadmin';
+  if (explicitScope === 'user') return 'user';
+  if (explicitScope === 'admin') {
+    return onSubAdminRoute ? 'subadmin' : 'admin';
   }
 
-  if (typeof window !== 'undefined') {
-    return window.location.pathname.startsWith('/admin');
+  if (isAdminUrlTarget(config) || onSubAdminRoute || onAdminRoute) {
+    return onSubAdminRoute ? 'subadmin' : 'admin';
   }
 
-  return false;
+  return 'user';
 };
 
 api.interceptors.request.use(
   (config) => {
-    // Keep admin and user tokens isolated without cross-fallback
-    const isAdmin = isAdminTarget(config);
-    const token = isAdmin ? getAdminToken() : getUserToken();
+    const scope = resolveRequestScope(config);
+    const token =
+      scope === 'subadmin'
+        ? getSubAdminToken()
+        : scope === 'admin'
+        ? getAdminToken()
+        : getUserToken();
 
     if (token && !config.headers.Authorization) {
       config.headers.Authorization = `Bearer ${token}`;
@@ -136,14 +159,21 @@ api.interceptors.response.use(
   (error) => {
     if (error.response && error.response.status === 401) {
       const config = error.config || {};
-      const isAdmin = isAdminTarget(config);
+      const scope = resolveRequestScope(config);
 
       if (typeof window !== 'undefined') {
         const path = window.location.pathname;
         const returnUrl = encodeURIComponent(path + window.location.search);
 
-        if (isAdmin || path.startsWith('/admin')) {
-          // Clear only admin session
+        if (scope === 'subadmin' || path.startsWith('/subadmin')) {
+          localStorage.removeItem(AUTH_KEYS.SUBADMIN_TOKEN);
+          localStorage.removeItem(AUTH_KEYS.SUBADMIN_USER);
+          window.dispatchEvent(new CustomEvent('auth_session_cleared', { detail: { scope: 'subadmin' } }));
+
+          if (path.startsWith('/subadmin') && !path.startsWith('/subadmin/login')) {
+            window.location.href = `/subadmin/login?redirect=${returnUrl}`;
+          }
+        } else if (scope === 'admin' || path.startsWith('/admin')) {
           localStorage.removeItem(AUTH_KEYS.ADMIN_TOKEN);
           localStorage.removeItem(AUTH_KEYS.ADMIN_USER);
           window.dispatchEvent(new CustomEvent('auth_session_cleared', { detail: { scope: 'admin' } }));
@@ -152,7 +182,6 @@ api.interceptors.response.use(
             window.location.href = `/admin/login?redirect=${returnUrl}`;
           }
         } else {
-          // Clear only user session
           localStorage.removeItem(AUTH_KEYS.USER_TOKEN);
           localStorage.removeItem(AUTH_KEYS.USER_USER);
           localStorage.removeItem(AUTH_KEYS.LEGACY_TOKEN);
@@ -181,10 +210,11 @@ api.interceptors.response.use(
 export const authService = {
   signup: (data) => api.post('/auth/signup', data, { headers: { 'X-Auth-Scope': 'user' } }),
   login: (data) => api.post('/auth/login', data, { headers: { 'X-Auth-Scope': 'user' } }),
-  loginAdmin: (data) => api.post('/auth/admin/login', data, { headers: { 'X-Auth-Scope': 'admin' } }),
+  loginAdmin: (data) => api.post('/auth/admin/login', data, { headers: { 'X-Auth-Scope': 'superadmin' } }),
+  loginSubAdmin: (data) => api.post('/auth/subadmin/login', data, { headers: { 'X-Auth-Scope': 'subadmin' } }),
   verifySession: (scope = 'auto') =>
     api.get('/auth/verify', {
-      headers: { 'X-Auth-Scope': scope },
+      headers: { 'X-Auth-Scope': scope === 'admin' ? 'superadmin' : scope },
     }),
   getMe: () => api.get('/auth/me', { headers: { 'X-Auth-Scope': 'user' } }),
   getProfile: () => api.get('/auth/profile', { headers: { 'X-Auth-Scope': 'user' } }),
@@ -243,9 +273,9 @@ export const registrationService = {
   getDetails: (id) => api.get(`/registrations/${id}`),
   getSummary: (year) => api.get('/registrations/summary', { params: { year } }),
   getCounts: () => api.get('/registrations/counts'),
-  getAll: (params) => api.get('/registrations', { params }),
-  update: (id, data) => api.put(`/registrations/${id}`, data),
-  delete: (id) => api.delete(`/registrations/${id}`),
+  getAll: (params) => api.get('/registrations', { params, headers: { 'X-Auth-Scope': 'admin' } }),
+  update: (id, data) => api.put(`/registrations/${id}`, data, { headers: { 'X-Auth-Scope': 'admin' } }),
+  delete: (id) => api.delete(`/registrations/${id}`, { headers: { 'X-Auth-Scope': 'admin' } }),
 };
 
 export const activityService = {
@@ -268,7 +298,7 @@ export const faqService = {
 };
 
 export const adminService = {
-  getStats: () => api.get('/admin/dashboard-stats'),
+  getStats: () => api.get('/admin/dashboard-stats', { params: { _t: Date.now() } }),
   getRegistrations: (params) => api.get('/admin/registrations', { params }),
   getRegistrationById: (id) => api.get(`/admin/registrations/${id}`),
   updateRegistration: (id, data) => api.put(`/admin/registrations/${id}`, data),
@@ -287,9 +317,9 @@ export const adminService = {
   updateUserRole: (id, role) => api.patch(`/admin/users/${id}/role`, { role }),
   deleteUser: (id) => api.delete(`/admin/users/${id}`),
   bulkDeleteUsers: (userIds) => api.post('/admin/users/bulk-delete', { userIds }),
-  getProfile: () => api.get('/admin/profile', { headers: { 'X-Auth-Scope': 'admin' } }),
-  updateProfile: (data) => api.put('/admin/profile', data, { headers: { 'X-Auth-Scope': 'admin' } }),
-  changePassword: (data) => api.put('/auth/change-password', data, { headers: { 'X-Auth-Scope': 'admin' } }),
+  getProfile: () => api.get('/admin/profile', { headers: { 'X-Auth-Scope': 'superadmin' } }),
+  updateProfile: (data) => api.put('/admin/profile', data, { headers: { 'X-Auth-Scope': 'superadmin' } }),
+  changePassword: (data) => api.put('/auth/change-password', data, { headers: { 'X-Auth-Scope': 'superadmin' } }),
 };
 
 export const contactService = {
@@ -368,9 +398,19 @@ export const mediaService = {
   deleteMedia: (id, force = false) => api.delete(`/media/${id}`, { params: { force } }),
 };
 
+export const subAdminService = {
+  getAll: () => api.get('/admin/subadmins', { headers: { 'X-Auth-Scope': 'superadmin' } }),
+  create: (data) => api.post('/admin/subadmins', data, { headers: { 'X-Auth-Scope': 'superadmin' } }),
+  update: (id, data) => api.put(`/admin/subadmins/${id}`, data, { headers: { 'X-Auth-Scope': 'superadmin' } }),
+  toggle: (id) => api.patch(`/admin/subadmins/${id}/toggle`, {}, { headers: { 'X-Auth-Scope': 'superadmin' } }),
+  remove: (id) => api.delete(`/admin/subadmins/${id}`, { headers: { 'X-Auth-Scope': 'superadmin' } }),
+};
+
 export const thoughtAdminService = {
   getThoughts: (params) => api.get('/admin/thoughts', { params }),
   getStats: () => api.get('/admin/thoughts/stats'),
+  createThought: (data) => api.post('/admin/thoughts', data),
+  updateThought: (id, data) => api.put(`/admin/thoughts/${id}`, data),
   approveThought: (id) => api.patch(`/admin/thoughts/${id}/approve`),
   rejectThought: (id) => api.delete(`/admin/thoughts/${id}`),
 };
@@ -386,12 +426,14 @@ export const webContentService = {
     api.post(`/admin/content/pages/${id}/images`, formData, {
       headers: { 'Content-Type': 'multipart/form-data' },
     }),
-  getPublicPage: (website, pageSlug) => api.get(`/content/website/${website}/page/${pageSlug}`),
+  getPublicPage: (website, pageSlug) =>
+    api.get(`/content/website/${website}/page/${pageSlug}`, { params: { _t: Date.now() } }),
 };
 
 export const sevaBookingService = {
   submitBooking: (data) => api.post('/seva-bookings', data),
   getMyBookings: () => api.get('/seva-bookings/my-bookings'),
+  getMyBookingPass: (id) => api.get(`/seva-bookings/my-bookings/${id}/pass`),
   verifyBooking: (refId) => api.get(`/seva-bookings/verify/${refId}`),
   getAllAdmin: (params) => api.get('/seva-bookings/admin/all', { params }),
   updateStatus: (id, status) => api.patch(`/seva-bookings/admin/${id}/status`, { status }),
@@ -428,7 +470,6 @@ export const videoService = {
   deleteVideo: (id) => api.delete(`/videos/${id}`, { headers: { 'X-Auth-Scope': 'admin' } }),
 };
 
-// LocalStorage fallback for gallery endpoints when backend routes are unavailable
 const LOCAL_FOLDERS_KEY = 'cma_gallery_folders_local';
 const LOCAL_MEDIA_KEY = 'cma_gallery_media_local';
 
@@ -496,7 +537,6 @@ const is404RouteNotFound = (err) => {
 };
 
 export const galleryService = {
-  // Public
   getPublicFolders: async () => {
     try {
       const res = await api.get('/gallery/folders/public');
@@ -544,7 +584,6 @@ export const galleryService = {
     }
   },
 
-  // Admin Folders
   getAdminFolders: async (params) => {
     try {
       const res = await api.get('/gallery/folders', { params, headers: { 'X-Auth-Scope': 'admin' } });
@@ -711,7 +750,6 @@ export const galleryService = {
     }
   },
 
-  // Admin Folder Media
   getFolderMedia: async (folderId, params) => {
     try {
       return await api.get(`/gallery/folders/${folderId}/media`, { params, headers: { 'X-Auth-Scope': 'admin' } });
@@ -769,7 +807,6 @@ export const galleryService = {
         const updatedMedia = [...newItems, ...existingMedia];
         saveLocalMedia(updatedMedia);
 
-        // Update counts on folder
         const folders = getLocalFolders();
         const fIdx = folders.findIndex((f) => f._id === folderId);
         if (fIdx >= 0) {

@@ -13,7 +13,6 @@ export function MarathonSiteAccessGate({ children }) {
 
   const hostname = typeof window !== 'undefined' ? window.location.hostname.toLowerCase() : '';
 
-  // Keep Vercel deployments and local dev always accessible regardless of DB coming-soon toggle
   const isVercelLiveDomain =
     hostname.includes('chyk.vercel.app') ||
     hostname.includes('vercel.app') ||

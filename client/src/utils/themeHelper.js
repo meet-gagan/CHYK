@@ -1,5 +1,3 @@
-// Apply dynamic CSS variables to :root based on admin theme settings
-
 export const applyDynamicTheme = (theme) => {
   if (!theme || typeof window === 'undefined') return;
 

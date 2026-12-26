@@ -563,7 +563,6 @@ export const GalleryManager = () => {
     newMediaList[index] = newMediaList[targetIndex];
     newMediaList[targetIndex] = temp;
 
-    // Optimistic reorder; revert if backend update fails
     setFolderMedia(newMediaList);
 
     const orderedIds = newMediaList.map((m) => m._id);
@@ -1211,8 +1210,8 @@ export const GalleryManager = () => {
       )}
 
       {showCreateFolderModal && (
-        <div className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4 backdrop-blur-sm animate-in fade-in">
-          <div className="w-full max-w-lg rounded-3xl bg-[var(--bg-secondary)] border border-[var(--border-color)] shadow-2xl p-6 overflow-hidden">
+        <div className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4 backdrop-blur-sm animate-in fade-in overflow-y-auto">
+          <div className="w-full max-w-lg rounded-3xl bg-[var(--bg-secondary)] border border-[var(--border-color)] shadow-2xl p-6 my-auto max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between pb-4 border-b border-[var(--border-color)]">
               <div>
                 <span className="text-[10px] font-black text-[var(--orange)] uppercase tracking-wider block">
@@ -1353,8 +1352,8 @@ export const GalleryManager = () => {
       )}
 
       {showEditFolderModal && editingFolder && (
-        <div className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4 backdrop-blur-sm animate-in fade-in">
-          <div className="w-full max-w-lg rounded-3xl bg-[var(--bg-secondary)] border border-[var(--border-color)] shadow-2xl p-6 overflow-hidden">
+        <div className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4 backdrop-blur-sm animate-in fade-in overflow-y-auto">
+          <div className="w-full max-w-lg rounded-3xl bg-[var(--bg-secondary)] border border-[var(--border-color)] shadow-2xl p-6 my-auto max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between pb-4 border-b border-[var(--border-color)]">
               <div>
                 <span className="text-[10px] font-black text-[var(--orange)] uppercase tracking-wider block">
@@ -1487,8 +1486,8 @@ export const GalleryManager = () => {
       )}
 
       {showDeleteFolderModal && deletingFolder && (
-        <div className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4 backdrop-blur-sm animate-in fade-in">
-          <div className="w-full max-w-md rounded-3xl bg-[var(--bg-secondary)] border border-red-500/30 shadow-2xl p-6 text-center">
+        <div className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4 backdrop-blur-sm animate-in fade-in overflow-y-auto">
+          <div className="w-full max-w-md rounded-3xl bg-[var(--bg-secondary)] border border-red-500/30 shadow-2xl p-6 text-center my-auto max-h-[90vh] overflow-y-auto">
             <div className="w-12 h-12 rounded-full bg-red-500/20 text-red-400 mx-auto flex items-center justify-center mb-4">
               <AlertTriangle className="w-6 h-6" />
             </div>
@@ -1520,8 +1519,8 @@ export const GalleryManager = () => {
       )}
 
       {showUploadImageModal && selectedFolder && (
-        <div className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4 backdrop-blur-sm animate-in fade-in">
-          <div className="w-full max-w-lg rounded-3xl bg-[var(--bg-secondary)] border border-[var(--border-color)] shadow-2xl p-6 overflow-hidden">
+        <div className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4 backdrop-blur-sm animate-in fade-in overflow-y-auto">
+          <div className="w-full max-w-lg rounded-3xl bg-[var(--bg-secondary)] border border-[var(--border-color)] shadow-2xl p-6 my-auto max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between pb-4 border-b border-[var(--border-color)]">
               <div>
                 <span className="text-[10px] font-black text-[var(--orange)] uppercase tracking-wider block">
@@ -1669,8 +1668,8 @@ export const GalleryManager = () => {
       )}
 
       {showUploadVideoModal && selectedFolder && (
-        <div className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4 backdrop-blur-sm animate-in fade-in">
-          <div className="w-full max-w-lg rounded-3xl bg-[var(--bg-secondary)] border border-[var(--border-color)] shadow-2xl p-6 overflow-hidden">
+        <div className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4 backdrop-blur-sm animate-in fade-in overflow-y-auto">
+          <div className="w-full max-w-lg rounded-3xl bg-[var(--bg-secondary)] border border-[var(--border-color)] shadow-2xl p-6 my-auto max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between pb-4 border-b border-[var(--border-color)]">
               <div>
                 <span className="text-[10px] font-black text-purple-400 uppercase tracking-wider block">
@@ -1814,8 +1813,8 @@ export const GalleryManager = () => {
       )}
 
       {showEditMediaModal && editingMedia && (
-        <div className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4 backdrop-blur-sm animate-in fade-in">
-          <div className="w-full max-w-lg rounded-3xl bg-[var(--bg-secondary)] border border-[var(--border-color)] shadow-2xl p-6 overflow-hidden">
+        <div className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4 backdrop-blur-sm animate-in fade-in overflow-y-auto">
+          <div className="w-full max-w-lg rounded-3xl bg-[var(--bg-secondary)] border border-[var(--border-color)] shadow-2xl p-6 my-auto max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between pb-4 border-b border-[var(--border-color)]">
               <div>
                 <span className="text-[10px] font-black text-[var(--orange)] uppercase tracking-wider block">
@@ -1940,8 +1939,8 @@ export const GalleryManager = () => {
       )}
 
       {showDeleteMediaModal && deletingMedia && (
-        <div className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4 backdrop-blur-sm animate-in fade-in">
-          <div className="w-full max-w-md rounded-3xl bg-[var(--bg-secondary)] border border-red-500/30 shadow-2xl p-6 text-center">
+        <div className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4 backdrop-blur-sm animate-in fade-in overflow-y-auto">
+          <div className="w-full max-w-md rounded-3xl bg-[var(--bg-secondary)] border border-red-500/30 shadow-2xl p-6 text-center my-auto max-h-[90vh] overflow-y-auto">
             <div className="w-12 h-12 rounded-full bg-red-500/20 text-red-400 mx-auto flex items-center justify-center mb-4">
               <AlertTriangle className="w-6 h-6" />
             </div>

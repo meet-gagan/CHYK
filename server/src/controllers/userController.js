@@ -5,10 +5,6 @@ import EventConfig from '../models/EventConfig.js';
 import SevaBooking from '../models/SevaBooking.js';
 import Volunteer from '../models/Volunteer.js';
 
-/**
- * Get unified user activity timeline and statistics
- * GET /api/users/activities
- */
 export const getUserActivities = async (req, res) => {
   try {
     const userId = req.user._id;
@@ -69,6 +65,7 @@ export const getUserActivities = async (req, res) => {
         referenceNumber: b.bookingId,
         date: b.createdAt,
         status: b.status,
+        passAvailable: b.status === 'CONFIRMED' || b.status === 'COMPLETED',
         badgeText: b.status,
         details: {
           templeName: b.templeName,
@@ -156,14 +153,15 @@ export const getUserActivities = async (req, res) => {
   }
 };
 
-/**
- * Get user's seva bookings only
- * GET /api/users/seva-bookings
- */
 export const getUserSevaBookings = async (req, res) => {
   try {
+    const orClauses = [{ userId: req.user._id }];
+    if (req.user.phone) {
+      orClauses.push({ phone: req.user.phone });
+    }
+
     const bookings = await SevaBooking.find({
-      $or: [{ userId: req.user._id }, { phone: req.user.phone }],
+      $or: orClauses,
     }).sort({ createdAt: -1 });
 
     res.json({
@@ -175,10 +173,6 @@ export const getUserSevaBookings = async (req, res) => {
   }
 };
 
-/**
- * Get user's event registrations only
- * GET /api/users/registrations
- */
 export const getUserRegistrations = async (req, res) => {
   try {
     const registrations = await Registration.find({
@@ -194,10 +188,6 @@ export const getUserRegistrations = async (req, res) => {
   }
 };
 
-/**
- * Get user's community services only
- * GET /api/users/services
- */
 export const getUserServices = async (req, res) => {
   try {
     const services = await CommunityService.find({
@@ -213,10 +203,6 @@ export const getUserServices = async (req, res) => {
   }
 };
 
-/**
- * Get user's connection inquiries only
- * GET /api/users/connections
- */
 export const getUserConnections = async (req, res) => {
   try {
     const connections = await ContactMessage.find({

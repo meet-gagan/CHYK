@@ -3,9 +3,6 @@ import { CheckCircle, Download, Printer, X } from 'lucide-react';
 import { EntryPass } from './EntryPass';
 import { downloadEntryPassAsImage, printEntryPass } from '../utils/entryPassGenerator';
 
-/**
- * Registration Success & Entry Pass Modal.
- */
 export const EntryPassModal = ({ data, eventConfig, onClose }) => {
   const [downloading, setDownloading] = useState(false);
   const [downloadSuccess, setDownloadSuccess] = useState(false);
@@ -31,7 +28,6 @@ export const EntryPassModal = ({ data, eventConfig, onClose }) => {
       }
     } catch (err) {
       console.error('Failed to download entry pass:', err);
-      // Fallback to print dialog if canvas fails
       printEntryPass();
     } finally {
       setDownloading(false);

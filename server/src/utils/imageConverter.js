@@ -21,9 +21,6 @@ const HEIC_MIME_TYPES = new Set([
   'image/heif-sequence',
 ]);
 
-/**
- * Inspects ISO-BMFF magic bytes to detect HEIC/HEIF content regardless of filename extension.
- */
 export const isHeicBuffer = (buffer) => {
   if (!Buffer.isBuffer(buffer) || buffer.length < 12) return false;
   const ftyp = buffer.toString('ascii', 4, 8);
@@ -31,7 +28,6 @@ export const isHeicBuffer = (buffer) => {
   const majorBrand = buffer.toString('ascii', 8, 12).toLowerCase();
   if (HEIC_BRANDS.has(majorBrand)) return true;
 
-  // Check compatible brands list starting at byte 16
   const boxSize = Math.min(buffer.readUInt32BE(0), buffer.length, 128);
   for (let offset = 16; offset + 4 <= boxSize; offset += 4) {
     const compatBrand = buffer.toString('ascii', offset, offset + 4).toLowerCase();
@@ -40,9 +36,6 @@ export const isHeicBuffer = (buffer) => {
   return false;
 };
 
-/**
- * Detects standard browser-native raster image signatures from magic bytes.
- */
 export const detectNativeImageFormat = (buffer) => {
   if (!Buffer.isBuffer(buffer) || buffer.length < 12) return null;
   if (buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff) {
@@ -76,10 +69,6 @@ const replaceExtension = (filename, newExt) => {
   return `${base || 'upload'}${newExt}`;
 };
 
-/**
- * Normalizes uploaded image buffers so HEIC/HEIF images (including HEIC files
- * renamed to .jpg/.jpeg) are converted to universal JPEG before storage.
- */
 export const normalizeImageForWeb = async (
   buffer,
   mimeType = 'image/jpeg',
@@ -99,7 +88,6 @@ export const normalizeImageForWeb = async (
     return { buffer, mimeType, originalName, converted: false };
   }
 
-  // Check native raster formats first (handles e.g. a real JPEG named .heic or mismatched MIME)
   const nativeFormat = detectNativeImageFormat(buffer);
   if (nativeFormat) {
     const ext = path.extname(originalName || '').toLowerCase();

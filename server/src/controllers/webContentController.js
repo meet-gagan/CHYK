@@ -2,7 +2,6 @@ import WebContent from '../models/WebContent.js';
 import { DEFAULT_WEBSITE_PAGES } from '../utils/webContentSeedData.js';
 import { uploadToR2 } from '../config/r2.js';
 
-// Auto-seed default pages for a website if none exist
 const ensureSeedPagesForWebsite = async (website) => {
   const seedPages = DEFAULT_WEBSITE_PAGES[website];
   if (!seedPages || seedPages.length === 0) return;
@@ -14,7 +13,6 @@ const ensureSeedPagesForWebsite = async (website) => {
         await WebContent.create(seedPage);
         console.log(`[WebContent] Created default page '${seedPage.pageSlug}' for website '${website}'`);
       } else if (existing.isSystemPage) {
-        // Check if any default section is missing from the existing page
         let modified = false;
         const existingSectionIds = new Set((existing.sections || []).map((s) => s.sectionId));
         for (const defaultSec of seedPage.sections || []) {
@@ -71,13 +69,30 @@ const ensureLetsConnectContactPersons = (page) => {
   return modified;
 };
 
-// Convert sections array into a sectionId-keyed map for public frontends
+const COMMITTEE_SECTION_IDS = ['managing_committee_bearers', 'honorary_members', 'committee_members'];
+
+const ensureWhoAreWeCommitteeSections = (page) => {
+  if (!page || page.pageSlug !== 'who-are-we') return false;
+  const existingIds = new Set((page.sections || []).map((s) => s.sectionId));
+  const hasAnyCommitteeSection = COMMITTEE_SECTION_IDS.some((id) => existingIds.has(id));
+  if (hasAnyCommitteeSection) return false;
+  const seedWho = (DEFAULT_WEBSITE_PAGES[page.website] || []).find((p) => p.pageSlug === 'who-are-we');
+  if (!seedWho) return false;
+  let modified = false;
+  for (const seedSec of seedWho.sections || []) {
+    if (COMMITTEE_SECTION_IDS.includes(seedSec.sectionId) && !existingIds.has(seedSec.sectionId)) {
+      page.sections.push(seedSec);
+      modified = true;
+    }
+  }
+  return modified;
+};
+
 export const buildFieldsMap = (sections = []) => {
   const map = {};
   sections.forEach((sec) => {
     if (!sec || !sec.sectionId) return;
 
-    // Automatically exclude marathon items from upcoming_events and ensure festival images & descriptions
     const rawItems = sec.items || [];
     let filteredItems = rawItems;
 
@@ -121,7 +136,6 @@ export const buildFieldsMap = (sections = []) => {
           return copy;
         });
 
-      // Deduplicate to ensure strictly 1 Magamasam Poojallu exists
       const seenTitles = new Set();
       filteredItems = [];
       mapped.forEach((item) => {
@@ -134,7 +148,6 @@ export const buildFieldsMap = (sections = []) => {
       });
     }
 
-    // Normalize Masa -> Masam in items
     if (Array.isArray(filteredItems)) {
       filteredItems.forEach((item) => {
         ['title', 'subtitle', 'period', 'description'].forEach((k) => {
@@ -155,11 +168,9 @@ export const buildFieldsMap = (sections = []) => {
       sec.fields.forEach((f) => {
         if (f && f.key) {
           let val = f.value;
-          // Normalize Masa -> Masam in text fields
           if (typeof val === 'string') {
             val = normalizeMasamText(val);
           }
-          // Cleanse hero portrait so obsolete cutouts or huge base64 strings don't override the canonical image
           if (sec.sectionId === 'hero' && f.key === 'portraitImage') {
             if (
               !val ||
@@ -171,13 +182,21 @@ export const buildFieldsMap = (sections = []) => {
               val = '/assets/swami-chinmayananda-golden-tree.jpg';
             }
           }
-          // Ensure contact_info heading defaults to Let's Connect With if not set
+          if (sec.sectionId === 'marathon_hero' && f.key === 'imageUrl') {
+            if (
+              !val ||
+              typeof val !== 'string' ||
+              val.startsWith('data:') ||
+              /\/assets\/images\/hero-runners-(?:graphic|chyk-2026)\.png$/i.test(val)
+            ) {
+              val = 'https://pub-a82fda4a509e40dd884a6e855b6486db.r2.dev/chinmaya/media/hero_graphics/hero-runners-graphic_2f091148.jpg';
+            }
+          }
           if (sec.sectionId === 'contact_info' && f.key === 'heading') {
             if (!val) {
               val = "Let's Connect With";
             }
           }
-          // Remove obsolete DEVOTIONAL CELEBRATIONS eyebrow from ongoing_events
           if (sec.sectionId === 'ongoing_events' && f.key === 'eyebrow' && val === 'DEVOTIONAL CELEBRATIONS') {
             val = '';
           }
@@ -189,9 +208,6 @@ export const buildFieldsMap = (sections = []) => {
   return map;
 };
 
-// @desc    Get supported websites list
-// @route   GET /api/admin/content/websites
-// @access  Private/Admin
 export const getWebsites = async (req, res) => {
   try {
     const isProd = process.env.NODE_ENV === 'production';
@@ -225,9 +241,6 @@ export const getWebsites = async (req, res) => {
   }
 };
 
-// @desc    Get pages for a given website
-// @route   GET /api/admin/content/pages?website=chinmaya
-// @access  Private/Admin
 export const getPagesByWebsite = async (req, res) => {
   try {
     const { website } = req.query;
@@ -238,10 +251,18 @@ export const getPagesByWebsite = async (req, res) => {
       });
     }
 
-    // Ensure seed pages exist
+    const isSubAdmin = (req.user?.role || '').toLowerCase() === 'subadmin';
+    if (isSubAdmin && website !== 'chinmaya') {
+      return res.status(403).json({
+        success: false,
+        message: 'Access denied: Sub-admin access is restricted to Committee Members page.',
+      });
+    }
+
     await ensureSeedPagesForWebsite(website);
 
-    const pages = await WebContent.find({ website })
+    const filter = isSubAdmin ? { website, pageSlug: 'who-are-we' } : { website };
+    const pages = await WebContent.find(filter)
       .select('pageSlug pageTitle route isSystemPage status sections seo updatedAt createdAt')
       .sort({ isSystemPage: -1, createdAt: 1 })
       .lean();
@@ -266,14 +287,18 @@ export const getPagesByWebsite = async (req, res) => {
   }
 };
 
-// @desc    Get full page details by ID
-// @route   GET /api/admin/content/pages/:id
-// @access  Private/Admin
 export const getPageById = async (req, res) => {
   try {
     let page = await WebContent.findById(req.params.id);
     if (!page) {
       return res.status(404).json({ success: false, message: 'Page content not found' });
+    }
+    const isSubAdmin = (req.user?.role || '').toLowerCase() === 'subadmin';
+    if (isSubAdmin && (page.website !== 'chinmaya' || page.pageSlug !== 'who-are-we')) {
+      return res.status(403).json({
+        success: false,
+        message: 'Access denied: Sub-admin can only access Committee Members content.',
+      });
     }
     if (page.pageSlug === 'lets-connect') {
       const existingSectionIds = new Set((page.sections || []).map((s) => s.sectionId));
@@ -290,16 +315,18 @@ export const getPageById = async (req, res) => {
         await ensureSeedPagesForWebsite(page.website);
         page = await WebContent.findById(req.params.id);
       }
+    } else if (page.pageSlug === 'who-are-we') {
+      if (ensureWhoAreWeCommitteeSections(page) && typeof page.save === 'function') {
+        await page.save();
+      }
     }
+    res.set('Cache-Control', 'no-store, no-cache, must-revalidate, private');
     res.json({ success: true, data: page });
   } catch (err) {
     res.status(500).json({ success: false, message: err.message });
   }
 };
 
-// @desc    Create a new dynamic content page
-// @route   POST /api/admin/content/pages
-// @access  Private/Admin
 export const createPage = async (req, res) => {
   try {
     const { website, pageSlug, pageTitle, route, sections = [], seo = {} } = req.body;
@@ -320,7 +347,6 @@ export const createPage = async (req, res) => {
 
     const cleanRoute = (route || `/${cleanSlug}`).trim();
 
-    // Check duplicate slug within same website
     const existing = await WebContent.findOne({ website, pageSlug: cleanSlug });
     if (existing) {
       return res.status(409).json({
@@ -353,9 +379,6 @@ export const createPage = async (req, res) => {
   }
 };
 
-// @desc    Update page content, sections, fields, items
-// @route   PUT /api/admin/content/pages/:id
-// @access  Private/Admin
 export const updatePage = async (req, res) => {
   try {
     const { pageTitle, route, status, sections, seo } = req.body;
@@ -364,16 +387,23 @@ export const updatePage = async (req, res) => {
     if (!page) {
       return res.status(404).json({ success: false, message: 'Page content not found' });
     }
+    const isSubAdmin = (req.user?.role || '').toLowerCase() === 'subadmin';
+    if (isSubAdmin && (page.website !== 'chinmaya' || page.pageSlug !== 'who-are-we')) {
+      return res.status(403).json({
+        success: false,
+        message: 'Access denied: Sub-admin can only edit Committee Members content.',
+      });
+    }
 
     const updateFields = {
       lastUpdatedBy: req.user?._id,
     };
 
-    if (pageTitle && pageTitle.trim()) updateFields.pageTitle = pageTitle.trim();
-    if (route && route.trim()) updateFields.route = route.trim();
-    if (status && ['PUBLISHED', 'DRAFT'].includes(status)) updateFields.status = status;
+    if (!isSubAdmin && pageTitle && pageTitle.trim()) updateFields.pageTitle = pageTitle.trim();
+    if (!isSubAdmin && route && route.trim()) updateFields.route = route.trim();
+    if (!isSubAdmin && status && ['PUBLISHED', 'DRAFT'].includes(status)) updateFields.status = status;
     if (Array.isArray(sections)) updateFields.sections = sections;
-    if (seo && typeof seo === 'object') updateFields.seo = seo;
+    if (!isSubAdmin && seo && typeof seo === 'object') updateFields.seo = seo;
 
     const updated = await WebContent.findByIdAndUpdate(
       req.params.id,
@@ -391,9 +421,6 @@ export const updatePage = async (req, res) => {
   }
 };
 
-// @desc    Delete custom page
-// @route   DELETE /api/admin/content/pages/:id
-// @access  Private/Admin
 export const deletePage = async (req, res) => {
   try {
     const page = await WebContent.findById(req.params.id);
@@ -419,9 +446,6 @@ export const deletePage = async (req, res) => {
   }
 };
 
-// @desc    Upload image for a page section
-// @route   POST /api/admin/content/pages/:id/images
-// @access  Private/Admin
 export const uploadPageImage = async (req, res) => {
   try {
     if (!req.file) {
@@ -448,16 +472,12 @@ export const uploadPageImage = async (req, res) => {
   }
 };
 
-// @desc    Public API to fetch published page content for public websites
-// @route   GET /api/content/website/:website/page/:pageSlug
-// @access  Public
 export const getPublicWebContent = async (req, res) => {
   try {
     const { website, pageSlug } = req.params;
 
     let page = await WebContent.findOne({ website, pageSlug, status: 'PUBLISHED' }).lean();
 
-    // If not found in DB, check if it exists in seed data and seed it immediately
     if (!page) {
       await ensureSeedPagesForWebsite(website);
       page = await WebContent.findOne({ website, pageSlug }).lean();
@@ -476,6 +496,10 @@ export const getPublicWebContent = async (req, res) => {
         await ensureSeedPagesForWebsite(website);
         page = await WebContent.findOne({ website, pageSlug }).lean();
       }
+    } else if (pageSlug === 'who-are-we') {
+      if (ensureWhoAreWeCommitteeSections(page)) {
+        WebContent.updateOne({ website, pageSlug }, { $set: { sections: page.sections } }).catch(() => {});
+      }
     }
 
     if (!page) {
@@ -487,6 +511,7 @@ export const getPublicWebContent = async (req, res) => {
 
     const fieldsMap = buildFieldsMap(page.sections);
 
+    res.set('Cache-Control', 'no-store, no-cache, must-revalidate, private');
     res.json({
       success: true,
       data: {

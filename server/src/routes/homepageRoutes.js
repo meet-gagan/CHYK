@@ -15,10 +15,8 @@ import { requireAdmin } from '../middleware/adminMiddleware.js';
 
 const router = express.Router();
 
-// Public Route
 router.get('/', getPublicHomepage);
 
-// Admin Protected Routes
 router.get('/admin', protect, requireAdmin, getAdminHomepage);
 router.put('/admin', protect, requireAdmin, updateAdminHomepage);
 router.post('/admin/sections', protect, requireAdmin, addSection);

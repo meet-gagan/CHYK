@@ -1,11 +1,3 @@
-/**
- * Official Wellness and De-Addiction Centers Dataset
- * Covering Government Hospitals (GGH) and NGO Support Centers across Rayalaseema districts
- * (Ananthapuram, Kurnool, Nandyal, Tirupati, YSR Kadapa).
- *
- * Source data preserved verbatim without alterations.
- */
-
 export const WELLNESS_CENTERS = [
   {
     id: 'center-1',

@@ -1,7 +1,3 @@
-/**
- * Calculate age accurately from Date of Birth (YYYY-MM-DD string or Date object)
- * Returns age in years, or null if invalid or in future
- */
 export const calculateAgeFromDob = (dob) => {
   if (!dob) return null;
   let birthDate;
@@ -28,9 +24,6 @@ export const calculateAgeFromDob = (dob) => {
   return age >= 0 ? age : null;
 };
 
-/**
- * Returns today's date in YYYY-MM-DD string for input max attribute
- */
 export const getMaxDobDate = () => {
   const today = new Date();
   const year = today.getFullYear();
@@ -39,12 +32,6 @@ export const getMaxDobDate = () => {
   return `${year}-${month}-${day}`;
 };
 
-/**
- * Returns minimum allowable date for Seva/Pooja booking in YYYY-MM-DD.
- * Bookings must be made at least 2 days in advance (day after tomorrow onwards).
- * Past dates, present date (today), and tomorrow are unavailable.
- * E.g., if today is 18th Nov, bookings are only open from 20th Nov onwards (17th, 18th, 19th unavailable).
- */
 export const getMinSevaDate = () => {
   const minDate = new Date();
   minDate.setDate(minDate.getDate() + 2);

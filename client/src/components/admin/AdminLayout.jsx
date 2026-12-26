@@ -18,6 +18,7 @@ import {
   X,
   ChevronRight,
   Sparkles,
+  ShieldCheck,
 } from 'lucide-react';
 
 export const AdminLayout = () => {
@@ -35,6 +36,7 @@ export const AdminLayout = () => {
       title: 'OVERVIEW & USERS',
       items: [
         { name: 'Dashboard Stats', path: '/admin/dashboard', icon: LayoutDashboard },
+        { name: 'Roles', path: '/admin/roles', icon: ShieldCheck },
         { name: 'User Management', path: '/admin/users', icon: Users },
         { name: 'Admin Profile', path: '/admin/profile', icon: UserCheck },
       ],
@@ -51,6 +53,7 @@ export const AdminLayout = () => {
       items: [
         { name: 'Images & Media', path: '/admin/images', icon: ImageIcon },
         { name: 'Home Page CMS', path: '/admin/home', icon: Layout },
+        { name: 'Committee Members', path: '/admin/committee-members', icon: Users },
         { name: 'About Page CMS', path: '/admin/about', icon: Settings },
         { name: 'Activities CMS', path: '/admin/activities', icon: Sparkles },
         { name: "Let's Connect", path: '/admin/lets-connect', icon: MessageSquare },
@@ -251,7 +254,7 @@ export const AdminLayout = () => {
           </div>
         )}
 
-        <main className="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto w-full">
+        <main className="flex-1 min-w-0 overflow-y-auto overflow-x-hidden p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto w-full">
           <Outlet />
         </main>
       </div>

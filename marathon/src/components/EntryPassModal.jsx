@@ -3,10 +3,6 @@ import { CheckCircle, Download, Printer, X, Users, User } from 'lucide-react';
 import { EntryPass } from './EntryPass';
 import { downloadEntryPassAsImage, printEntryPass } from '../utils/entryPassGenerator';
 
-/**
- * Registration Success & Entry Pass Modal
- * Supports both individual participant passes and group (user + friend) passes.
- */
 export const EntryPassModal = ({ data, eventConfig, onClose }) => {
   const [downloading, setDownloading] = useState(false);
   const [downloadSuccess, setDownloadSuccess] = useState(false);

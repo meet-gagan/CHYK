@@ -93,7 +93,6 @@ export const ImagesMediaPage = () => {
 
       if (mediaRes.data?.success) {
         const rawItems = mediaRes.data.data.items || mediaRes.data.data || [];
-        // Deduplicate assets by URL so each image renders once
         const seenUrls = new Set();
         const uniqueItems = [];
         rawItems.forEach((item) => {

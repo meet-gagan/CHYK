@@ -1,14 +1,5 @@
 import React from 'react';
 
-/**
- * Animated Tour Coach Bus Component
- * Travels along the road, casting headlight beams on the highway and stopping at milestones.
- * 
- * @param {object} props
- * @param {boolean} [props.isMoving] - True when the bus is actively scrolling/moving
- * @param {string} [props.currentYear] - The year of the currently active milestone
- * @param {string} [props.className] - Extra Tailwind classes
- */
 export const Bus = ({ isMoving: _isMoving = false, currentYear = '1992', className = '' }) => {
   return (
     <div

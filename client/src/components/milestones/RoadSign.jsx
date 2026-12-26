@@ -1,11 +1,6 @@
 import React from 'react';
 import { Sparkles } from 'lucide-react';
 
-/**
- * RoadSign Component
- * Heritage roadside signboard displaying the historical year beside the road.
- * Illuminates and highlights when the bus approaches or arrives at this stop.
- */
 export const RoadSign = ({
   year,
   isActive = false,

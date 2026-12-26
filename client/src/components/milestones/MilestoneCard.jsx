@@ -1,9 +1,6 @@
 import React from 'react';
 import { Sparkles, Sun, Trophy } from 'lucide-react';
 
-/**
- * Era theme subtle decorative accent badge
- */
 const EraBadge = ({ era }) => {
   switch (era) {
     case 'beginning':
@@ -31,10 +28,6 @@ const EraBadge = ({ era }) => {
   }
 };
 
-/**
- * MilestoneCard Component
- * Displays the destination stop with prominent year signboard, titles, descriptions, and award badges.
- */
 export const MilestoneCard = ({
   milestone,
   position = 'left',

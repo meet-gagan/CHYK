@@ -106,7 +106,6 @@ export const ChinmayaSanjeevarayaTemplePage = () => {
     document.title = 'Chinmaya Sanjeevaraya Temple | Chinmaya Mission';
     window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
 
-    // Load admin-configured Hanuman devotional assets if available
     mediaService
       .getPublicMedia({ category: 'Hanuman Images' })
       .then((res) => {

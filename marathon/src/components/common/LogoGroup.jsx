@@ -3,7 +3,6 @@ import { Link } from 'react-router-dom';
 
 const LOGO_1 = '/assets/logos/logo-1.png';
 
-// Official Chinmaya Mission Logo Component
 export const LeftLogo = ({ className = '' }) => {
   return (
     <Link

@@ -134,7 +134,6 @@ export const FolderDetailsPage = () => {
         }
       } catch (err) {
         console.warn('[FolderDetails] API call failed, evaluating fallback:', err.message);
-        // Fallback for initial temple folder if API unreachable
         if (
           slug === 'shri-shantamalleshwara-swami-temple-images' ||
           slug === 'sacred-gallery' ||

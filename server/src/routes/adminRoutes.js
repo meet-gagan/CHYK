@@ -23,53 +23,62 @@ import {
 import {
   getAdminThoughts,
   getAdminThoughtStats,
+  createAdminThought,
+  updateAdminThought,
   approveThought,
   rejectThought,
 } from '../controllers/thoughtController.js';
+import {
+  listSubAdmins,
+  createSubAdmin,
+  updateSubAdmin,
+  toggleSubAdminStatus,
+  deleteSubAdmin,
+} from '../controllers/subAdminController.js';
 import { protect } from '../middleware/authMiddleware.js';
-import { requireAdmin } from '../middleware/adminMiddleware.js';
+import { requireAdmin, requireAdminOrPermission } from '../middleware/adminMiddleware.js';
 
 const router = express.Router();
 
-// All admin routes require authentication and ADMIN role
-router.use(protect, requireAdmin);
+router.use(protect);
 
-// Dashboard & Overview
-router.get('/dashboard-stats', getDashboardStats);
+router.get('/dashboard-stats', requireAdmin, getDashboardStats);
 
-// User Management
-router.get('/users', getAdminUsers);
-router.post('/users/bulk-delete', bulkDeleteAdminUsers);
-router.get('/users/:id', getAdminUserById);
-router.patch('/users/:id/role', updateUserRole);
-router.delete('/users/:id', deleteAdminUser);
+router.get('/users', requireAdmin, getAdminUsers);
+router.post('/users/bulk-delete', requireAdmin, bulkDeleteAdminUsers);
+router.get('/users/:id', requireAdmin, getAdminUserById);
+router.patch('/users/:id/role', requireAdmin, updateUserRole);
+router.delete('/users/:id', requireAdmin, deleteAdminUser);
 
-// Dedicated Admin Profile
-router.get('/profile', getAdminProfile);
-router.put('/profile', updateAdminProfile);
+router.get('/profile', requireAdmin, getAdminProfile);
+router.put('/profile', requireAdmin, updateAdminProfile);
 
-// Marathon & Event Registrations
-router.get('/registrations', getAdminRegistrations);
-router.post('/registrations/bulk-delete', bulkDeleteAdminRegistrations);
-router.get('/registrations/summary', getIndividualRegistrationSummary);
-router.get('/registrations/individual/summary', getIndividualRegistrationSummary);
-router.get('/registrations/:id', getAdminRegistrationById);
-router.put('/registrations/:id', updateAdminRegistration);
-router.delete('/registrations/:id', deleteAdminRegistration);
+router.get('/subadmins', requireAdmin, listSubAdmins);
+router.post('/subadmins', requireAdmin, createSubAdmin);
+router.put('/subadmins/:id', requireAdmin, updateSubAdmin);
+router.patch('/subadmins/:id/toggle', requireAdmin, toggleSubAdminStatus);
+router.delete('/subadmins/:id', requireAdmin, deleteSubAdmin);
 
-// Bulk Institutional Batches
-router.get('/batches', getBulkBatches);
-router.get('/batches/:batchId/students', getBatchStudents);
-router.get('/batches/:batchId/download', downloadBatchSpreadsheet);
-router.delete('/batches/:batchId', deleteBulkBatch);
+router.get('/registrations', requireAdminOrPermission('registrations'), getAdminRegistrations);
+router.post('/registrations/bulk-delete', requireAdminOrPermission('registrations'), bulkDeleteAdminRegistrations);
+router.get('/registrations/summary', requireAdminOrPermission('registrations'), getIndividualRegistrationSummary);
+router.get('/registrations/individual/summary', requireAdminOrPermission('registrations'), getIndividualRegistrationSummary);
+router.get('/registrations/:id', requireAdminOrPermission('registrations'), getAdminRegistrationById);
+router.put('/registrations/:id', requireAdminOrPermission('registrations'), updateAdminRegistration);
+router.delete('/registrations/:id', requireAdminOrPermission('registrations'), deleteAdminRegistration);
 
-// Integrations
-router.post('/registrations/:id/sync-sheets', retrySheetsSync);
+router.get('/batches', requireAdminOrPermission('registrations'), getBulkBatches);
+router.get('/batches/:batchId/students', requireAdminOrPermission('registrations'), getBatchStudents);
+router.get('/batches/:batchId/download', requireAdminOrPermission('registrations'), downloadBatchSpreadsheet);
+router.delete('/batches/:batchId', requireAdminOrPermission('registrations'), deleteBulkBatch);
 
-// Story Board Moderation
-router.get('/thoughts', getAdminThoughts);
-router.get('/thoughts/stats', getAdminThoughtStats);
-router.patch('/thoughts/:id/approve', approveThought);
-router.delete('/thoughts/:id', rejectThought);
+router.post('/registrations/:id/sync-sheets', requireAdminOrPermission('registrations'), retrySheetsSync);
+
+router.get('/thoughts', requireAdminOrPermission('story_board'), getAdminThoughts);
+router.get('/thoughts/stats', requireAdminOrPermission('story_board'), getAdminThoughtStats);
+router.post('/thoughts', requireAdminOrPermission('story_board'), createAdminThought);
+router.put('/thoughts/:id', requireAdminOrPermission('story_board'), updateAdminThought);
+router.patch('/thoughts/:id/approve', requireAdminOrPermission('story_board'), approveThought);
+router.delete('/thoughts/:id', requireAdminOrPermission('story_board'), rejectThought);
 
 export default router;

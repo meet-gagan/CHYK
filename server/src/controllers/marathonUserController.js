@@ -58,11 +58,6 @@ const fetchCombinedUserRegistrations = async (marathonUser) => {
   return combined;
 };
 
-/**
- * @desc   Get Mini-Marathon registrations for the logged-in Marathon user
- * @route  GET /api/marathon/users/registrations
- * @access Private (Marathon User)
- */
 export const getMarathonUserRegistrations = async (req, res) => {
   try {
     const registrations = await fetchCombinedUserRegistrations(req.marathonUser);
@@ -79,11 +74,6 @@ export const getMarathonUserRegistrations = async (req, res) => {
   }
 };
 
-/**
- * @desc   Get Mini-Marathon activity history (registrations + questions) for the logged-in Marathon user
- * @route  GET /api/marathon/users/activities
- * @access Private (Marathon User)
- */
 export const getMarathonUserActivities = async (req, res) => {
   try {
     const user = req.marathonUser;
@@ -113,11 +103,6 @@ export const getMarathonUserActivities = async (req, res) => {
   }
 };
 
-/**
- * @desc   Get FAQ/contact messages submitted by the logged-in Marathon user
- * @route  GET /api/marathon/users/connections
- * @access Private (Marathon User)
- */
 export const getMarathonUserConnections = async (req, res) => {
   try {
     const messages = await ContactMessage.find(buildContactFilter(req.marathonUser))

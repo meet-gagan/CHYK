@@ -29,7 +29,7 @@ const saveDiskCache = (data) => {
 
 let cachedActivities = loadDiskCache();
 let lastActivitiesCacheTime = cachedActivities ? Date.now() : 0;
-const CACHE_TTL_MS = 5 * 60 * 1000; // 5m cache
+const CACHE_TTL_MS = 5 * 60 * 1000;
 
 export const invalidateActivitiesCache = () => {
   cachedActivities = null;
@@ -50,7 +50,6 @@ export const getActivities = async (req, res) => {
       .sort({ order: 1, updatedAt: -1 })
       .lean();
 
-    // Only search Media library if Activity collection has no records
     if ((activities || []).length === 0) {
       const activityMedia = await Media.find(
         {
@@ -159,7 +158,6 @@ export const deleteActivity = async (req, res) => {
     if (!activity) return res.status(404).json({ success: false, message: 'Activity not found' });
     invalidateActivitiesCache();
 
-    // Delete the file from R2 (no-op if dev/fallback or already gone)
     if (activity.publicId) {
       await deleteFromR2(activity.publicId);
     }

@@ -1,20 +1,39 @@
 import { toPng } from 'html-to-image';
 import html2canvas from 'html2canvas';
 
-/**
- * Download or print the official Entry Pass
- */
-
 let isGenerating = false;
 
-/**
- * Download the Entry Pass element as a high-resolution PNG image
- * @param {HTMLElement | string} elementOrId
- * @param {string} registrationId
- */
-export const downloadEntryPassAsImage = async (elementOrId, registrationId = 'Entry_Pass') => {
+const waitForElementImages = async (element) => {
+  if (!element) return;
+  try {
+    if (typeof document !== 'undefined' && document.fonts?.ready) {
+      await document.fonts.ready;
+    }
+  } catch {}
+
+  const imgs = Array.from(element.querySelectorAll('img'));
+  await Promise.all(
+    imgs.map((img) => {
+      if (img.complete && img.naturalWidth > 0) {
+        return typeof img.decode === 'function' ? img.decode().catch(() => {}) : Promise.resolve();
+      }
+      return new Promise((resolve) => {
+        const done = () => resolve();
+        img.addEventListener('load', done, { once: true });
+        img.addEventListener('error', done, { once: true });
+        setTimeout(done, 2500);
+      });
+    })
+  );
+};
+
+export const downloadEntryPassAsImage = async (
+  elementOrId,
+  passId = 'Entry_Pass',
+  fileSuffix = 'Entry_Pass'
+) => {
   if (isGenerating) {
-    console.warn('Entry pass generation already in progress...');
+    console.warn('Pass generation already in progress...');
     return false;
   }
   isGenerating = true;
@@ -26,12 +45,13 @@ export const downloadEntryPassAsImage = async (elementOrId, registrationId = 'En
         : elementOrId;
 
     if (!element) {
-      throw new Error('Entry Pass element not found');
+      throw new Error('Pass element not found');
     }
+
+    await waitForElementImages(element);
 
     let dataUrl = null;
 
-    // Prefer html-to-image so CSS, flex layout, and inline SVGs render accurately
     try {
       dataUrl = await toPng(element, {
         pixelRatio: 2.5,
@@ -47,7 +67,6 @@ export const downloadEntryPassAsImage = async (elementOrId, registrationId = 'En
       console.warn('html-to-image failed, falling back to html2canvas:', toImageError);
     }
 
-    // Fallback to html2canvas
     if (!dataUrl) {
       const canvas = await html2canvas(element, {
         scale: 2,
@@ -65,8 +84,9 @@ export const downloadEntryPassAsImage = async (elementOrId, registrationId = 'En
       throw new Error('Could not generate pass image data');
     }
 
-    const cleanId = String(registrationId || 'Entry_Pass').replace(/[^a-zA-Z0-9_-]/g, '_');
-    const filename = `${cleanId}_Entry_Pass.png`;
+    const cleanId = String(passId || fileSuffix).replace(/[^a-zA-Z0-9_-]/g, '_');
+    const cleanSuffix = String(fileSuffix || 'Pass').replace(/[^a-zA-Z0-9_-]/g, '_');
+    const filename = `${cleanId}_${cleanSuffix}.png`;
 
     const link = document.createElement('a');
     link.href = dataUrl;
@@ -81,9 +101,13 @@ export const downloadEntryPassAsImage = async (elementOrId, registrationId = 'En
   }
 };
 
-/**
- * Print the Entry Pass via browser native print dialog with page isolation
- */
+export const downloadSevaPassAsImage = async (elementOrId, booking) => {
+  const passId = booking?.bookingId || booking?.refId || 'Seva_Pass';
+  const suffix =
+    booking?.bookingType === 'DEVOTEE_CONTRIBUTION' ? 'Contribution_Pass' : 'Seva_Pass';
+  return downloadEntryPassAsImage(elementOrId, passId, suffix);
+};
+
 export const printEntryPass = () => {
   window.print();
 };

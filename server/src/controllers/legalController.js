@@ -3,9 +3,6 @@ import { DEFAULT_LEGAL_DOCUMENTS } from '../utils/defaultLegalDocs.js';
 
 const getKey = (website, type) => `${website}_${type}`;
 
-/**
- * Ensure a specific legal document exists, or seed it from defaults
- */
 export const ensureLegalDoc = async (website, type) => {
   const validWebsites = ['chinmaya', 'marathon'];
   const validTypes = ['terms', 'privacy'];
@@ -26,10 +23,6 @@ export const ensureLegalDoc = async (website, type) => {
   return doc;
 };
 
-/**
- * GET /api/legal/:website/:type
- * Public: Get a single legal document
- */
 export const getLegalDoc = async (req, res) => {
   try {
     const { website, type } = req.params;
@@ -52,10 +45,6 @@ export const getLegalDoc = async (req, res) => {
   }
 };
 
-/**
- * PUT /api/legal/:website/:type
- * Admin: Update a legal document
- */
 export const updateLegalDoc = async (req, res) => {
   try {
     const { website, type } = req.params;
@@ -95,10 +84,6 @@ export const updateLegalDoc = async (req, res) => {
   }
 };
 
-/**
- * POST /api/legal/:website/:type/reset
- * Admin: Reset a document to default content
- */
 export const resetLegalDoc = async (req, res) => {
   try {
     const { website, type } = req.params;
@@ -126,10 +111,6 @@ export const resetLegalDoc = async (req, res) => {
   }
 };
 
-/**
- * GET /api/legal/all
- * Admin: Get all 4 legal documents
- */
 export const getAllLegalDocs = async (req, res) => {
   try {
     const keys = ['chinmaya_terms', 'chinmaya_privacy', 'marathon_terms', 'marathon_privacy'];

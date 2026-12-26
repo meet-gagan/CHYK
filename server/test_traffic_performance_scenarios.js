@@ -2,7 +2,6 @@ import http from 'http';
 
 const BASE_URL = 'http://localhost:5000';
 
-// Real-world endpoints hit during visitor browsing journeys
 const ENDPOINTS = [
   { name: 'Health & Status', path: '/api/health', method: 'GET' },
   { name: 'Home Content', path: '/api/content/website/chinmaya/page/home', method: 'GET' },
@@ -157,7 +156,6 @@ const runAllScenarios = async () => {
   console.log(`🎯 Targets: 500 Visitors/Day (Baseline) & 1,000 Visitors/Day (Growth)`);
   console.log(`======================================================\n`);
 
-  // Step 1: Baseline Individual Endpoint Latency Check
   console.log(`--- PHASE 1: Baseline Individual Endpoint Latency Benchmark ---`);
   for (const ep of ENDPOINTS) {
     const res = await makeRequest(ep.path, ep.method);
@@ -165,22 +163,18 @@ const runAllScenarios = async () => {
     console.log(`  ${statusIcon} ${ep.name.padEnd(24)}: ${res.latencyMs.toFixed(2).padStart(6)} ms (HTTP ${res.statusCode}, ${res.contentLength} bytes)`);
   }
 
-  // Step 2: Realistic 500 Daily Visitors Load Profile
-  // 500 daily visitors = ~80-100 peak visits/hr = ~1,500 req/hr = 0.5-1.5 req/s sustained, bursts of 10 concurrent requests
   const scenario500 = await executeScenario(
     'Scenario A: 500 Daily Visitors (Peak Hour Bursts)',
-    100, // 100 representative requests in burst
-    10,  // 10 concurrent requests (simulating peak simultaneous visitors)
-    40   // 40ms pacing
+    100,
+    10,
+    40
   );
 
-  // Step 3: Realistic 1,000 Daily Visitors Load Profile (Growth Target)
-  // 1,000 daily visitors = ~160-200 peak visits/hr = ~3,000-4,000 req/hr = 1.0-3.0 req/s sustained, bursts of 25 concurrent requests
   const scenario1000 = await executeScenario(
     'Scenario B: 1,000 Daily Visitors (Growth Surge Bursts)',
-    250, // 250 representative requests in high surge
-    25,  // 25 concurrent requests (simulating sudden surge / burst)
-    25   // 25ms pacing
+    250,
+    25,
+    25
   );
 
   console.log(`\n======================================================`);

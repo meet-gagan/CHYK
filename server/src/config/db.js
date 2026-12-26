@@ -26,7 +26,6 @@ export const connectDB = async () => {
 
     console.log(`[MongoDB] Connected to host: ${conn.connection.host}`);
 
-    // Drop stale/legacy email_1 index from users collection if present to prevent duplicate null errors
     try {
       const usersCol = conn.connection.collection('users');
       const indexes = await usersCol.indexes();
@@ -36,10 +35,8 @@ export const connectDB = async () => {
         console.log(`[MongoDB] Cleaned up legacy '${emailIdx.name}' index on users collection.`);
       }
     } catch {
-      // Ignore if collection doesn't exist yet or index is already absent
     }
 
-    // Ensure marathonsitesettings document exists in DB
     try {
       const marathonCol = conn.connection.collection('marathonsitesettings');
       const existing = await marathonCol.findOne({ key: 'marathon' });
@@ -53,10 +50,8 @@ export const connectDB = async () => {
         console.log('[MongoDB] Initialized marathonsitesettings collection (isLive: true).');
       }
     } catch {
-      // Ignore if collection does not exist yet
     }
 
-    // Ensure sitesettings (Chinmaya Mission website) document exists and is live in DB
     try {
       const siteCol = conn.connection.collection('sitesettings');
       const existingSite = await siteCol.findOne({ key: 'global' });
@@ -73,10 +68,8 @@ export const connectDB = async () => {
         console.log('[MongoDB] Updated sitesettings collection to (isLive: true).');
       }
     } catch {
-      // Ignore if collection does not exist yet
     }
 
-    // Ensure indexes exist inside the dedicated marathon_signups database
     await ensureMarathonIndexes();
 
     return true;

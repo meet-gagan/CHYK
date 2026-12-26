@@ -1193,8 +1193,8 @@ export const AdminImagesPage = () => {
       )}
 
       {showDeleteModal && selectedMedia && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
-          <div className="glass-card w-full max-w-md p-6 rounded-3xl border border-[var(--border-color)] shadow-2xl space-y-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm overflow-y-auto">
+          <div className="glass-card w-full max-w-md p-6 rounded-3xl border border-[var(--border-color)] shadow-2xl space-y-4 my-auto max-h-[90vh] overflow-y-auto">
             <div className="flex items-center gap-3 text-red-500 pb-3 border-b border-[var(--border-color)]">
               <AlertTriangle className="w-6 h-6 flex-shrink-0" />
               <h3 className="text-lg font-black font-heading">DELETE IMAGE CONFIRMATION</h3>

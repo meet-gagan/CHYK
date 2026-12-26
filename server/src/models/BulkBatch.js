@@ -14,7 +14,7 @@ const bulkBatchSchema = new mongoose.Schema(
     fileName: { type: String },
     fileMimeType: { type: String },
     fileSize: { type: Number },
-    fileData: { type: String }, // Base64 data of original uploaded spreadsheet file
+    fileData: { type: String },
   },
   { timestamps: true }
 );

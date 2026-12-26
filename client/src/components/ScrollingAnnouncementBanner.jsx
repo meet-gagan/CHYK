@@ -8,13 +8,6 @@ const DEFAULT_EN =
 const DEFAULT_TE =
   '🕉️ భక్తిశ్రద్ధలతో మాఘమాస వేడుకల్లో పాల్గొనండి | ఫిబ్రవరి 7 – మార్చి 8, 2027 | రిజిస్ట్రేషన్లు ప్రారంభం!';
 
-/**
- * Continuous Scrolling Announcement Banner
- * Displays English and Telugu announcements in a seamless, single horizontal line.
- * Appears below the header across all pages.
- * Controlled dynamically by CMS (scrolling_announcement section in chinmaya home content)
- * or via optional component props.
- */
 export const ScrollingAnnouncementBanner = ({
   isEnabled: propIsEnabled,
   englishContent: propEnglish,

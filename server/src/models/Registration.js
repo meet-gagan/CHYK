@@ -15,7 +15,7 @@ const registrationSchema = new mongoose.Schema(
     userId: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: false },
     fullName: { type: String, required: true, trim: true },
     age: { type: Number, default: null },
-    standard: { type: String, default: null, trim: true }, // e.g. "8th", "9th", "10th"
+    standard: { type: String, default: null, trim: true },
     profession: { type: String, default: null, trim: true },
     dateOfBirth: { type: Date },
     dob: { type: String, trim: true, default: null },

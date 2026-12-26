@@ -1026,15 +1026,17 @@ export const CHINMAYA_MISSION_MEDIA = [
 
 export const MARATHON_MEDIA = [
   {
-    fileName: 'hero-runners-graphic.png',
+    fileName: 'hero-runners-graphic.jpg',
     title: 'Hero Runners Graphic',
-    description: 'Dynamic group of enthusiastic youth runners wearing WE RISE WE RUN WE RESIST shirts in the morning sun.',
+    description: 'Youth runners wearing Chinmaya Yuva Kendra WE RISE WE RUN WE RESIST ANTI-DRUG MINI-MARATHON shirts.',
     caption: 'Anti-Drug Movement Mini-Marathon 2027 Runners',
-    altText: 'Youth runners running together in Anti-Drug Marathon',
-    url: '/assets/images/hero-runners-graphic.png',
-    publicId: 'marathon_hero_runners_graphic',
-    mimeType: 'image/png',
-    category: 'Marathon',
+    altText: 'Youth runners running together in Anti-Drug Mini-Marathon',
+    url: 'https://pub-a82fda4a509e40dd884a6e855b6486db.r2.dev/chinmaya/media/hero_graphics/hero-runners-graphic_2f091148.jpg',
+    thumbnailUrl: 'https://pub-a82fda4a509e40dd884a6e855b6486db.r2.dev/chinmaya/media/hero_graphics/hero-runners-graphic_2f091148.jpg',
+    publicId: 'chinmaya/media/hero_graphics/hero-runners-graphic_2f091148.jpg',
+    mimeType: 'image/jpeg',
+    category: 'Hero & Graphics',
+    website: 'marathon',
     page: 'Marathon',
     section: 'Hero Graphic',
     tags: ['hero', 'runners', 'marathon', 'youth'],
@@ -1230,6 +1232,33 @@ export const MARATHON_MEDIA = [
     usedIn: [{ page: 'Marathon', section: 'Gallery', component: 'MarathonGallery' }],
   },
   {
+    fileName: 'marathon-route-map.jpg',
+    originalFileName: 'marathon-route-map.jpg',
+    title: 'Mini-Marathon 4K Official Route Map',
+    description:
+      'Official 4 KM Anti-Drug Awareness Mini-Marathon route map starting and finishing at Chinmaya Mission, Adoni with U-Turn at VBS Circle (Bheemas Regency) and water stations at Devi Nursing Home, Anna Canteen, and VBS Circle (Bheemas Regency).',
+    caption: 'Anti-Drug Awareness Mini-Marathon 4K Route Map',
+    altText:
+      'Anti-Drug Awareness Mini-Marathon 2027 4K Route Map from Chinmaya Mission, Adoni to VBS Circle (Bheemas Regency) U-Turn and back to Chinmaya Mission',
+    url: 'https://pub-a82fda4a509e40dd884a6e855b6486db.r2.dev/chinmaya/media/hero_graphics/marathon-route-map_59de214e.jpg',
+    thumbnailUrl:
+      'https://pub-a82fda4a509e40dd884a6e855b6486db.r2.dev/chinmaya/media/hero_graphics/marathon-route-map_59de214e.jpg',
+    publicId: 'chinmaya/media/hero_graphics/marathon-route-map_59de214e.jpg',
+    mimeType: 'image/jpeg',
+    fileSize: 354946,
+    category: 'Hero & Graphics',
+    website: 'marathon',
+    page: 'Marathon',
+    section: 'Route Map',
+    tags: ['route', 'map', 'marathon', '4k', 'adoni'],
+    status: 'ACTIVE',
+    displayOrder: 20,
+    usedIn: [
+      { page: 'Marathon', section: 'Route Map', component: 'MarathonRouteMap' },
+      { page: 'Marathon', section: 'Registration Page', component: 'RegistrationPage' },
+    ],
+  },
+  {
     fileName: 'swami-chinmayananda.png',
     title: 'Swami Chinmayananda Inspiration Portrait',
     description: 'Pujya Gurudev Swami Chinmayananda guiding inspiration portrait.',
@@ -1416,8 +1445,14 @@ export async function syncDatabaseMedia() {
       let modified = false;
       homePage.sections = homePage.sections.map((sec) => {
         if (sec.type === 'hero') {
-          if (!sec.imageUrl || sec.imageUrl.includes('unsplash.com') || sec.imageUrl.includes('hero_main_horiz')) {
-            sec.imageUrl = '/assets/images/hero-runners-graphic.png';
+          if (
+            !sec.imageUrl ||
+            sec.imageUrl.includes('unsplash.com') ||
+            sec.imageUrl.includes('hero_main_horiz') ||
+            sec.imageUrl.includes('hero-runners-graphic.png') ||
+            sec.imageUrl.includes('hero-runners-chyk-2026.png')
+          ) {
+            sec.imageUrl = 'https://pub-a82fda4a509e40dd884a6e855b6486db.r2.dev/chinmaya/media/hero_graphics/hero-runners-graphic_2f091148.jpg';
             modified = true;
           }
         }
@@ -1425,7 +1460,7 @@ export async function syncDatabaseMedia() {
       });
       if (modified) {
         await homePage.save();
-        console.log('[Sync] HomePage CMS hero section updated to /assets/images/hero-runners-graphic.png');
+        console.log('[Sync] HomePage CMS hero section updated to new hero runners R2 URL');
       }
     }
   } catch (err) {
@@ -1436,7 +1471,6 @@ export async function syncDatabaseMedia() {
   console.log(`[Sync] Complete! Total active media assets now in database: ${finalTotal}`);
 }
 
-// Auto-run if executed directly
 if (process.argv[1] && process.argv[1].endsWith('syncWebsiteMedia.js')) {
   mongoose
     .connect(process.env.MONGODB_URI)

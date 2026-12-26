@@ -13,7 +13,7 @@ const getInitialLiveStatus = () => {
       if (typeof parsed === 'boolean') return parsed;
     }
   } catch {}
-  return true; // Default optimistic true while fetching
+  return true;
 };
 
 export const MarathonSiteSettingsProvider = ({ children }) => {
@@ -56,7 +56,6 @@ export const MarathonSiteSettingsProvider = ({ children }) => {
     window.addEventListener('focus', handleFocusRefresh);
     document.addEventListener('visibilitychange', handleVisibilityRefresh);
 
-    // Safety fallback: Never hang on full-screen loader for more than 1.5s
     const timer = setTimeout(() => {
       setLoading(false);
     }, 1500);

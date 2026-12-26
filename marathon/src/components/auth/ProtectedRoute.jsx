@@ -14,7 +14,6 @@ export const ProtectedRoute = ({ children, requireAdmin = false, redirectTo = '/
     );
   }
 
-  // Require authenticated admin role for admin routes
   if (requireAdmin) {
     if (!isAdminAuthenticated) {
       const returnUrl = encodeURIComponent(location.pathname + location.search + location.hash);
@@ -23,7 +22,6 @@ export const ProtectedRoute = ({ children, requireAdmin = false, redirectTo = '/
     return children;
   }
 
-  // Require authenticated user
   if (!isUserAuthenticated) {
     const returnUrl = encodeURIComponent(location.pathname + location.search + location.hash);
     return <Navigate to={`${redirectTo}?redirect=${returnUrl}`} replace />;

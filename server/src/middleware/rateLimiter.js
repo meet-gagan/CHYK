@@ -1,7 +1,5 @@
-// In-memory per-IP rate limiter
 const ipRequestMap = new Map();
 
-// Cleanup expired IP entries every 10 minutes to prevent memory leak
 const cleanupTimer = setInterval(() => {
   const now = Date.now();
   for (const [ip, data] of ipRequestMap.entries()) {
@@ -12,10 +10,6 @@ const cleanupTimer = setInterval(() => {
 }, 10 * 60 * 1000);
 cleanupTimer.unref?.();
 
-/**
- * Custom Rate Limiter Middleware
- * @param {Object} options - { windowMs, maxRequests, message }
- */
 export const createRateLimiter = (options = {}) => {
   const windowMs = options.windowMs || 15 * 60 * 1000;
   const maxRequests = options.maxRequests || 100;
@@ -33,7 +27,6 @@ export const createRateLimiter = (options = {}) => {
       ip === 'localhost' ||
       process.env.NODE_ENV === 'test';
 
-    // Allow unlimited testing from localhost/test environment
     if (isLocalhost) {
       return next();
     }

@@ -6,10 +6,8 @@ import { Navbar } from './components/Navbar';
 import { Footer } from './components/Footer';
 import { ProtectedRoute } from './components/auth/ProtectedRoute';
 
-// Eagerly loaded for instant first paint
 import { HomePage } from './pages/HomePage';
 
-// Code-split secondary routes for fast initial load & small bundle size
 const RegistrationPage = lazy(() => import('./pages/RegistrationPage'));
 const LoginPage = lazy(() => import('./pages/LoginPage'));
 const SignupPage = lazy(() => import('./pages/SignupPage'));
@@ -67,7 +65,6 @@ function MarathonLayout() {
   );
 }
 
-// Scroll to top on route change while preserving anchor hash navigation
 function ScrollToTop() {
   const { pathname, hash } = useLocation();
 
@@ -80,7 +77,6 @@ function ScrollToTop() {
             el.scrollIntoView({ behavior: 'smooth' });
           }
         } catch {
-          // Ignore invalid CSS selectors in URL hash
         }
       }, 50);
       return () => clearTimeout(timer);

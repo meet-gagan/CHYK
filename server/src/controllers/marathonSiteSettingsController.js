@@ -1,21 +1,16 @@
 import MarathonSiteSettings from '../models/MarathonSiteSettings.js';
 
-// Ensure the marathon site settings document exists, creating defaults if missing
 const getOrCreateMarathonSettings = async () => {
   let settings = await MarathonSiteSettings.findOne({ key: 'marathon' });
   if (!settings) {
     settings = await MarathonSiteSettings.create({
       key: 'marathon',
-      isLive: true, // Default to true so existing live visitors aren't blocked until explicitly changed in DB
+      isLive: true,
     });
   }
   return settings;
 };
 
-/**
- * GET /api/marathon-site-settings (and /api/marathon-site-status)
- * Public endpoint returning ONLY isLive status for marathon portal.
- */
 export const getMarathonSiteSettings = async (req, res) => {
   try {
     const settings = await getOrCreateMarathonSettings();
@@ -34,10 +29,6 @@ export const getMarathonSiteSettings = async (req, res) => {
   }
 };
 
-/**
- * PUT /api/marathon-site-settings (and POST /api/marathon-site-settings)
- * Update isLive status for marathon portal.
- */
 export const updateMarathonSiteSettings = async (req, res) => {
   try {
     const { isLive } = req.body || {};
@@ -65,10 +56,6 @@ export const updateMarathonSiteSettings = async (req, res) => {
   }
 };
 
-/**
- * POST /api/marathon-site-settings/toggle
- * Toggle isLive between true and false for marathon portal.
- */
 export const toggleMarathonSiteSettings = async (req, res) => {
   try {
     const settings = await getOrCreateMarathonSettings();

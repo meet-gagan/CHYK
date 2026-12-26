@@ -1,11 +1,6 @@
-/**
- * Helpers for 10-digit Indian phone number formatting (no duplicate country codes).
- */
-
 export const getCleanPhoneNumber = (val) => {
   if (!val) return '';
   let digits = val.toString().replace(/\D/g, '');
-  // Strip leading 91 country code if the input includes more than 10 digits
   if (digits.startsWith('91') && digits.length > 10) {
     digits = digits.slice(2);
   }

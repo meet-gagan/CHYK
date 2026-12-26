@@ -151,7 +151,7 @@ export const AuthModal = ({
 
   const modalContent = (
     <div
-      className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-black/75 backdrop-blur-md animate-in fade-in duration-200"
+      className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-black/75 backdrop-blur-md animate-in fade-in duration-200 overflow-y-auto"
       onClick={(e) => {
         if (e.target === e.currentTarget) {
           onClose?.();
@@ -159,7 +159,7 @@ export const AuthModal = ({
       }}
     >
       <div
-        className="bg-white border border-[#EBD6A2] rounded-[32px] max-w-md w-full p-6 sm:p-8 shadow-2xl relative overflow-hidden text-[#07162D]"
+        className="bg-white border border-[#EBD6A2] rounded-[32px] max-w-md w-full p-6 sm:p-8 shadow-2xl relative overflow-x-hidden overflow-y-auto max-h-[90vh] my-auto text-[#07162D]"
         onClick={(e) => e.stopPropagation()}
         style={{ color: '#07162D' }}
       >

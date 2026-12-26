@@ -1,5 +1,7 @@
 import jwt from 'jsonwebtoken';
 import User from '../models/User.js';
+import SubAdmin from '../models/SubAdmin.js';
+import { formatSubAdminPayload } from './subAdminController.js';
 
 const JWT_SECRET = process.env.JWT_SECRET || 'chyk_adoni_anti_drug_marathon_2026_jwt_secret_key_987654321';
 
@@ -9,9 +11,6 @@ const generateToken = (id, role = 'user') => {
   });
 };
 
-/**
- * Clean & normalize phone number to standard 10-digit format (or normalized string)
- */
 const normalizePhone = (rawPhone) => {
   if (!rawPhone) return '';
   let digits = rawPhone.toString().replace(/\D/g, '');
@@ -33,9 +32,6 @@ const formatUserPayload = (user) => ({
   createdAt: user.createdAt,
 });
 
-/**
- * Calculate age accurately from Date of Birth
- */
 const calculateAgeFromDob = (dobString) => {
   if (!dobString) return null;
   const birthDate = new Date(dobString);
@@ -49,10 +45,6 @@ const calculateAgeFromDob = (dobString) => {
   return age >= 0 ? age : null;
 };
 
-/**
- * Public User Signup
- * POST /api/auth/signup
- */
 export const signupUser = async (req, res) => {
   try {
     const { fullName, email, phone, password, confirmPassword, age, dob, dateOfBirth, profession } = req.body;
@@ -189,10 +181,6 @@ export const signupUser = async (req, res) => {
   }
 };
 
-/**
- * Centralized User & Admin Login
- * POST /api/auth/login
- */
 export const loginUser = async (req, res) => {
   try {
     const { phone, email, password } = req.body;
@@ -207,7 +195,6 @@ export const loginUser = async (req, res) => {
 
     let user = null;
 
-    // Support phone-based authentication as primary
     if (phone) {
       const cleanPhone = normalizePhone(phone);
       user = await User.findOne({ phone: cleanPhone });
@@ -261,10 +248,6 @@ export const loginUser = async (req, res) => {
   }
 };
 
-/**
- * Dedicated Admin Login
- * POST /api/auth/admin/login
- */
 export const loginAdmin = async (req, res) => {
   try {
     const { email, phone, password } = req.body;
@@ -324,12 +307,22 @@ export const loginAdmin = async (req, res) => {
   }
 };
 
-/**
- * Verify Session & Get Active User
- * GET /api/auth/verify
- */
 export const verifySession = async (req, res) => {
   try {
+    res.set('Cache-Control', 'no-store, no-cache, must-revalidate, private');
+    if (req.user?.role === 'subadmin' || req.subAdmin) {
+      const subAdmin = await SubAdmin.findById(req.user._id).select('-password');
+      if (!subAdmin || !subAdmin.isActive) {
+        return res.status(401).json({
+          success: false,
+          message: 'Sub-admin session expired or disabled',
+        });
+      }
+      return res.json({
+        success: true,
+        data: formatSubAdminPayload(subAdmin),
+      });
+    }
     const user = await User.findById(req.user._id).select('-password');
     if (!user) {
       return res.status(404).json({
@@ -346,10 +339,6 @@ export const verifySession = async (req, res) => {
   }
 };
 
-/**
- * Get Authenticated User Profile
- * GET /api/auth/me or GET /api/auth/profile
- */
 export const getProfile = async (req, res) => {
   try {
     const user = await User.findById(req.user._id).select('-password');
@@ -369,10 +358,6 @@ export const getProfile = async (req, res) => {
   }
 };
 
-/**
- * Update Profile Details (Full Name, Age, Profession)
- * PUT /api/auth/profile
- */
 export const updateProfile = async (req, res) => {
   try {
     const { fullName, email, phone, age, dob, dateOfBirth, profession } = req.body;
@@ -485,11 +470,6 @@ export const updateProfile = async (req, res) => {
   }
 };
 
-/**
- * Change Password
- * PUT /api/auth/change-password
- * POST /api/auth/change-password
- */
 export const changePassword = async (req, res) => {
   try {
     const { currentPassword, newPassword, confirmNewPassword } = req.body;

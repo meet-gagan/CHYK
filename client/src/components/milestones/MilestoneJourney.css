@@ -12,8 +12,6 @@
     );
 }
 
-/* Sticky journey */
-
 .journey-sticky {
   position: sticky;
   top: 0;
@@ -23,8 +21,6 @@
 
   overflow: hidden;
 }
-
-/* Header */
 
 .journey-header {
   position: absolute;
@@ -81,8 +77,6 @@
   line-height: 1.6;
 }
 
-/* SVG */
-
 .journey-svg {
   position: absolute;
 
@@ -94,8 +88,6 @@
 
   overflow: visible;
 }
-
-/* Road shadow */
 
 .road-shadow {
   fill: none;
@@ -109,8 +101,6 @@
   filter: blur(12px);
 }
 
-/* Road */
-
 .road {
   fill: none;
 
@@ -123,8 +113,6 @@
   stroke-linejoin: round;
 }
 
-/* Road center */
-
 .road-center {
   fill: none;
 
@@ -136,8 +124,6 @@
 
   stroke-dasharray: 45 45;
 }
-
-/* Milestone */
 
 .milestone {
   opacity: 0.3;
@@ -206,8 +192,6 @@
   stroke-linejoin: round;
 }
 
-/* Bus */
-
 .bus {
   pointer-events: none;
 
@@ -252,8 +236,6 @@
 
   stroke-width: 3;
 }
-
-/* Active milestone content */
 
 .active-milestone-content {
   position: absolute;
@@ -310,8 +292,6 @@
 
   line-height: 1.5;
 }
-
-/* Final destination */
 
 .final-destination {
   position: absolute;
@@ -378,8 +358,6 @@
       scale(1);
   }
 }
-
-/* Mobile */
 
 @media (max-width: 768px) {
 

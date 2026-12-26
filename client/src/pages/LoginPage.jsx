@@ -57,7 +57,6 @@ export const LoginPage = () => {
     try {
       const res = await login({ phone: cleanPhone, password });
       if (res.success) {
-        // Safe internal redirect
         const safeRedirect = redirectUrl.startsWith('/') && !redirectUrl.startsWith('//') ? redirectUrl : '/my-activity';
         navigate(safeRedirect, { replace: true });
       } else {

@@ -1,15 +1,5 @@
 import React from 'react';
 
-/**
- * JourneyBus Component (Straight Travel Coach)
- * Travels along the straight vertical central highway.
- * Casts headlights forward down the road, and displays the active destination year badge.
- * 
- * @param {object} props
- * @param {boolean} [props.isMoving] - True when scrolling/moving
- * @param {string} [props.currentYear] - Current milestone year
- * @param {string} [props.className] - Additional classes
- */
 export const JourneyBus = ({
   isMoving: _isMoving = false,
   currentYear = '1992',

@@ -12,9 +12,6 @@ const formatVideo = (video) => ({
   updatedAt: video.updatedAt,
 });
 
-// @desc    Get all public videos (or all videos for admin)
-// @route   GET /api/videos
-// @access  Public
 export const getVideos = async (req, res) => {
   try {
     const videos = await Video.find()
@@ -38,9 +35,6 @@ export const getVideos = async (req, res) => {
   }
 };
 
-// @desc    Create a new YouTube video
-// @route   POST /api/videos
-// @access  Private/Admin
 export const createVideo = async (req, res) => {
   try {
     const { youtubeUrl, title, description } = req.body || {};
@@ -103,9 +97,6 @@ export const createVideo = async (req, res) => {
   }
 };
 
-// @desc    Update an existing YouTube video
-// @route   PUT /api/videos/:id
-// @access  Private/Admin
 export const updateVideo = async (req, res) => {
   try {
     const { id } = req.params;
@@ -170,9 +161,6 @@ export const updateVideo = async (req, res) => {
   }
 };
 
-// @desc    Delete a video
-// @route   DELETE /api/videos/:id
-// @access  Private/Admin
 export const deleteVideo = async (req, res) => {
   try {
     const { id } = req.params;

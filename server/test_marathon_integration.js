@@ -28,9 +28,6 @@ async function runTestSuite() {
   console.log(`✓ 2. Test HTTP Server listening on ${BASE_URL}`);
 
   try {
-    // -----------------------------------------------------------------
-    // TEST 1: Health Check
-    // -----------------------------------------------------------------
     console.log('\n--- TEST 1: Health & Readiness Check ---');
     const healthRes = await fetch(`${BASE_URL}/health`);
     const healthJson = await healthRes.json();
@@ -39,9 +36,6 @@ async function runTestSuite() {
     }
     console.log(`✓ PASS: Health check 200 OK (DB Connected=${healthJson.dbConnected})`);
 
-    // -----------------------------------------------------------------
-    // TEST 2: Existing Admin Features Preservation Check
-    // -----------------------------------------------------------------
     console.log('\n--- TEST 2: Admin System Integrity ---');
     const adminUser = await User.findOne({ role: 'admin' });
     if (!adminUser) {
@@ -59,9 +53,6 @@ async function runTestSuite() {
       console.log(`✓ PASS: Existing Admin Dashboard Stats functional (totalRegistrations=${adminStatsJson.data?.totalRegistrations})`);
     }
 
-    // -----------------------------------------------------------------
-    // TEST 3: User Signup / Login
-    // -----------------------------------------------------------------
     console.log('\n--- TEST 3: User Authentication ---');
     const testPhone = '98765' + Math.floor(10000 + Math.random() * 90000);
     const testPassword = 'Password@123';
@@ -86,7 +77,6 @@ async function runTestSuite() {
     const userId = signupJson.data._id;
     console.log(`✓ PASS: User signup successful (User ID: ${userId}, Phone: ${testPhone})`);
 
-    // Verify session
     const verifyRes = await fetch(`${BASE_URL}/auth/verify`, {
       headers: { Authorization: `Bearer ${userToken}` },
     });
@@ -94,9 +84,6 @@ async function runTestSuite() {
     if (!verifyJson.success) throw new Error('Session verification failed');
     console.log('✓ PASS: Session verification verified token');
 
-    // -----------------------------------------------------------------
-    // TEST 4: Single Individual Registration with Unique Entry Pass
-    // -----------------------------------------------------------------
     console.log('\n--- TEST 4: Single Individual Registration ---');
     const singleRegRes = await fetch(`${BASE_URL}/registrations/individual`, {
       method: 'POST',
@@ -124,9 +111,6 @@ async function runTestSuite() {
     }
     console.log(`✓ PASS: Single registration saved. Registration ID: ${singleRegId}, Entry Pass ID: ${singlePassId}`);
 
-    // -----------------------------------------------------------------
-    // TEST 5: Add a Friend (Group Registration with 2 distinct participants)
-    // -----------------------------------------------------------------
     console.log('\n--- TEST 5: Add a Friend Group Registration ---');
     const friendPhone = '98765' + Math.floor(10000 + Math.random() * 90000);
     const groupRes = await fetch(`${BASE_URL}/registrations/individual`, {
@@ -193,7 +177,6 @@ async function runTestSuite() {
     console.log(`  - Participant 1 (Primary): ID=${p1.registrationId}, Pass=${p1.entryPassId}, Size=${p1.tShirtSize}`);
     console.log(`  - Participant 2 (Friend):  ID=${p2.registrationId}, Pass=${p2.entryPassId}, Size=${p2.tShirtSize}, School=${p2.institutionName}`);
 
-    // Verify DB integrity for friend identity rule
     const p2DbRecord = await Registration.findOne({ registrationId: p2.registrationId });
     if (!p2DbRecord) throw new Error('Participant 2 not found in database');
     if (p2DbRecord.userId !== null) {
@@ -204,9 +187,6 @@ async function runTestSuite() {
     }
     console.log('✓ PASS: Friend identity rule confirmed (userId is null, registeredBy is submitter).');
 
-    // -----------------------------------------------------------------
-    // TEST 6: User's My Registrations View
-    // -----------------------------------------------------------------
     console.log("\n--- TEST 6: Submitter's My Registrations Endpoint ---");
     const myRegsRes = await fetch(`${BASE_URL}/registrations/my-registrations`, {
       headers: { Authorization: `Bearer ${userToken}` },
@@ -222,9 +202,6 @@ async function runTestSuite() {
     }
     console.log(`✓ PASS: Submitting user retrieves all ${myRegsJson.data.length} registrations (including friend passes).`);
 
-    // -----------------------------------------------------------------
-    // TEST 7: Public Entry Pass Verification (Opaque / QR Scan)
-    // -----------------------------------------------------------------
     console.log('\n--- TEST 7: Entry Pass Verification Endpoint ---');
     const verifyPassRes = await fetch(`${BASE_URL}/registrations/verify-pass/${p2.entryPassId}`);
     const verifyPassJson = await verifyPassRes.json();
@@ -242,16 +219,12 @@ async function runTestSuite() {
     console.log(`  - Status: ${verifyPassJson.data.status}`);
     console.log(`  - Venue: ${verifyPassJson.data.venue}`);
 
-    // Verify invalid pass is rejected
     const invalidVerifyRes = await fetch(`${BASE_URL}/registrations/verify-pass/FAKE-PASS-9999`);
     if (invalidVerifyRes.status !== 404) {
       throw new Error(`Expected 404 for fake pass, got ${invalidVerifyRes.status}`);
     }
     console.log('✓ PASS: Invalid pass ID properly rejected with 404.');
 
-    // -----------------------------------------------------------------
-    // TEST 8: Group Registration Rollback on Failure
-    // -----------------------------------------------------------------
     console.log('\n--- TEST 8: Group Registration Validation & Failure Handling ---');
     const failRes = await fetch(`${BASE_URL}/registrations/individual`, {
       method: 'POST',
@@ -266,7 +239,7 @@ async function runTestSuite() {
           tShirtSize: 'M',
         },
         friend: {
-          fullName: '', // Invalid empty name
+          fullName: '',
           contactNumber: '9876543211',
           tShirtSize: 'L',
         },
@@ -281,7 +254,6 @@ async function runTestSuite() {
     }
     console.log('✓ PASS: Group validation failed safely without leaving partial registrations.');
 
-    // Clean up test data
     console.log('\n--- CLEANING UP TEST RECORDS ---');
     await Registration.deleteMany({
       registrationId: { $in: [singleRegId, p1.registrationId, p2.registrationId] },

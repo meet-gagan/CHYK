@@ -6,18 +6,11 @@ import { generateRegistrationId } from '../utils/registrationIdGenerator.js';
 import { syncRegistrationToGoogleSheets } from '../config/googleSheets.js';
 import { normalizeEmail, isValidEmail } from '../utils/validationUtils.js';
 
-/**
- * Generate unique, unguessable entry pass identifier
- * Example: PASS-CMA2026IN01-A7E4D9
- */
 export const generateEntryPassId = (registrationId) => {
   const randomSuffix = crypto.randomBytes(3).toString('hex').toUpperCase();
   return `PASS-${registrationId}-${randomSuffix}`;
 };
 
-/**
- * Clean and normalize a 10-digit Indian phone number
- */
 const sanitizePhone = (phone) => {
   if (!phone) return '';
   let clean = String(phone).replace(/\D/g, '');
@@ -27,9 +20,6 @@ const sanitizePhone = (phone) => {
   return clean;
 };
 
-/**
- * Calculate age accurately from Date of Birth
- */
 const calculateAgeFromDob = (dobString) => {
   if (!dobString) return null;
   const birthDate = new Date(dobString);
@@ -68,12 +58,7 @@ const normalizeTypeQuery = (type) => {
 const escapeRegex = (value) => String(value).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 export const registrationService = {
-  /**
-   * Create an Individual Registration (or delegates to Group Registration if a friend is included)
-   * Format: CMA + YEAR + IN + INDEX (e.g. CMA2026IN01)
-   */
   async createIndividualRegistration(data, userId = null, options = {}) {
-    // If multiple friends or single friend data is provided, route through group registration
     const friendsArray = Array.isArray(data.friends) && data.friends.length > 0
       ? data.friends
       : (data.friend && typeof data.friend === 'object' && Object.keys(data.friend).length > 0)
@@ -140,7 +125,6 @@ export const registrationService = {
     const finalStandard = standard ? String(standard).trim() : null;
     const finalProfession = profession ? String(profession).trim() : null;
 
-    // Duplicate submission guard (15 seconds window for exact same student & phone)
     const fifteenSecondsAgo = new Date(Date.now() - 15 * 1000);
     const existingRecent = await MarathonRegistration.findOne({
       fullName: finalName,
@@ -152,7 +136,6 @@ export const registrationService = {
       return existingRecent;
     }
 
-    // Atomically generate sequential ID (e.g. CMA2026IN01)
     const { registrationId, year, index } = await generateRegistrationId('individual');
     const entryPassId = generateEntryPassId(registrationId);
 
@@ -182,7 +165,6 @@ export const registrationService = {
 
     await registration.save();
 
-    // Trigger Google Sheets sync in background
     syncRegistrationToGoogleSheets(registration)
       .then(async (syncResult) => {
         try {
@@ -195,11 +177,6 @@ export const registrationService = {
     return registration;
   },
 
-  /**
-   * Create a Group Registration (Primary User + 1 to 10 Friends)
-   * Atomically registers distinct participants linked by a unique groupId.
-   * All participants receive distinct sequential registration IDs and unique entry pass IDs.
-   */
   async createGroupRegistration(primaryData, friendsInput, userId = null, options = {}) {
     const friendsList = Array.isArray(friendsInput) ? friendsInput : [friendsInput];
     if (friendsList.length === 0) {
@@ -410,10 +387,6 @@ export const registrationService = {
     };
   },
 
-  /**
-   * Create a Single School / College Registration
-   * Format: CMA + YEAR + SC + INDEX (e.g. CMA2026SC01)
-   */
   async createSchoolCollegeRegistration(data, userId = null, options = {}) {
     const {
       fullName,
@@ -476,7 +449,6 @@ export const registrationService = {
       if (!isNaN(d.getTime())) parsedDob = d;
     }
 
-    // Atomically generate sequential ID (e.g. CMA2026SC01)
     const { registrationId, year, index } = await generateRegistrationId('school_college');
     const entryPassId = generateEntryPassId(registrationId);
 
@@ -506,7 +478,6 @@ export const registrationService = {
 
     await registration.save();
 
-    // Background sync
     syncRegistrationToGoogleSheets(registration)
       .then(async (syncResult) => {
         try {
@@ -519,10 +490,6 @@ export const registrationService = {
     return registration;
   },
 
-  /**
-   * Bulk Registration for School / College
-   * Iterates through student rows and assigns sequential CMA...SC... IDs
-   */
   async createBulkSchoolCollegeRegistrations({
     contactPersonName,
     phone,
@@ -591,7 +558,6 @@ export const registrationService = {
       const stEmailNorm = normalizeEmail(stEmailRaw);
       const studentEmail = stEmailNorm && isValidEmail(stEmailNorm) ? stEmailNorm : '';
 
-      // Atomically generate sequential CMA...SC... ID
       const { registrationId, year: regYear, index: regIndex } = await generateRegistrationId('school_college');
       const entryPassId = generateEntryPassId(registrationId);
 
@@ -622,7 +588,6 @@ export const registrationService = {
       createdRegistrations.push(reg);
       validCount++;
 
-      // Background Google Sheets sync
       syncRegistrationToGoogleSheets(reg)
         .then(async (syncResult) => {
           try {
@@ -660,9 +625,6 @@ export const registrationService = {
     };
   },
 
-  /**
-   * Query registrations with filters, search, and pagination
-   */
   async getRegistrations({
     type,
     search,
@@ -758,9 +720,6 @@ export const registrationService = {
     };
   },
 
-  /**
-   * Get single registration by registrationId, entryPassId, or _id
-   */
   async getRegistrationById(id) {
     if (!id) return null;
     const cleaned = String(id).trim();
@@ -784,10 +743,6 @@ export const registrationService = {
     return reg;
   },
 
-  /**
-   * Verify an Entry Pass by registration ID or entry pass ID.
-   * Returns safe participant and event details for display / QR scanning.
-   */
   async verifyEntryPass(passIdentifier) {
     if (!passIdentifier) {
       throw new Error('Entry pass identifier is required.');
@@ -822,16 +777,12 @@ export const registrationService = {
     };
   },
 
-  /**
-   * Update registration fields (Registration ID is immutable!)
-   */
   async updateRegistration(id, updateData) {
     const reg = await this.getRegistrationById(id);
     if (!reg) {
       throw new Error(`Registration not found with ID: ${id}`);
     }
 
-    // Only allow updating editable fields
     if (updateData.fullName !== undefined) reg.fullName = String(updateData.fullName).trim();
     if (updateData.email !== undefined) {
       const trimmed = String(updateData.email || '').trim();
@@ -882,10 +833,6 @@ export const registrationService = {
     return reg;
   },
 
-  /**
-   * Delete a registration record.
-   * Atomic counter is NOT decremented, preserving ID sequence.
-   */
   async deleteRegistration(id) {
     const cleaned = String(id).trim();
     const query = cleaned.match(/^[0-9a-fA-F]{24}$/)
@@ -902,9 +849,6 @@ export const registrationService = {
     return deleted;
   },
 
-  /**
-   * Dynamic Database Summary Calculation across marathon_signups & historical registrations
-   */
   async getSummary(year) {
     const baseMatch = { status: 'CONFIRMED' };
     if (year) {
@@ -1008,9 +952,6 @@ export const registrationService = {
     };
   },
 
-  /**
-   * Fast counts summary across marathon_signups & historical registrations
-   */
   async getCounts() {
     const indFilter = {
       status: 'CONFIRMED',

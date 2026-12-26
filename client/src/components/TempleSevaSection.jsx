@@ -1,6 +1,5 @@
 import React, { useState, useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
-import { createPortal } from 'react-dom';
 import {
   X,
   User,
@@ -17,12 +16,15 @@ import {
   ShieldCheck,
   Check,
   AlertTriangle,
+  Ticket,
 } from 'lucide-react';
 import { sevaBookingService } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import { AuthModal } from './auth/AuthModal';
 import { PaymentQrBox } from './common/PaymentQrBox';
 import { MaghaMasamDateSchedule, MAGHA_MASAM_DATE_LABEL } from './common/MaghaMasamDateSchedule';
+import { SevaPassModal } from './SevaPassModal';
+import { getSevaBookingStatusMeta, isSevaBookingConfirmed } from '../utils/sevaPassUtils';
 import './TempleSevaSection.css';
 
 const SUPABASE_URL = 'https://eybtrqwqaprfefwlgled.supabase.co';
@@ -37,12 +39,6 @@ function todayStr() {
   return `${y}-${m}-${day}`;
 }
 
-/**
- * Returns minimum allowable date for Seva/Pooja booking in YYYY-MM-DD.
- * Devotees must book at least 2 days in advance (day after tomorrow onwards).
- * Past dates, present date (today), and tomorrow are unavailable.
- * E.g., if today is 18th Nov, bookings are open from 20th Nov onwards (17th, 18th, 19th unavailable).
- */
 export const getMinSevaDate = () => {
   const minDate = new Date();
   minDate.setDate(minDate.getDate() + 2);
@@ -56,14 +52,6 @@ function genRefId(prefix = 'SMT') {
   const t = Date.now().toString(36).toUpperCase();
   const r = Math.random().toString(36).slice(2, 6).toUpperCase();
   return `${prefix}-${t.slice(-5)}-${r}`;
-}
-
-function formatReceiptDate(value) {
-  return new Date(value).toLocaleDateString('en-IN', {
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-  });
 }
 
 function formatSevaDateDisplay(rawDate) {
@@ -327,7 +315,7 @@ export const POOJA_SERVICES = [
 
 function UnifiedBookingModalContent({ service, onClose, onBookingSuccess }) {
   const { normalUser, isUserAuthenticated } = useAuth();
-  const [step, setStep] = useState('form'); // 'form' | 'review' | 'proof' | 'confirmed'
+  const [step, setStep] = useState('form');
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [selectedOption, setSelectedOption] = useState(() => resolveDefaultOption(service));
   const [minSevaDate] = useState(() => getMinSevaDate());
@@ -344,7 +332,6 @@ function UnifiedBookingModalContent({ service, onClose, onBookingSuccess }) {
   });
   const [errors, setErrors] = useState({});
   const [bookingReceipt, setBookingReceipt] = useState(null);
-  const [draftMeta, setDraftMeta] = useState(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const resolvedName = formData.name ?? normalUser?.fullName ?? '';
@@ -416,13 +403,6 @@ function UnifiedBookingModalContent({ service, onClose, onBookingSuccess }) {
   const handleReviewClick = (e) => {
     e.preventDefault();
     if (validate()) {
-      const now = new Date();
-      setDraftMeta((prev) =>
-        prev || {
-          refId: genRefId(service.refIdPrefix || 'SMT'),
-          dateStr: formatReceiptDate(now),
-        }
-      );
       if (!isUserAuthenticated) {
         setAuthModalOpen(true);
         return;
@@ -524,401 +504,13 @@ function UnifiedBookingModalContent({ service, onClose, onBookingSuccess }) {
       ? 'Chinmaya Sanjeevaraya Temple'
       : 'Shri Shantamalleshwara Swami Temple');
 
-  const printRefId =
-    bookingReceipt?.refId ||
-    bookingReceipt?.bookingId ||
-    draftMeta?.refId ||
-    `${service?.refIdPrefix || 'SMT'}-PENDING`;
-
   const printPujaName =
     bookingReceipt?.pujaName ||
     bookingReceipt?.sevaName ||
     (selectedOption ? selectedOption.name : serviceDisplayName);
 
-  const receiptTimestamp = bookingReceipt?.createdAt || bookingReceipt?.submittedAt;
-  const printDateStr = receiptTimestamp
-    ? formatReceiptDate(receiptTimestamp)
-    : draftMeta?.dateStr || 'Pending';
-
-  const printDobStr = formatSevaDateDisplay(effectiveSevaDate);
-
   return (
     <>
-      {typeof document !== 'undefined' &&
-        createPortal(
-          <div id="temple-seva-printable-receipt" aria-hidden="true">
-            <style>{`
-              @media screen {
-                #temple-seva-printable-receipt {
-                  display: none !important;
-                }
-              }
-              @media print {
-                @page {
-                  size: A4 portrait;
-                  margin: 6mm 10mm;
-                }
-                html, body {
-                  background: #ffffff !important;
-                  margin: 0 !important;
-                  padding: 0 !important;
-                  height: auto !important;
-                  overflow: visible !important;
-                }
-                #root {
-                  display: none !important;
-                }
-                #temple-seva-printable-receipt {
-                  display: block !important;
-                  position: static !important;
-                  width: 100% !important;
-                  max-width: 190mm !important;
-                  margin: 0 auto !important;
-                  padding: 2mm 0 !important;
-                  box-sizing: border-box !important;
-                  background: #ffffff !important;
-                  color: #0f172a !important;
-                  page-break-after: avoid !important;
-                  page-break-before: avoid !important;
-                  page-break-inside: avoid !important;
-                  break-inside: avoid !important;
-                  -webkit-print-color-adjust: exact !important;
-                  print-color-adjust: exact !important;
-                }
-                #temple-seva-printable-receipt * {
-                  visibility: visible !important;
-                  -webkit-print-color-adjust: exact !important;
-                  print-color-adjust: exact !important;
-                }
-              }
-            `}</style>
-            <div
-              style={{
-                border: '2px solid #b45309',
-                padding: '12px 16px',
-                borderRadius: '8px',
-                background: '#ffffff',
-                pageBreakInside: 'avoid',
-                breakInside: 'avoid',
-              }}
-            >
-              <div
-                style={{
-                  textAlign: 'center',
-                  borderBottom: '2px solid #d97706',
-                  paddingBottom: '8px',
-                  marginBottom: '10px',
-                }}
-              >
-                <div
-                  style={{
-                    fontSize: '11px',
-                    fontWeight: 'bold',
-                    letterSpacing: '0.25em',
-                    color: '#b45309',
-                    textTransform: 'uppercase',
-                  }}
-                >
-                  ॥ श्री चिन्मय मिशन आधोनी ॥
-                </div>
-                <h1
-                  style={{
-                    fontSize: '19px',
-                    fontWeight: '900',
-                    color: '#0f172a',
-                    margin: '3px 0 2px',
-                    textTransform: 'uppercase',
-                    letterSpacing: '0.04em',
-                    whiteSpace: 'nowrap',
-                  }}
-                >
-                  {activeTempleName}
-                </h1>
-                <div style={{ fontSize: '11px', fontWeight: '700', color: '#475569' }}>
-                  Chinmaya Mission, Adoni, Andhra Pradesh
-                </div>
-                <div
-                  style={{
-                    display: 'inline-block',
-                    marginTop: '4px',
-                    padding: '2px 10px',
-                    background: '#fef3c7',
-                    border: '1px solid #f59e0b',
-                    borderRadius: '9999px',
-                    fontSize: '10px',
-                    fontWeight: '800',
-                    color: '#92400e',
-                    textTransform: 'uppercase',
-                  }}
-                >
-                  Official Seva & Sankalpa Registration Receipt
-                </div>
-              </div>
-
-              <div
-                style={{
-                  display: 'flex',
-                  justifyContent: 'space-between',
-                  alignItems: 'center',
-                  background: '#f8fafc',
-                  border: '1px solid #e2e8f0',
-                  padding: '6px 10px',
-                  borderRadius: '6px',
-                  marginBottom: '10px',
-                  fontSize: '11px',
-                }}
-              >
-                <div>
-                  <span style={{ color: '#64748b', fontWeight: '600' }}>Booking Ref ID: </span>
-                  <strong
-                    style={{
-                      fontFamily: 'monospace',
-                      fontSize: '12px',
-                      color: '#b45309',
-                    }}
-                  >
-                    {printRefId}
-                  </strong>
-                </div>
-                <div>
-                  <span style={{ color: '#64748b', fontWeight: '600' }}>Registration Date: </span>
-                  <strong>{printDateStr}</strong>
-                </div>
-                <div>
-                  <span style={{ color: '#64748b', fontWeight: '600' }}>Status: </span>
-                  <strong style={{ color: '#16a34a' }}>✓ Confirmed with Priest</strong>
-                </div>
-              </div>
-
-              <div
-                style={{
-                  background: '#fffbeb',
-                  border: '1.5px solid #fcd34d',
-                  borderRadius: '6px',
-                  padding: '9px 12px',
-                  marginBottom: '10px',
-                }}
-              >
-                <div
-                  style={{
-                    display: 'flex',
-                    justifyContent: 'space-between',
-                    alignItems: 'flex-start',
-                    flexWrap: 'wrap',
-                    gap: '8px',
-                  }}
-                >
-                  <div>
-                    <div
-                      style={{
-                        fontSize: '10px',
-                        fontWeight: '800',
-                        textTransform: 'uppercase',
-                        color: '#b45309',
-                        letterSpacing: '0.08em',
-                      }}
-                    >
-                      Sacred Seva Offering
-                    </div>
-                    <div
-                      style={{
-                        fontSize: '14px',
-                        fontWeight: '800',
-                        color: '#0f172a',
-                        marginTop: '1px',
-                      }}
-                    >
-                      {printPujaName}
-                    </div>
-                    <div style={{ fontSize: '11px', color: '#475569', marginTop: '2px' }}>
-                      Temple: <strong style={{ whiteSpace: 'nowrap' }}>{activeTempleName}</strong>
-                    </div>
-                  </div>
-                  <div style={{ textAlign: 'right' }}>
-                    <div
-                      style={{
-                        fontSize: '10px',
-                        fontWeight: '800',
-                        textTransform: 'uppercase',
-                        color: '#b45309',
-                        letterSpacing: '0.08em',
-                      }}
-                    >
-                      Offering Amount
-                    </div>
-                    <div
-                      style={{
-                        fontSize: '17px',
-                        fontWeight: '900',
-                        color: '#0f172a',
-                        marginTop: '1px',
-                      }}
-                    >
-                      ₹{Number(currentAmount).toLocaleString('en-IN')}
-                    </div>
-                    <div style={{ fontSize: '10px', color: '#16a34a', fontWeight: '700' }}>
-                      ✓ Voluntary Religious Contribution
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              <div style={{ marginBottom: '10px' }}>
-                <div
-                  style={{
-                    fontSize: '11px',
-                    fontWeight: '800',
-                    textTransform: 'uppercase',
-                    color: '#0f172a',
-                    letterSpacing: '0.06em',
-                    borderBottom: '1px solid #e2e8f0',
-                    paddingBottom: '3px',
-                    marginBottom: '5px',
-                  }}
-                >
-                  Devotee & Sankalpa Information
-                </div>
-                <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '11px' }}>
-                  <tbody>
-                    <tr style={{ borderBottom: '1px solid #f1f5f9' }}>
-                      <td
-                        style={{
-                          padding: '3.5px 6px',
-                          width: '22%',
-                          color: '#64748b',
-                          fontWeight: '600',
-                        }}
-                      >
-                        Devotee Name:
-                      </td>
-                      <td
-                        style={{
-                          padding: '3.5px 6px',
-                          width: '38%',
-                          fontWeight: '700',
-                          color: '#0f172a',
-                        }}
-                      >
-                        {resolvedName || '—'}
-                      </td>
-                      <td
-                        style={{
-                          padding: '3.5px 6px',
-                          width: '18%',
-                          color: '#64748b',
-                          fontWeight: '600',
-                        }}
-                      >
-                        Gotram:
-                      </td>
-                      <td
-                        style={{
-                          padding: '3.5px 6px',
-                          width: '22%',
-                          fontWeight: '700',
-                          color: '#0f172a',
-                        }}
-                      >
-                        {formData.gotram || 'Not Specified'}
-                      </td>
-                    </tr>
-                    <tr style={{ borderBottom: '1px solid #f1f5f9' }}>
-                      <td style={{ padding: '3.5px 6px', color: '#64748b', fontWeight: '600' }}>
-                        Phone Number:
-                      </td>
-                      <td style={{ padding: '3.5px 6px', fontWeight: '700', color: '#0f172a' }}>
-                        {resolvedPhone || '—'}
-                      </td>
-                      <td style={{ padding: '3.5px 6px', color: '#64748b', fontWeight: '600' }}>
-                        Seva Date:
-                      </td>
-                      <td style={{ padding: '3.5px 6px', fontWeight: '600', color: '#0f172a' }}>
-                        {printDobStr}
-                      </td>
-                    </tr>
-                    <tr style={{ borderBottom: '1px solid #f1f5f9' }}>
-                      <td style={{ padding: '3.5px 6px', color: '#64748b', fontWeight: '600' }}>
-                        Email Address:
-                      </td>
-                      <td colSpan="3" style={{ padding: '3.5px 6px', fontWeight: '600', color: '#0f172a' }}>
-                        {resolvedEmail || '—'}
-                      </td>
-                    </tr>
-                    <tr>
-                      <td style={{ padding: '3.5px 6px', color: '#64748b', fontWeight: '600' }}>
-                        Residential Address:
-                      </td>
-                      <td colSpan="3" style={{ padding: '3.5px 6px', color: '#334155' }}>
-                        {formData.address || 'Not Specified'}
-                      </td>
-                    </tr>
-                  </tbody>
-                </table>
-              </div>
-
-              <div
-                style={{
-                  background: '#f8fafc',
-                  borderLeft: '3px solid #b45309',
-                  padding: '6px 9px',
-                  borderRadius: '4px',
-                  marginBottom: '10px',
-                  fontSize: '10px',
-                  lineHeight: '1.4',
-                  color: '#475569',
-                }}
-              >
-                <strong style={{ color: '#0f172a' }}>Hari Om! </strong>
-                Your sacred Gotram and family sankalpa have been recorded in the temple
-                records. The Archana and Vedic rituals will be performed by the temple purohits
-                according to Agamic traditions. May divine grace illuminate your life with health,
-                happiness, and peace.
-              </div>
-
-              <div
-                style={{
-                  display: 'flex',
-                  justifyContent: 'space-between',
-                  alignItems: 'flex-end',
-                  borderTop: '1px solid #e2e8f0',
-                  paddingTop: '8px',
-                  fontSize: '10px',
-                  color: '#64748b',
-                }}
-              >
-                <div>
-                  <div>
-                    <strong>Chinmaya Mission, Adoni</strong>
-                  </div>
-                  <div>Near Arts College / Hilltop Shrine, Adoni, AP - 518301</div>
-                  <div>Helpline: +91 94402 85859 | Web: chinmayamissionadoni.org</div>
-                </div>
-                <div style={{ textAlign: 'center' }}>
-                  <div
-                    style={{
-                      width: '130px',
-                      borderBottom: '1px dashed #94a3b8',
-                      height: '26px',
-                      marginBottom: '2px',
-                    }}
-                  ></div>
-                  <div
-                    style={{
-                      fontSize: '9px',
-                      fontWeight: '700',
-                      textTransform: 'uppercase',
-                      color: '#475569',
-                    }}
-                  >
-                    Authorized Temple Seal / Signature
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>,
-          document.body
-        )}
-
       <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 md:p-6 overflow-y-auto">
 
       <div
@@ -1597,10 +1189,18 @@ function UnifiedBookingModalContent({ service, onClose, onBookingSuccess }) {
                   )}
                   <div className="flex justify-between pt-1 border-t border-slate-200">
                     <span className="text-slate-500 font-medium">Status:</span>
-                    <span className="font-bold text-emerald-600">✓ Payment Proof Submitted</span>
+                    <span className="font-bold text-amber-600">Verification Pending</span>
                   </div>
                 </div>
               )}
+
+              <div className="bg-amber-50/70 p-4 rounded-xl border border-amber-200/80 max-w-md mx-auto text-xs text-slate-700 leading-relaxed shadow-sm">
+                <p>
+                  Once our admin verifies your payment and confirms the booking in the admin panel,
+                  your official <strong>Seva Pass</strong> will become visible and downloadable in{' '}
+                  <strong>Profile → My Seva Bookings &amp; Donations</strong>.
+                </p>
+              </div>
 
               <div className="pt-2 flex items-center justify-center gap-3">
                 <button
@@ -1630,13 +1230,6 @@ function UnifiedBookingModalContent({ service, onClose, onBookingSuccess }) {
             email: prev.email ?? user.email ?? '',
           }));
         }
-        const now = new Date();
-        setDraftMeta((prev) =>
-          prev || {
-            refId: genRefId(service.refIdPrefix || 'SMT'),
-            dateStr: formatReceiptDate(now),
-          }
-        );
         setStep('review');
       }}
       title="Devotee Sign In Required"
@@ -1663,6 +1256,7 @@ export function UnifiedBookingModal({ service, onClose, onBookingSuccess }) {
 function MyBookingsModalContent({ onClose }) {
   const { isUserAuthenticated } = useAuth();
   const [bookings, setBookings] = useState(() => getStoredBookings());
+  const [selectedPassBooking, setSelectedPassBooking] = useState(null);
 
   useEffect(() => {
     if (!isUserAuthenticated) return;
@@ -1775,71 +1369,110 @@ function MyBookingsModalContent({ onClose }) {
                 paddingRight: 4,
               }}
             >
-              {bookings.map((b, idx) => (
-                <div
-                  key={b.bookingId || b.refId || idx}
-                  style={{
-                    background: 'rgba(255, 122, 46, 0.04)',
-                    border: '1px solid var(--seva-line-soft)',
-                    padding: '16px 20px',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    gap: 6,
-                  }}
-                >
+              {bookings.map((b, idx) => {
+                const statusMeta = getSevaBookingStatusMeta(b.status);
+                const canAccessPass = isSevaBookingConfirmed(b);
+                const statusColor = statusMeta.isConfirmed
+                  ? '#2ecc71'
+                  : statusMeta.isCancelled
+                  ? '#ef4444'
+                  : '#f59e0b';
+
+                return (
                   <div
+                    key={b.bookingId || b.refId || idx}
                     style={{
+                      background: 'rgba(255, 122, 46, 0.04)',
+                      border: '1px solid var(--seva-line-soft)',
+                      padding: '16px 20px',
                       display: 'flex',
-                      justifyContent: 'space-between',
-                      alignItems: 'center',
+                      flexDirection: 'column',
+                      gap: 6,
                     }}
                   >
-                    <span
+                    <div
                       style={{
-                        fontWeight: 600,
-                        color: 'var(--seva-gold)',
-                        fontSize: 16,
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        alignItems: 'center',
                       }}
                     >
-                      {b.pujaName || b.sevaName}
-                    </span>
-                    <span
+                      <span
+                        style={{
+                          fontWeight: 600,
+                          color: 'var(--seva-gold)',
+                          fontSize: 16,
+                        }}
+                      >
+                        {b.pujaName || b.sevaName}
+                      </span>
+                      <span
+                        style={{
+                          fontFamily: 'var(--seva-f-mono)',
+                          fontSize: 11,
+                          color: 'var(--seva-ivory-faint)',
+                        }}
+                      >
+                        {b.refId || b.bookingId}
+                      </span>
+                    </div>
+                    <div
                       style={{
-                        fontFamily: 'var(--seva-f-mono)',
-                        fontSize: 11,
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        fontSize: 14,
+                        color: 'var(--seva-ivory-dim)',
+                      }}
+                    >
+                      <span>
+                        Devotee: {b.name || b.devoteeName} {b.gotra || b.gotram ? `(${b.gotra || b.gotram} gotra)` : ''}
+                      </span>
+                      <span>Date: {b.date}</span>
+                    </div>
+                    <div
+                      style={{
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        alignItems: 'center',
+                        gap: 10,
+                        flexWrap: 'wrap',
+                        fontSize: 13,
                         color: 'var(--seva-ivory-faint)',
+                        marginTop: 4,
                       }}
                     >
-                      {b.refId || b.bookingId}
-                    </span>
+                      <span>Nakshatra: {b.nakshetra || b.nakshatra || '—'}</span>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                        <span style={{ color: statusColor, fontWeight: 600 }}>
+                          {statusMeta.isConfirmed ? `✓ ${statusMeta.label}` : statusMeta.label}
+                        </span>
+                        {canAccessPass && (
+                          <button
+                            type="button"
+                            onClick={() => setSelectedPassBooking(b)}
+                            style={{
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              gap: 5,
+                              padding: '4px 10px',
+                              borderRadius: 8,
+                              border: '1px solid rgba(46, 204, 113, 0.5)',
+                              background: 'rgba(46, 204, 113, 0.15)',
+                              color: '#2ecc71',
+                              fontSize: 12,
+                              fontWeight: 700,
+                              cursor: 'pointer',
+                            }}
+                          >
+                            <Ticket className="w-3.5 h-3.5" />
+                            <span>View / Download Pass</span>
+                          </button>
+                        )}
+                      </div>
+                    </div>
                   </div>
-                  <div
-                    style={{
-                      display: 'flex',
-                      justifyContent: 'space-between',
-                      fontSize: 14,
-                      color: 'var(--seva-ivory-dim)',
-                    }}
-                  >
-                    <span>
-                      Devotee: {b.name || b.devoteeName} {b.gotra || b.gotram ? `(${b.gotra || b.gotram} gotra)` : ''}
-                    </span>
-                    <span>Date: {b.date}</span>
-                  </div>
-                  <div
-                    style={{
-                      display: 'flex',
-                      justifyContent: 'space-between',
-                      fontSize: 13,
-                      color: 'var(--seva-ivory-faint)',
-                      marginTop: 4,
-                    }}
-                  >
-                    <span>Nakshatra: {b.nakshetra || b.nakshatra || '—'}</span>
-                    <span style={{ color: '#2ecc71' }}>✓ Direct Confirmed</span>
-                  </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           </div>
         )}
@@ -1854,6 +1487,13 @@ function MyBookingsModalContent({ onClose }) {
           </button>
         </div>
       </div>
+
+      {selectedPassBooking && (
+        <SevaPassModal
+          booking={selectedPassBooking}
+          onClose={() => setSelectedPassBooking(null)}
+        />
+      )}
     </div>
   );
 }
@@ -1928,7 +1568,7 @@ export const TempleSevaSection = () => {
       <header className="seva-top-bar">
         <a href="#services" className="seva-temple-brand">
           <span className="seva-temple-om">ॐ</span>
-          <span className="seva-temple-title whitespace-nowrap">Shri Shantamalleshwara Swami Temple</span>
+          <span className="seva-temple-title sm:whitespace-nowrap">Shri Shantamalleshwara Swami Temple</span>
         </a>
 
         <div className="seva-top-actions">

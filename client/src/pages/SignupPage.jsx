@@ -129,7 +129,6 @@ export const SignupPage = () => {
           origin: { y: 0.6 },
         });
 
-        // Safe internal redirect
         const safeRedirect = redirectUrl.startsWith('/') && !redirectUrl.startsWith('//') ? redirectUrl : '/my-activity';
         navigate(safeRedirect, { replace: true });
       } else {

@@ -22,7 +22,6 @@ const startServer = async () => {
   });
 };
 
-// Graceful Shutdown for Load Balancers, PM2, Docker, & Cloud Deployments
 const gracefulShutdown = (signal) => {
   console.log(`\n[Server Shutdown] Received signal: ${signal}. Closing HTTP server gracefully...`);
   if (server) {
@@ -38,7 +37,6 @@ const gracefulShutdown = (signal) => {
       }
     });
 
-    // Force shutdown after 10s if connections do not close cleanly
     setTimeout(() => {
       console.error('[Server Shutdown] Forcing shutdown after timeout.');
       process.exit(1);

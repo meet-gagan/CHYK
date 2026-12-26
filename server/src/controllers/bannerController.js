@@ -29,7 +29,7 @@ const saveDiskCache = (data) => {
 
 let cachedActiveBanners = loadDiskCache();
 let lastBannersCacheTime = cachedActiveBanners ? Date.now() : 0;
-const CACHE_TTL_MS = 5 * 60 * 1000; // 5 minutes TTL
+const CACHE_TTL_MS = 5 * 60 * 1000;
 
 export const invalidateBannersCache = () => {
   cachedActiveBanners = null;
@@ -57,10 +57,8 @@ export const getActiveBanners = async (req, res) => {
       .sort({ order: 1, updatedAt: -1 })
       .lean();
 
-    // Filter out any seed vertical posters if any exist
     verticalBanners = (verticalBanners || []).filter((b) => !/^Vertical Poster/i.test(b.title));
 
-    // If banners are already present in Banner collection, skip scanning large base64 Media collection
     if (verticalBanners.length === 0) {
       const carouselMedia = await Media.find(
         { status: 'ACTIVE', section: 'Vertical Poster Carousel' },
@@ -129,7 +127,6 @@ export const uploadBanner = async (req, res) => {
     );
 
     if (bannerType === 'HORIZONTAL') {
-      // Deactivate existing horizontal banners if uploading a new active one
       await Banner.updateMany({ bannerType: 'HORIZONTAL' }, { active: false });
     }
 
@@ -162,7 +159,6 @@ export const toggleBannerStatus = async (req, res) => {
     if (!banner) return res.status(404).json({ success: false, message: 'Banner not found' });
 
     if (banner.bannerType === 'HORIZONTAL' && !banner.active) {
-      // Ensure only 1 active horizontal banner
       await Banner.updateMany({ bannerType: 'HORIZONTAL' }, { active: false });
     }
 

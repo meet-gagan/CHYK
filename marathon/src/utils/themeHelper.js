@@ -1,5 +1,3 @@
-// Applies admin theme settings as CSS custom properties on :root.
-
 const normalizeBgColor = (color) =>
   color === '#FFF8EC' || color === '#8AD6D1' ? '#FFF0C5' : color;
 

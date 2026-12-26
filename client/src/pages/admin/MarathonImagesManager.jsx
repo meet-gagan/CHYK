@@ -27,6 +27,7 @@ import {
 const MARATHON_SECTIONS = [
   'ALL',
   'Hero Graphic',
+  'Route Map',
   'Quote Banner',
   'Myths vs Facts',
   'Vertical Poster Carousel',
@@ -697,6 +698,7 @@ export const MarathonImagesManager = () => {
                   className="w-full px-4 py-2.5 rounded-xl bg-[var(--bg-primary)] border border-[var(--border-color)] text-xs font-bold text-[var(--text-primary)]"
                 >
                   <option value="Hero Graphic">Hero Graphic (Home Page Top)</option>
+                  <option value="Route Map">Route Map (Marathon Course Map)</option>
                   <option value="Quote Banner">Quote Banner (Swami Quote Background)</option>
                   <option value="Myths vs Facts">Myths vs Facts (Campaign Cover)</option>
                   <option value="Vertical Poster Carousel">Vertical Poster Carousel (Posters Slider)</option>
@@ -842,6 +844,7 @@ export const MarathonImagesManager = () => {
                   className="w-full px-4 py-2.5 rounded-xl bg-[var(--bg-primary)] border border-[var(--border-color)] text-xs font-bold text-[var(--text-primary)]"
                 >
                   <option value="Hero Graphic">Hero Graphic</option>
+                  <option value="Route Map">Route Map</option>
                   <option value="Quote Banner">Quote Banner</option>
                   <option value="Myths vs Facts">Myths vs Facts</option>
                   <option value="Vertical Poster Carousel">Vertical Poster Carousel</option>
@@ -944,8 +947,8 @@ export const MarathonImagesManager = () => {
       )}
 
       {showDeleteModal && selectedItem && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-in fade-in">
-          <div className="bg-[var(--bg-secondary)] border border-red-500/40 rounded-3xl max-w-md w-full p-6 sm:p-8 space-y-6 shadow-2xl relative text-center">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-in fade-in overflow-y-auto">
+          <div className="bg-[var(--bg-secondary)] border border-red-500/40 rounded-3xl max-w-md w-full p-6 sm:p-8 space-y-6 shadow-2xl relative text-center my-auto max-h-[90vh] overflow-y-auto">
             <div className="w-14 h-14 rounded-2xl bg-red-500/15 text-red-500 flex items-center justify-center mx-auto shadow-inner">
               <Trash2 className="w-7 h-7" />
             </div>

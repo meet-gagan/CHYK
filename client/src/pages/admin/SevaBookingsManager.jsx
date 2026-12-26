@@ -28,7 +28,6 @@ export const SevaBookingsManager = () => {
   const [searchTerm, setSearchTerm] = useState('');
   const [appliedSearch, setAppliedSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('ALL');
-  // Categories: SANJEEVARAYA, SHANTAMALLESHWARA, SUPPORT_OUR_MISSION
   const [categoryFilter, setCategoryFilter] = useState('SANJEEVARAYA');
 
   const [selectedBooking, setSelectedBooking] = useState(null);
@@ -208,12 +207,27 @@ _Chinmaya Mission, Adoni_`;
     try {
       const res = await sevaBookingService.updateStatus(id, newStatus);
       if (res.data?.success) {
+        const updatedRecord = res.data?.data;
         setBookings((prev) =>
-          prev.map((b) => (b._id === id ? { ...b, status: newStatus } : b))
+          prev.map((b) =>
+            b._id === id
+              ? updatedRecord || {
+                  ...b,
+                  status: newStatus,
+                  passAvailable: newStatus === 'CONFIRMED' || newStatus === 'COMPLETED',
+                }
+              : b
+          )
         );
         showNotification('success', `Status updated to ${newStatus}`);
         if (selectedBooking && selectedBooking._id === id) {
-          setSelectedBooking((prev) => ({ ...prev, status: newStatus }));
+          setSelectedBooking((prev) =>
+            updatedRecord || {
+              ...prev,
+              status: newStatus,
+              passAvailable: newStatus === 'CONFIRMED' || newStatus === 'COMPLETED',
+            }
+          );
         }
       }
     } catch (err) {
@@ -681,10 +695,11 @@ _Chinmaya Mission, Adoni_`;
                             <button
                               onClick={() => handleStatusChange(booking._id, 'CONFIRMED')}
                               disabled={actionLoadingId === booking._id}
-                              className="p-1.5 rounded-lg bg-emerald-50 text-emerald-700 hover:bg-emerald-600 hover:text-white border border-emerald-200 transition-colors cursor-pointer"
-                              title="Mark as Confirmed"
+                              className="px-2.5 py-1.5 rounded-lg bg-emerald-50 text-emerald-700 hover:bg-emerald-600 hover:text-white border border-emerald-200 transition-colors cursor-pointer inline-flex items-center gap-1 font-bold text-[11px] disabled:opacity-50"
+                              title="Confirm Pass"
                             >
-                              <Check className="w-4 h-4" />
+                              <Check className="w-3.5 h-3.5" />
+                              <span>Confirm</span>
                             </button>
                           )}
 
@@ -708,8 +723,8 @@ _Chinmaya Mission, Adoni_`;
       </div>
 
       {deleteConfirmId && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
-          <div className="bg-white rounded-3xl p-6 max-w-sm w-full space-y-4 shadow-2xl text-center border border-slate-200">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm overflow-y-auto">
+          <div className="bg-white rounded-3xl p-6 max-w-sm w-full space-y-4 shadow-2xl text-center border border-slate-200 my-auto max-h-[90vh] overflow-y-auto">
             <Trash2 className="w-10 h-10 text-red-500 mx-auto" />
             <h4 className="text-base font-extrabold text-slate-900">Delete Booking Record?</h4>
             <p className="text-xs text-slate-500">
@@ -734,8 +749,8 @@ _Chinmaya Mission, Adoni_`;
       )}
 
       {selectedBooking && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
-          <div className="bg-white rounded-3xl p-6 sm:p-8 max-w-lg w-full space-y-5 shadow-2xl border border-slate-200 max-h-[90vh] overflow-y-auto text-xs">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm overflow-y-auto">
+          <div className="bg-white rounded-3xl p-6 sm:p-8 max-w-lg w-full space-y-5 shadow-2xl border border-slate-200 max-h-[90vh] overflow-y-auto my-auto text-xs">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
               <div>
                 <span className="text-[11px] font-bold text-[var(--orange)] uppercase tracking-wider block">
@@ -865,22 +880,34 @@ _Chinmaya Mission, Adoni_`;
 
               <div className="space-y-2 pt-2 border-t border-slate-100">
                 <span className="text-[11px] font-bold text-slate-600 uppercase tracking-wider block">Update Booking Status</span>
-                <div className="grid grid-cols-3 gap-2">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                   <button
                     onClick={() => handleStatusChange(selectedBooking._id, 'CONFIRMED')}
-                    className="py-2 px-3 rounded-xl bg-emerald-600 text-white font-bold text-xs hover:bg-emerald-700 cursor-pointer shadow-sm text-center"
+                    disabled={
+                      actionLoadingId === selectedBooking._id ||
+                      selectedBooking.status === 'CONFIRMED'
+                    }
+                    className="py-2 px-3 rounded-xl bg-emerald-600 text-white font-bold text-xs hover:bg-emerald-700 cursor-pointer shadow-sm text-center disabled:opacity-50 disabled:cursor-not-allowed"
                   >
-                    Confirm Pass
+                    {selectedBooking.status === 'CONFIRMED' ? '✓ Pass Confirmed' : 'Confirm Pass'}
                   </button>
                   <button
                     onClick={() => handleStatusChange(selectedBooking._id, 'COMPLETED')}
-                    className="py-2 px-3 rounded-xl bg-blue-600 text-white font-bold text-xs hover:bg-blue-700 cursor-pointer shadow-sm text-center"
+                    disabled={
+                      actionLoadingId === selectedBooking._id ||
+                      selectedBooking.status === 'COMPLETED'
+                    }
+                    className="py-2 px-3 rounded-xl bg-blue-600 text-white font-bold text-xs hover:bg-blue-700 cursor-pointer shadow-sm text-center disabled:opacity-50 disabled:cursor-not-allowed"
                   >
                     Completed
                   </button>
                   <button
                     onClick={() => handleStatusChange(selectedBooking._id, 'CANCELLED')}
-                    className="py-2 px-3 rounded-xl bg-red-600 text-white font-bold text-xs hover:bg-red-700 cursor-pointer shadow-sm text-center"
+                    disabled={
+                      actionLoadingId === selectedBooking._id ||
+                      selectedBooking.status === 'CANCELLED'
+                    }
+                    className="py-2 px-3 rounded-xl bg-red-600 text-white font-bold text-xs hover:bg-red-700 cursor-pointer shadow-sm text-center disabled:opacity-50 disabled:cursor-not-allowed"
                   >
                     Cancel
                   </button>
@@ -892,8 +919,8 @@ _Chinmaya Mission, Adoni_`;
       )}
 
       {showBulkDeleteModal && (
-        <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="glass-card max-w-md w-full p-6 sm:p-8 rounded-3xl border border-red-500/40 bg-[var(--bg-secondary)] space-y-6 animate-in zoom-in-95">
+        <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+          <div className="glass-card max-w-md w-full p-6 sm:p-8 rounded-3xl border border-red-500/40 bg-[var(--bg-secondary)] space-y-6 animate-in zoom-in-95 my-auto max-h-[90vh] overflow-y-auto">
             <div className="flex items-center gap-3 text-red-500">
               <div className="p-3 rounded-2xl bg-red-500/15">
                 <AlertTriangle className="w-6 h-6" />

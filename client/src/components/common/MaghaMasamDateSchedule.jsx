@@ -36,10 +36,6 @@ function buildMonthCells(year, monthIndex) {
   return cells;
 }
 
-/**
- * Displays the locked 7 February – 8 March 2027 Magha Masam schedule and expands
- * a read-only calendar highlighting all 30 seva dates on click.
- */
 export function MaghaMasamDateSchedule() {
   const [isCalendarOpen, setIsCalendarOpen] = useState(false);
 

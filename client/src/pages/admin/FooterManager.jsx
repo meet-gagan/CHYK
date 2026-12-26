@@ -144,7 +144,6 @@ const FacebookSvg = ({ className = 'w-4 h-4' }) => (
   </svg>
 );
 
-/** Live preview matching marathon/src/components/Footer.jsx 4-column layout */
 const MarathonFooterPreview = ({ data }) => {
   const footerData = data || MARATHON_DEFAULT_FOOTER;
 
@@ -537,7 +536,6 @@ export const FooterManager = () => {
     await persistFooter(defaults, `${label} footer reset to defaults and published!`);
   };
 
-  // Nested state helpers
   const updateNestedState = (section, field, value) => {
     setFormData((prev) => ({
       ...prev,
@@ -561,7 +559,6 @@ export const FooterManager = () => {
     }));
   };
 
-  // Quick Navigation link controls
   const handleAddLink = () => {
     if (!newLink.label.trim() || !newLink.url.trim()) return;
     const links = [...(formData.quickNavigation?.links || [])];
@@ -599,7 +596,6 @@ export const FooterManager = () => {
     updateNestedState('quickNavigation', 'links', reindexed);
   };
 
-  // Social links controls
   const handleUpdateSocial = (index, field, value) => {
     const links = (formData.connectWithUs?.socialLinks || []).map((item, idx) =>
       idx === index ? { ...item, [field]: value } : item
@@ -625,7 +621,6 @@ export const FooterManager = () => {
     updateNestedState('connectWithUs', 'socialLinks', links);
   };
 
-  // Phone & Email controls
   const handleAddPhone = async () => {
     const cleaned = newPhone.trim();
     if (!cleaned) return;
@@ -683,7 +678,6 @@ export const FooterManager = () => {
     );
   }
 
-  // 2-Card Landing Selector
   if (!selectedWebsite) {
     return (
       <div className="space-y-8 animate-in fade-in">

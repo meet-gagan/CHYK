@@ -125,7 +125,6 @@ export const HomePageManager = () => {
           localStorage.setItem('cms_last_updated', Date.now().toString());
           window.dispatchEvent(new Event('cms_updated'));
         } catch {
-          // Ignore storage quota or private-mode errors
         }
       }
     } catch {
@@ -915,8 +914,8 @@ export const HomePageManager = () => {
       )}
 
       {deleteConfirmId && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-in fade-in">
-          <div className="bg-[var(--bg-secondary)] border-2 border-red-500/40 rounded-3xl max-w-md w-full p-6 text-center space-y-4 shadow-2xl">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-in fade-in overflow-y-auto">
+          <div className="bg-[var(--bg-secondary)] border-2 border-red-500/40 rounded-3xl max-w-md w-full p-6 text-center space-y-4 shadow-2xl my-auto max-h-[90vh] overflow-y-auto">
             <div className="w-12 h-12 rounded-2xl bg-red-500/15 text-red-500 flex items-center justify-center mx-auto">
               <AlertTriangle className="w-6 h-6" />
             </div>

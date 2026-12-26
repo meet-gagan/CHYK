@@ -221,7 +221,6 @@ export function HomePage() {
   let heroEyebrow = rawEyebrow || 'Inner Transformation for a Better World';
   let heroHeading = rawHeading || 'Chinmaya Mission, Adoni';
 
-  // Normalize so Chinmaya Mission, Adoni is the heading (above) and Inner Transformation for a Better World is the tagline
   if (/inner\s*transformation/i.test(heroHeading) && /chinmaya\s*mission/i.test(heroEyebrow)) {
     heroHeading = 'Chinmaya Mission, Adoni';
     heroEyebrow = 'Inner Transformation for a Better World';
@@ -389,7 +388,6 @@ export function HomePage() {
         })
       : events;
 
-  // Keep Magamasam Poojallu first and prevent duplicate or legacy cards
   const isMagaMasamMatch = (title = '') => {
     const clean = title.toLowerCase().replace(/\s+/g, '');
     return (

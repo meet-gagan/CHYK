@@ -12,7 +12,7 @@ const DEFAULT_SECTIONS = [
     primaryButtonLink: '/register',
     secondaryButtonText: 'EXPLORE THE MOVEMENT',
     secondaryButtonLink: '#about',
-    imageUrl: '/assets/images/hero-runners-graphic.png',
+    imageUrl: 'https://pub-a82fda4a509e40dd884a6e855b6486db.r2.dev/chinmaya/media/hero_graphics/hero-runners-graphic_2f091148.jpg',
     isEnabled: true,
     order: 1,
   },
@@ -86,7 +86,6 @@ const getOrCreateHomePage = async () => {
     });
     await homePage.save();
   } else {
-    // Automatically keep Hero slogans up to date
     let needsSave = false;
     const heroSection = homePage.sections?.find((s) => s.type === 'hero' || s.sectionId === 'hero-1');
     if (heroSection && (/YOUR LIFE/i.test(heroSection.subtitle) || /Run for a Drug-Free/i.test(heroSection.description) || /RUN FOR LIFE/i.test(heroSection.description) || /^Anti[- ]Drug Mini/i.test((heroSection.description || '').trim()) || heroSection.title === 'ANTI-DRUG MOVEMENT MARATHON RUN 2026' || heroSection.title === 'ANTI-DRUG MOVEMENT MINI-MARATHON RUN 2026')) {
@@ -113,7 +112,6 @@ const getOrCreateHomePage = async () => {
   return homePage;
 };
 
-// Get Public Homepage Configuration
 export const getPublicHomepage = async (req, res) => {
   try {
     const homePage = await getOrCreateHomePage();
@@ -157,7 +155,6 @@ export const getPublicHomepage = async (req, res) => {
   }
 };
 
-// Get Admin Homepage Configuration (Full)
 export const getAdminHomepage = async (req, res) => {
   try {
     const homePage = await getOrCreateHomePage();
@@ -174,7 +171,6 @@ export const getAdminHomepage = async (req, res) => {
   }
 };
 
-// Full Update Admin Homepage Configuration
 export const updateAdminHomepage = async (req, res) => {
   try {
     const { isEnabled, disabledTitle, disabledMessage, disabledImage, disabledContactButton, disabledContactUrl, theme, sections } = req.body;
@@ -214,7 +210,6 @@ export const updateAdminHomepage = async (req, res) => {
   }
 };
 
-// Add New Section
 export const addSection = async (req, res) => {
   try {
     const sectionData = req.body;
@@ -262,7 +257,6 @@ export const addSection = async (req, res) => {
   }
 };
 
-// Update Section
 export const updateSection = async (req, res) => {
   try {
     const { sectionId } = req.params;
@@ -298,7 +292,6 @@ export const updateSection = async (req, res) => {
   }
 };
 
-// Delete Section
 export const deleteSection = async (req, res) => {
   try {
     const { sectionId } = req.params;
@@ -322,10 +315,9 @@ export const deleteSection = async (req, res) => {
   }
 };
 
-// Reorder Sections
 export const reorderSections = async (req, res) => {
   try {
-    const { orders } = req.body; // [{ sectionId: 'hero-1', order: 1 }, ...]
+    const { orders } = req.body;
     if (!Array.isArray(orders)) {
       return res.status(400).json({ success: false, message: 'Invalid section order payload' });
     }
@@ -358,7 +350,6 @@ export const reorderSections = async (req, res) => {
   }
 };
 
-// Toggle Global Homepage Status
 export const toggleStatus = async (req, res) => {
   try {
     const { isEnabled } = req.body;
@@ -381,7 +372,6 @@ export const toggleStatus = async (req, res) => {
   }
 };
 
-// Update Theme Colors
 export const updateTheme = async (req, res) => {
   try {
     const themeData = req.body;

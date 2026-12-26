@@ -8,7 +8,6 @@ const marathonSiteSettingsSchema = new mongoose.Schema(
       unique: true,
       index: true,
     },
-    // true = Live marathon website | false = Coming Soon mode
     isLive: {
       type: Boolean,
       default: false,
