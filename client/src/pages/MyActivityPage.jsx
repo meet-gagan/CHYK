@@ -13,7 +13,7 @@ import {
   MessageSquare,
   Plus,
   RefreshCw,
-  Shirt,
+  Phone,
 } from 'lucide-react';
 
 const fetchUserActivities = async () => {
@@ -386,9 +386,23 @@ export const MyActivityPage = () => {
                 </div>
               ) : (
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-5 sm:gap-6">
-                  {registrations.map((reg) => (
+                  {registrations.map((reg) => {
+                    const cleanContact = reg.contactNumber
+                      ? `+91 ${String(reg.contactNumber).replace(/^\+?91/, '').trim()}`
+                      : '—';
+                    const isSchoolCollege =
+                      reg.registrationType === 'school_college' ||
+                      reg.registrationType === 'SCHOOL_COLLEGE';
+                    const institutionLabel =
+                      reg.institutionName && reg.institutionName !== 'N/A'
+                        ? reg.institutionName
+                        : reg.isStudent
+                        ? 'Student Runner'
+                        : 'Individual Runner';
+
+                    return (
                     <div
-                      key={reg._id}
+                      key={reg._id || reg.registrationId}
                       className="bg-[var(--bg-secondary)] border border-[var(--border-color)] rounded-[24px] p-5 sm:p-6 shadow-md hover:shadow-lg transition-all flex flex-col justify-between space-y-4 relative overflow-hidden card-standard"
                     >
                       <div className="flex items-start justify-between gap-2 border-b border-[var(--border-color)] pb-3.5">
@@ -412,24 +426,24 @@ export const MyActivityPage = () => {
 
                       <div className="grid grid-cols-2 gap-2.5 text-xs">
                         <div className="p-2.5 rounded-xl bg-[var(--bg-tertiary)] border border-[var(--border-color)]">
-                          <span className="text-[9px] font-bold text-[var(--text-muted)] uppercase block">T-Shirt Size</span>
-                          <span className="font-black text-[var(--text-primary)] flex items-center gap-1.5 mt-0.5 text-xs">
-                            <Shirt className="w-3.5 h-3.5 text-[var(--orange)]" />
-                            {reg.tShirtSize || 'M'}
+                          <span className="text-[9px] font-bold text-[var(--text-muted)] uppercase block">Contact Number</span>
+                          <span className="font-black font-mono text-[var(--text-primary)] flex items-center gap-1.5 mt-0.5 text-xs truncate">
+                            <Phone className="w-3.5 h-3.5 text-[var(--orange)] shrink-0" />
+                            <span className="truncate">{cleanContact}</span>
                           </span>
                         </div>
 
                         <div className="p-2.5 rounded-xl bg-[var(--bg-tertiary)] border border-[var(--border-color)]">
                           <span className="text-[9px] font-bold text-[var(--text-muted)] uppercase block">Category</span>
                           <span className="font-bold text-[var(--text-primary)] uppercase mt-0.5 block truncate text-xs">
-                            {reg.registrationType === 'school_college' ? 'Student Drive' : 'Individual Run'}
+                            {isSchoolCollege ? 'Student Drive' : 'Individual Run'}
                           </span>
                         </div>
 
                         <div className="p-2.5 rounded-xl bg-[var(--bg-tertiary)] border border-[var(--border-color)] col-span-2">
                           <span className="text-[9px] font-bold text-[var(--text-muted)] uppercase block">Institution</span>
                           <span className="font-bold text-[var(--text-primary)] mt-0.5 block truncate text-xs">
-                            {reg.institutionName || 'Individual Runner'}
+                            {institutionLabel}
                           </span>
                         </div>
                       </div>
@@ -444,7 +458,8 @@ export const MyActivityPage = () => {
                         </button>
                       </div>
                     </div>
-                  ))}
+                    );
+                  })}
                 </div>
               )}
             </div>

@@ -1,10 +1,9 @@
 import registrationService from '../services/registrationService.js';
-import Registration from '../models/Registration.js';
-import MarathonRegistration from '../models/MarathonRegistration.js';
 import Institution from '../models/Institution.js';
 import EventConfig from '../models/EventConfig.js';
 import { adoniInstitutionsList } from '../utils/seedData.js';
 import { normalizeEmail, normalizePhone } from '../utils/validationUtils.js';
+import { fetchCombinedUserRegistrations } from '../utils/userRegistrationsHelper.js';
 import Papa from 'papaparse';
 import * as XLSX from 'xlsx';
 
@@ -439,47 +438,15 @@ export const getInstitutions = async (req, res) => {
 export const getUserRegistrations = async (req, res) => {
   try {
     if (req.marathonUser) {
-      const mUser = req.marathonUser;
-      const cleanEmail = normalizeEmail(mUser.email);
-      const cleanPhone = normalizePhone(mUser.phone);
-      const mFilters = [{ marathonUserId: mUser._id }, { userId: mUser._id }, { registeredBy: mUser._id }];
-      const legacyFilters = [];
-      if (cleanEmail) {
-        mFilters.push({ email: cleanEmail });
-        legacyFilters.push({ email: cleanEmail });
-      }
-      if (cleanPhone) {
-        mFilters.push({ contactNumber: cleanPhone });
-        legacyFilters.push({ contactNumber: cleanPhone });
-      }
-
-      const [newRegs, legacyRegs] = await Promise.all([
-        MarathonRegistration.find({ $or: mFilters }).sort({ createdAt: -1 }).lean(),
-        legacyFilters.length > 0
-          ? Registration.find({ $or: legacyFilters }).sort({ createdAt: -1 }).lean()
-          : Promise.resolve([]),
-      ]);
-
-      const seenIds = new Set();
-      const combined = [];
-      for (const reg of [...newRegs, ...legacyRegs]) {
-        if (reg?.registrationId && !seenIds.has(reg.registrationId)) {
-          seenIds.add(reg.registrationId);
-          combined.push(reg);
-        }
-      }
-      combined.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+      const combined = await fetchCombinedUserRegistrations(req.marathonUser, {
+        isMarathonUser: true,
+      });
       return res.json({ success: true, data: combined });
     }
 
-    const userPhone = req.user.phone;
-    const registrations = await Registration.find({
-      $or: [
-        { userId: req.user._id },
-        { registeredBy: req.user._id },
-        { contactNumber: userPhone },
-      ],
-    }).sort({ createdAt: -1 });
+    const registrations = await fetchCombinedUserRegistrations(req.user, {
+      isMarathonUser: false,
+    });
 
     res.json({ success: true, data: registrations });
   } catch (err) {

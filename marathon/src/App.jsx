@@ -169,6 +169,14 @@ export function App() {
                       </ProtectedRoute>
                     }
                   />
+                  <Route
+                    path="/my-passes"
+                    element={
+                      <ProtectedRoute>
+                        <MyActivityPage />
+                      </ProtectedRoute>
+                    }
+                  />
 
                   <Route path="/verify-pass/:passId" element={<VerifyPassPage />} />
                   <Route path="/pass/:passId/verify" element={<VerifyPassPage />} />

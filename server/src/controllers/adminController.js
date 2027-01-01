@@ -79,12 +79,12 @@ export const getDashboardStats = async (req, res) => {
       Registration.find({ status: 'CONFIRMED' })
         .sort({ updatedAt: -1, createdAt: -1 })
         .limit(8)
-        .select('registrationId fullName age standard institutionName contactNumber email registrationType createdAt updatedAt status')
+        .select('registrationId entryPassId fullName age standard institutionName contactNumber email registrationType createdAt updatedAt status')
         .lean(),
       MarathonRegistration.find({ status: 'CONFIRMED' })
         .sort({ updatedAt: -1, createdAt: -1 })
         .limit(8)
-        .select('registrationId fullName age standard institutionName contactNumber email registrationType createdAt updatedAt status')
+        .select('registrationId entryPassId fullName age standard institutionName contactNumber email registrationType createdAt updatedAt status')
         .lean(),
     ]);
 

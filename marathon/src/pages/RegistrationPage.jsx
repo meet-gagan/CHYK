@@ -73,7 +73,6 @@ export const RegistrationPage = () => {
     institutionName: '',
     otherInstitution: '',
     contactNumber: '',
-    tShirtSize: 'M',
     agreeTerms: false,
   });
   const [indErrors, setIndErrors] = useState({});
@@ -89,7 +88,6 @@ export const RegistrationPage = () => {
     institutionName: '',
     otherInstitution: '',
     contactNumber: '',
-    tShirtSize: 'M',
     agreeTerms: false,
   });
 
@@ -444,7 +442,6 @@ export const RegistrationPage = () => {
                 : f.institutionName
               : 'N/A',
             contactNumber: f.contactNumber,
-            tShirtSize: f.tShirtSize,
           };
         });
 
@@ -460,7 +457,6 @@ export const RegistrationPage = () => {
             isStudent: indForm.isStudent,
             institutionName: finalPrimaryInstitution,
             contactNumber: indForm.contactNumber,
-            tShirtSize: indForm.tShirtSize,
           },
           friends: formattedFriends,
           friend: formattedFriends[0],
@@ -495,7 +491,6 @@ export const RegistrationPage = () => {
           isStudent: indForm.isStudent,
           institutionName: finalPrimaryInstitution,
           contactNumber: indForm.contactNumber,
-          tShirtSize: indForm.tShirtSize,
         };
 
         const res = await registrationService.submitForm(payload);

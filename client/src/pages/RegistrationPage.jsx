@@ -73,7 +73,6 @@ export const RegistrationPage = () => {
     institutionName: '',
     otherInstitution: '',
     contactNumber: null,
-    tShirtSize: 'M',
     agreeTerms: false,
   });
   const [indErrors, setIndErrors] = useState({});
@@ -220,7 +219,6 @@ export const RegistrationPage = () => {
         isStudent: indValues.isStudent,
         institutionName: finalInstitution,
         contactNumber: indValues.contactNumber,
-        tShirtSize: indValues.tShirtSize,
       };
 
       const res = await registrationService.submitForm(payload);
@@ -243,7 +241,6 @@ export const RegistrationPage = () => {
           institutionName: '',
           otherInstitution: '',
           contactNumber: '',
-          tShirtSize: 'M',
           agreeTerms: false,
         });
         setIndErrors({});

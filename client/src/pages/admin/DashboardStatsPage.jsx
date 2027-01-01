@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { adminService } from '../../services/api';
+import { adminService, eventService } from '../../services/api';
 import {
   Users,
   Award,
@@ -9,11 +9,15 @@ import {
   TrendingUp,
 } from 'lucide-react';
 import { RegistrationDetailsModal } from '../../components/admin/RegistrationDetailsModal';
+import { WhatsAppPassAction } from '../../components/admin/WhatsAppPassAction';
+import { WhatsAppDispatchBanner } from '../../components/admin/WhatsAppDispatchBanner';
 
 export const DashboardStatsPage = () => {
   const [stats, setStats] = useState(null);
+  const [eventConfig, setEventConfig] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [whatsappDispatch, setWhatsappDispatch] = useState(null);
   const [viewingRegistration, setViewingRegistration] = useState(null);
 
   const loadStats = useCallback(() => {
@@ -40,6 +44,12 @@ export const DashboardStatsPage = () => {
 
   useEffect(() => {
     loadStats();
+    eventService
+      .getConfig()
+      .then((res) => {
+        if (res.data?.success) setEventConfig(res.data.data);
+      })
+      .catch(() => {});
   }, [loadStats]);
 
   return (
@@ -72,6 +82,11 @@ export const DashboardStatsPage = () => {
           {error}
         </div>
       )}
+
+      <WhatsAppDispatchBanner
+        dispatch={whatsappDispatch}
+        onDismiss={() => setWhatsappDispatch(null)}
+      />
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
         <div className="p-6 rounded-3xl bg-[var(--bg-secondary)] border border-[var(--border-color)] shadow-xl relative overflow-hidden">
@@ -205,13 +220,22 @@ export const DashboardStatsPage = () => {
                       {reg.createdAt ? new Date(reg.createdAt).toLocaleDateString('en-IN') : '—'}
                     </td>
                     <td className="p-3.5 text-right">
-                      <button
-                        onClick={() => setViewingRegistration(reg)}
-                        className="p-1.5 rounded-lg bg-[var(--bg-tertiary)] text-[var(--cyan)] hover:bg-[var(--cyan)] hover:text-white transition-colors"
-                        title="View Record Details"
-                      >
-                        <Eye className="w-4 h-4" />
-                      </button>
+                      <div className="flex items-center justify-end gap-1.5">
+                        <WhatsAppPassAction
+                          registration={reg}
+                          eventConfig={eventConfig}
+                          onOpenWhatsApp={(registration, meta) =>
+                            setWhatsappDispatch({ registration, ...meta })
+                          }
+                        />
+                        <button
+                          onClick={() => setViewingRegistration(reg)}
+                          className="p-1.5 rounded-lg bg-[var(--bg-tertiary)] text-[var(--cyan)] hover:bg-[var(--cyan)] hover:text-white transition-colors"
+                          title="View Record Details"
+                        >
+                          <Eye className="w-4 h-4" />
+                        </button>
+                      </div>
                     </td>
                   </tr>
                 ))
@@ -230,6 +254,7 @@ export const DashboardStatsPage = () => {
       {viewingRegistration && (
         <RegistrationDetailsModal
           registration={viewingRegistration}
+          eventConfig={eventConfig}
           onClose={() => setViewingRegistration(null)}
         />
       )}

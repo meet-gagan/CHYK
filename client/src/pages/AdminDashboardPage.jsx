@@ -25,6 +25,8 @@ import { CommitteeMembersManager } from './admin/CommitteeMembersManager';
 import { RolesManager } from './admin/RolesManager';
 import { RegistrationSummaryCards } from '../components/admin/RegistrationSummaryCards';
 import { RegistrationDetailsModal } from '../components/admin/RegistrationDetailsModal';
+import { WhatsAppPassAction } from '../components/admin/WhatsAppPassAction';
+import { WhatsAppDispatchBanner } from '../components/admin/WhatsAppDispatchBanner';
 import { RegistrationEditModal } from '../components/admin/RegistrationEditModal';
 import {
   Landmark,
@@ -133,9 +135,9 @@ export const AdminDashboardPage = ({ defaultTab }) => {
   const [regPagination, setRegPagination] = useState({ page: 1, pages: 1, total: 0 });
   const [searchTerm, setSearchTerm] = useState('');
   const [filterInstitution, setFilterInstitution] = useState('ALL');
-  const [filterSize, setFilterSize] = useState('ALL');
   const [filterStandard, setFilterStandard] = useState('ALL');
   const [institutions, setInstitutions] = useState([]);
+  const [eventConfig, setEventConfig] = useState(null);
   const [summaryData, setSummaryData] = useState(null);
   const [loadingSummary, setLoadingSummary] = useState(
     () => resolveTabFromUrl(defaultTab) === 'REGISTRATIONS'
@@ -145,6 +147,11 @@ export const AdminDashboardPage = ({ defaultTab }) => {
   );
   const [viewingRegistration, setViewingRegistration] = useState(null);
   const [editingRegistration, setEditingRegistration] = useState(null);
+  const [whatsappDispatch, setWhatsappDispatch] = useState(null);
+
+  const handleOpenWhatsApp = (registration, meta) => {
+    setWhatsappDispatch({ registration, ...meta });
+  };
 
   const [selectedRegIds, setSelectedRegIds] = useState([]);
   const [showBulkDeleteRegModal, setShowBulkDeleteRegModal] = useState(false);
@@ -201,7 +208,6 @@ export const AdminDashboardPage = ({ defaultTab }) => {
         search: searchTerm,
         standard: filterStandard !== 'ALL' ? filterStandard : undefined,
         institution: filterInstitution !== 'ALL' ? filterInstitution : undefined,
-        size: filterSize !== 'ALL' ? filterSize : undefined,
         page: regPagination.page,
       })
       .then((res) => {
@@ -212,7 +218,7 @@ export const AdminDashboardPage = ({ defaultTab }) => {
       })
       .catch(() => {})
       .finally(() => setLoadingRegistrations(false));
-  }, [regType, searchTerm, filterStandard, filterInstitution, filterSize, regPagination.page]);
+  }, [regType, searchTerm, filterStandard, filterInstitution, regPagination.page]);
 
   const loadRegistrations = useCallback(() => {
     setLoadingRegistrations(true);
@@ -253,6 +259,12 @@ export const AdminDashboardPage = ({ defaultTab }) => {
 
     fetchDashboardStats();
     loadInstitutionsList();
+    eventService
+      .getConfig()
+      .then((res) => {
+        if (res.data?.success) setEventConfig(res.data.data);
+      })
+      .catch(() => {});
   }, [isAdmin, navigate, fetchDashboardStats, loadInstitutionsList]);
 
   useEffect(() => {
@@ -453,7 +465,7 @@ export const AdminDashboardPage = ({ defaultTab }) => {
       }
       downloadCsvFile(
         `Registrations_${regType}`,
-        'Registration ID,Student Name,Age,Standard / Class,Profession,Contact Number,School / College,T-Shirt Size,Type,Date',
+        'Registration ID,Student Name,Age,Standard / Class,Profession,Contact Number,School / College,Type,Date',
         registrations.map((r) => [
           r.registrationId,
           r.fullName,
@@ -462,7 +474,6 @@ export const AdminDashboardPage = ({ defaultTab }) => {
           r.profession ?? 'N/A',
           r.contactNumber,
           r.institutionName,
-          r.tShirtSize,
           r.registrationType,
           r.createdAt ? new Date(r.createdAt).toISOString() : '',
         ])
@@ -684,6 +695,10 @@ export const AdminDashboardPage = ({ defaultTab }) => {
                     <span>REFRESH</span>
                   </button>
                 </div>
+                <WhatsAppDispatchBanner
+                  dispatch={whatsappDispatch}
+                  onDismiss={() => setWhatsappDispatch(null)}
+                />
                 <div className="overflow-x-auto rounded-2xl border border-[var(--border-color)]">
                   <table className="w-full text-left text-xs">
                     <thead className="bg-[var(--bg-tertiary)] text-[var(--text-primary)] font-extrabold uppercase">
@@ -694,6 +709,7 @@ export const AdminDashboardPage = ({ defaultTab }) => {
                         <th className="p-3">Phone</th>
                         <th className="p-3">Type</th>
                         <th className="p-3">Date & Time</th>
+                        <th className="p-3 text-right">Actions</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-[var(--border-color)]/30 text-[var(--text-primary)]">
@@ -729,12 +745,32 @@ export const AdminDashboardPage = ({ defaultTab }) => {
                                     })
                                   : '—'}
                               </td>
+                              <td className="p-3 text-right">
+                                <div className="flex items-center justify-end gap-1.5">
+                                  <WhatsAppPassAction
+                                    registration={item}
+                                    eventConfig={eventConfig}
+                                    onOpenWhatsApp={handleOpenWhatsApp}
+                                    onInvalidPhone={() =>
+                                      alert(`No valid contact phone number found for ${item.fullName || item.registrationId}.`)
+                                    }
+                                  />
+                                  <button
+                                    type="button"
+                                    onClick={() => setViewingRegistration(item)}
+                                    title="View Details"
+                                    className="p-1.5 rounded-lg border border-[var(--border-color)] text-[var(--text-primary)] hover:border-[var(--cyan)] hover:text-[var(--cyan)] transition-colors"
+                                  >
+                                    <Eye className="w-3.5 h-3.5" />
+                                  </button>
+                                </div>
+                              </td>
                             </tr>
                           );
                         })
                       ) : (
                         <tr>
-                          <td colSpan={6} className="p-6 text-center text-[var(--text-muted)] font-bold">
+                          <td colSpan={7} className="p-6 text-center text-[var(--text-muted)] font-bold">
                             No registrations recorded yet.
                           </td>
                         </tr>
@@ -762,7 +798,7 @@ export const AdminDashboardPage = ({ defaultTab }) => {
                 </h3>
               </div>
               <p className="text-xs text-[var(--text-muted)] font-medium mt-1">
-                Manage all marathon registrations, track sequential IDs (CMA2026IN / CMA2026SC), T-shirts, and class breakdown.
+                Manage all marathon registrations, track sequential IDs (CMA2027IN / CMA2027SC), and class breakdown.
               </p>
             </div>
 
@@ -793,6 +829,11 @@ export const AdminDashboardPage = ({ defaultTab }) => {
           <div className="space-y-4">
             <RegistrationSummaryCards summary={summaryData} loading={loadingSummary} />
           </div>
+
+          <WhatsAppDispatchBanner
+            dispatch={whatsappDispatch}
+            onDismiss={() => setWhatsappDispatch(null)}
+          />
 
           <div className="flex flex-col sm:flex-row items-center justify-between gap-4 pt-4 border-t border-[var(--border-color)]">
             <div className="flex flex-wrap items-center gap-2 p-1.5 rounded-2xl bg-[var(--bg-tertiary)] border border-[var(--border-color)]">
@@ -849,7 +890,7 @@ export const AdminDashboardPage = ({ defaultTab }) => {
           {regType !== 'BATCHES' && (
             <div className="space-y-4">
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div className="relative">
                   <Search className="w-4 h-4 text-[var(--text-muted)] absolute left-3.5 top-3.5" />
                   <input
@@ -888,17 +929,6 @@ export const AdminDashboardPage = ({ defaultTab }) => {
                   <option value="ALL">ALL SCHOOLS / COLLEGES</option>
                   {institutions.map((inst) => (
                     <option key={inst} value={inst}>{inst}</option>
-                  ))}
-                </select>
-
-                <select
-                  value={filterSize}
-                  onChange={(e) => handleFilterChange(setFilterSize, e.target.value)}
-                  className="py-2.5 px-3 rounded-xl text-xs bg-[var(--bg-primary)] border border-[var(--border-color)] text-[var(--text-primary)] font-bold focus:outline-none focus:border-[var(--orange)]"
-                >
-                  <option value="ALL">ALL T-SHIRT SIZES</option>
-                  {['XS', 'S', 'M', 'L', 'XL', 'XXL', 'XXXL'].map((sz) => (
-                    <option key={sz} value={sz}>{sz}</option>
                   ))}
                 </select>
               </div>
@@ -1027,6 +1057,14 @@ export const AdminDashboardPage = ({ defaultTab }) => {
                                 >
                                   <Pencil className="w-3.5 h-3.5" />
                                 </button>
+                                <WhatsAppPassAction
+                                  registration={item}
+                                  eventConfig={eventConfig}
+                                  onOpenWhatsApp={handleOpenWhatsApp}
+                                  onInvalidPhone={() =>
+                                    alert(`No valid contact phone number found for ${item.fullName || item.registrationId}.`)
+                                  }
+                                />
                                 <button
                                   onClick={() => handleDeleteRegistration(item.registrationId || item._id, item.fullName)}
                                   title="Delete Registration"
@@ -1206,22 +1244,6 @@ export const AdminDashboardPage = ({ defaultTab }) => {
             </div>
           )}
 
-          {viewingRegistration && (
-            <RegistrationDetailsModal
-              registration={viewingRegistration}
-              onClose={() => setViewingRegistration(null)}
-              onEdit={(item) => setEditingRegistration(item)}
-            />
-          )}
-
-          {editingRegistration && (
-            <RegistrationEditModal
-              registration={editingRegistration}
-              onClose={() => setEditingRegistration(null)}
-              onUpdated={handleRegistrationUpdated}
-            />
-          )}
-
           {selectedBatchStudents && (
             <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm animate-in fade-in">
               <div className="bg-[var(--bg-secondary)] border border-[var(--border-color)] rounded-3xl max-w-3xl w-full p-6 space-y-4 max-h-[85vh] overflow-y-auto">
@@ -1315,6 +1337,23 @@ export const AdminDashboardPage = ({ defaultTab }) => {
           )}
 
         </div>
+      )}
+
+      {viewingRegistration && (
+        <RegistrationDetailsModal
+          registration={viewingRegistration}
+          eventConfig={eventConfig}
+          onClose={() => setViewingRegistration(null)}
+          onEdit={(item) => setEditingRegistration(item)}
+        />
+      )}
+
+      {editingRegistration && (
+        <RegistrationEditModal
+          registration={editingRegistration}
+          onClose={() => setEditingRegistration(null)}
+          onUpdated={handleRegistrationUpdated}
+        />
       )}
 
       {activeTab === 'EVENT_CONFIG' && (

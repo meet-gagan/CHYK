@@ -1,9 +1,12 @@
 import React, { useState } from 'react';
 import { X, FileText } from 'lucide-react';
 import { EntryPassModal } from '../EntryPassModal';
+import { WhatsAppPassAction } from './WhatsAppPassAction';
+import { WhatsAppDispatchBanner } from './WhatsAppDispatchBanner';
 
-export const RegistrationDetailsModal = ({ registration, onClose, onEdit }) => {
+export const RegistrationDetailsModal = ({ registration, eventConfig = null, onClose, onEdit }) => {
   const [showPass, setShowPass] = useState(false);
+  const [whatsappDispatch, setWhatsappDispatch] = useState(null);
   if (!registration) return null;
 
   const isIndividual =
@@ -82,7 +85,7 @@ export const RegistrationDetailsModal = ({ registration, onClose, onEdit }) => {
             <span className="text-sm font-black text-[var(--text-primary)] mt-0.5 block">{registration.standard || 'N/A'}</span>
           </div>
 
-          <div className="p-3.5 rounded-2xl bg-[var(--bg-primary)] border border-[var(--border-color)]">
+          <div className="p-3.5 rounded-2xl bg-[var(--bg-primary)] border border-[var(--border-color)] sm:col-span-2">
             <span className="text-[10px] font-bold text-[var(--text-muted)] uppercase block">Profession / Occupation</span>
             <span className="text-sm font-black text-[var(--cyan)] mt-0.5 block">{registration.profession || 'N/A'}</span>
           </div>
@@ -92,12 +95,7 @@ export const RegistrationDetailsModal = ({ registration, onClose, onEdit }) => {
             <span className="text-sm font-black text-[var(--text-primary)] mt-0.5 block">{registration.institutionName || 'N/A'}</span>
           </div>
 
-          <div className="p-3.5 rounded-2xl bg-[var(--bg-primary)] border border-[var(--border-color)]">
-            <span className="text-[10px] font-bold text-[var(--text-muted)] uppercase block">T-Shirt Size</span>
-            <span className="text-sm font-black text-[var(--yellow)] mt-0.5 block">{registration.tShirtSize || 'N/A'}</span>
-          </div>
-
-          <div className="p-3.5 rounded-2xl bg-[var(--bg-primary)] border border-[var(--border-color)]">
+          <div className="p-3.5 rounded-2xl bg-[var(--bg-primary)] border border-[var(--border-color)] sm:col-span-2">
             <span className="text-[10px] font-bold text-[var(--text-muted)] uppercase block">Registration Date & Time</span>
             <span className="text-sm font-bold text-[var(--text-primary)] mt-0.5 block">
               {registration.createdAt
@@ -136,7 +134,20 @@ export const RegistrationDetailsModal = ({ registration, onClose, onEdit }) => {
 
         </div>
 
-        <div className="flex items-center justify-end gap-3 pt-4 border-t border-[var(--border-color)]">
+        <WhatsAppDispatchBanner
+          dispatch={whatsappDispatch}
+          onDismiss={() => setWhatsappDispatch(null)}
+        />
+
+        <div className="flex flex-wrap items-center justify-end gap-3 pt-4 border-t border-[var(--border-color)]">
+          <WhatsAppPassAction
+            registration={registration}
+            eventConfig={eventConfig}
+            variant="button"
+            onOpenWhatsApp={(reg, meta) => {
+              setWhatsappDispatch({ registration: reg, ...meta });
+            }}
+          />
           <button
             type="button"
             onClick={() => setShowPass(true)}
@@ -169,6 +180,7 @@ export const RegistrationDetailsModal = ({ registration, onClose, onEdit }) => {
       {showPass && (
         <EntryPassModal
           data={registration}
+          eventConfig={eventConfig}
           onClose={() => setShowPass(false)}
         />
       )}

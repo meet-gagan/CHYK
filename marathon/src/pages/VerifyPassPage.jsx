@@ -132,13 +132,6 @@ export const VerifyPassPage = () => {
               </div>
 
               <div className="flex items-center justify-between pb-2 border-b border-[var(--border-color)]">
-                <span className="text-[var(--text-muted)] font-bold">T-Shirt Size:</span>
-                <span className="font-black text-[var(--text-primary)]">
-                  {verificationData.tShirtSize}
-                </span>
-              </div>
-
-              <div className="flex items-center justify-between pb-2 border-b border-[var(--border-color)]">
                 <span className="text-[var(--text-muted)] font-bold">Participant Type:</span>
                 <span className="font-extrabold text-[var(--text-primary)] uppercase">
                   {verificationData.isStudent ? 'Student' : 'Individual'}

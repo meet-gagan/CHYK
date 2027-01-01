@@ -126,16 +126,7 @@ export const EntryPass = ({ registration, eventConfig, id = 'official-entry-pass
             </div>
           </div>
 
-          <div>
-            <span style={{ fontSize: '10px', fontWeight: 700, color: '#3b82f6', letterSpacing: '0.08em', textTransform: 'uppercase', display: 'block' }}>
-              T-SHIRT SIZE
-            </span>
-            <div style={{ fontSize: '15px', fontWeight: 900, color: '#0f172a', marginTop: '2px', borderBottom: '1px solid #dbeafe', paddingBottom: '3px' }}>
-              {registration.tShirtSize || 'M'}
-            </div>
-          </div>
-
-          <div>
+          <div style={{ gridColumn: 'span 2' }}>
             <span style={{ fontSize: '10px', fontWeight: 700, color: '#3b82f6', letterSpacing: '0.08em', textTransform: 'uppercase', display: 'block' }}>
               CONTACT NUMBER
             </span>

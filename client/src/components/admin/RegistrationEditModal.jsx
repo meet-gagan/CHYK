@@ -11,7 +11,6 @@ export const RegistrationEditModal = ({ registration, onClose, onUpdated }) => {
     profession: registration?.profession || '',
     contactNumber: registration?.contactNumber || '',
     institutionName: registration?.institutionName || '',
-    tShirtSize: registration?.tShirtSize || 'M',
     status: registration?.status || 'CONFIRMED',
   });
   const [saving, setSaving] = useState(false);
@@ -42,7 +41,6 @@ export const RegistrationEditModal = ({ registration, onClose, onUpdated }) => {
         profession: form.profession ? form.profession.trim() : null,
         contactNumber: form.contactNumber.trim(),
         institutionName: form.institutionName.trim(),
-        tShirtSize: form.tShirtSize,
         status: form.status,
       };
 
@@ -164,34 +162,17 @@ export const RegistrationEditModal = ({ registration, onClose, onUpdated }) => {
             />
           </div>
 
-          <div className="grid grid-cols-2 gap-4">
-            <div>
-              <label className="block font-bold text-[var(--text-primary)] uppercase mb-1">
-                Contact Phone Number *
-              </label>
-              <input
-                type="tel"
-                required
-                value={form.contactNumber}
-                onChange={(e) => setForm({ ...form, contactNumber: e.target.value })}
-                className="w-full py-2.5 px-3 rounded-xl bg-[var(--bg-primary)] border border-[var(--border-color)] font-mono font-semibold text-[var(--text-primary)] focus:outline-none focus:border-[var(--orange)]"
-              />
-            </div>
-
-            <div>
-              <label className="block font-bold text-[var(--text-primary)] uppercase mb-1">
-                T-Shirt Size *
-              </label>
-              <select
-                value={form.tShirtSize}
-                onChange={(e) => setForm({ ...form, tShirtSize: e.target.value })}
-                className="w-full py-2.5 px-3 rounded-xl bg-[var(--bg-primary)] border border-[var(--border-color)] font-bold text-[var(--text-primary)] focus:outline-none focus:border-[var(--orange)]"
-              >
-                {['XS', 'S', 'M', 'L', 'XL', 'XXL', 'XXXL'].map((sz) => (
-                  <option key={sz} value={sz}>{sz}</option>
-                ))}
-              </select>
-            </div>
+          <div>
+            <label className="block font-bold text-[var(--text-primary)] uppercase mb-1">
+              Contact Phone Number *
+            </label>
+            <input
+              type="tel"
+              required
+              value={form.contactNumber}
+              onChange={(e) => setForm({ ...form, contactNumber: e.target.value })}
+              className="w-full py-2.5 px-3 rounded-xl bg-[var(--bg-primary)] border border-[var(--border-color)] font-mono font-semibold text-[var(--text-primary)] focus:outline-none focus:border-[var(--orange)]"
+            />
           </div>
 
           <div>

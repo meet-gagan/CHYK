@@ -1,9 +1,13 @@
-import Registration from '../models/Registration.js';
 import CommunityService from '../models/CommunityService.js';
 import ContactMessage from '../models/ContactMessage.js';
 import EventConfig from '../models/EventConfig.js';
 import SevaBooking from '../models/SevaBooking.js';
 import Volunteer from '../models/Volunteer.js';
+import {
+  fetchCombinedUserRegistrations,
+  mapRegistrationsToActivities,
+  mapContactMessagesToActivities,
+} from '../utils/userRegistrationsHelper.js';
 
 export const getUserActivities = async (req, res) => {
   try {
@@ -25,9 +29,7 @@ export const getUserActivities = async (req, res) => {
       contactMessages,
       eventConfig,
     ] = await Promise.all([
-      Registration.find({
-        $or: [{ userId }, { contactNumber: userPhone }],
-      }).sort({ createdAt: -1 }),
+      fetchCombinedUserRegistrations(req.user, { isMarathonUser: false }),
       SevaBooking.find({
         $or: [{ userId }, { phone: userPhone }],
       }).sort({ createdAt: -1 }),
@@ -40,24 +42,7 @@ export const getUserActivities = async (req, res) => {
     ]);
 
     const activities = [
-      ...registrations.map((r) => ({
-        id: r._id,
-        activityType: 'EVENT_REGISTRATION',
-        title: `Marathon Registration — ${r.fullName}`,
-        referenceNumber: r.registrationId,
-        date: r.createdAt,
-        status: r.status,
-        badgeText: r.status === 'CONFIRMED' ? 'Confirmed Pass' : r.status,
-        details: {
-          participantName: r.fullName,
-          tShirtSize: r.tShirtSize,
-          institution: r.institutionName,
-          category: r.registrationType,
-          standard: r.standard,
-          contactNumber: r.contactNumber,
-        },
-        registrationRecord: r,
-      })),
+      ...mapRegistrationsToActivities(registrations, 'Marathon Registration'),
       ...sevaBookings.map((b) => ({
         id: b._id,
         activityType: 'SEVA_BOOKING',
@@ -108,20 +93,7 @@ export const getUserActivities = async (req, res) => {
         },
         serviceRecord: s,
       })),
-      ...contactMessages.map((c) => ({
-        id: c._id,
-        activityType: 'CONNECTION_REQUEST',
-        title: `Inquiry: ${c.category || c.subject || 'General Message'}`,
-        referenceNumber: `INQ-${c._id.toString().slice(-6).toUpperCase()}`,
-        date: c.createdAt,
-        status: c.status,
-        badgeText: c.status === 'NEW' ? 'Submitted' : c.status === 'READ' ? 'Under Review' : 'Responded',
-        details: {
-          category: c.category,
-          subject: c.subject,
-          message: c.message,
-        },
-      })),
+      ...mapContactMessagesToActivities(contactMessages),
     ].sort((a, b) => new Date(b.date) - new Date(a.date));
 
     res.json({
@@ -175,9 +147,9 @@ export const getUserSevaBookings = async (req, res) => {
 
 export const getUserRegistrations = async (req, res) => {
   try {
-    const registrations = await Registration.find({
-      $or: [{ userId: req.user._id }, { contactNumber: req.user.phone }],
-    }).sort({ createdAt: -1 });
+    const registrations = await fetchCombinedUserRegistrations(req.user, {
+      isMarathonUser: false,
+    });
 
     res.json({
       success: true,

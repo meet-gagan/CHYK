@@ -684,7 +684,7 @@ export const UserManager = () => {
                         </span>
                         <p className="font-extrabold text-[var(--text-primary)]">{reg.fullName}</p>
                         <span className="text-[10px] text-[var(--text-muted)]">
-                          Size: {reg.tShirtSize} • Class: {reg.standard || 'N/A'}
+                          Class: {reg.standard || 'N/A'}
                         </span>
                       </div>
                       <span className="px-2 py-1 rounded-full text-[10px] font-extrabold bg-emerald-500/15 text-emerald-500 uppercase">

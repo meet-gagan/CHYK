@@ -24,7 +24,6 @@ const RegistrationEditModalContent = ({ registration, onClose, onUpdated }) => {
     profession: registration.profession || '',
     contactNumber: registration.contactNumber || '',
     institutionName: registration.institutionName || '',
-    tShirtSize: registration.tShirtSize || 'M',
     status: registration.status || 'CONFIRMED',
   });
   const [saving, setSaving] = useState(false);
@@ -49,7 +48,6 @@ const RegistrationEditModalContent = ({ registration, onClose, onUpdated }) => {
         profession: form.profession ? form.profession.trim() : null,
         contactNumber: form.contactNumber.trim(),
         institutionName: form.institutionName.trim(),
-        tShirtSize: form.tShirtSize,
         status: form.status,
       };
 
@@ -199,37 +197,18 @@ const RegistrationEditModalContent = ({ registration, onClose, onUpdated }) => {
             />
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="block font-bold text-white uppercase mb-1">
-                T-Shirt Size
-              </label>
-              <select
-                value={form.tShirtSize}
-                onChange={(e) => setForm({ ...form, tShirtSize: e.target.value })}
-                className="w-full py-2.5 px-3 rounded-xl bg-[#0B132B] border border-white/10 font-semibold text-white focus:outline-none focus:border-[#00B4D8]"
-              >
-                {['XS', 'S', 'M', 'L', 'XL', 'XXL', 'XXXL'].map((s) => (
-                  <option key={s} value={s} className="bg-[#0B132B]">
-                    {s}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div>
-              <label className="block font-bold text-white uppercase mb-1">
-                Status
-              </label>
-              <select
-                value={form.status}
-                onChange={(e) => setForm({ ...form, status: e.target.value })}
-                className="w-full py-2.5 px-3 rounded-xl bg-[#0B132B] border border-white/10 font-semibold text-white focus:outline-none focus:border-[#00B4D8]"
-              >
-                <option value="CONFIRMED" className="bg-[#0B132B]">CONFIRMED</option>
-                <option value="CANCELLED" className="bg-[#0B132B]">CANCELLED</option>
-              </select>
-            </div>
+          <div>
+            <label className="block font-bold text-white uppercase mb-1">
+              Status
+            </label>
+            <select
+              value={form.status}
+              onChange={(e) => setForm({ ...form, status: e.target.value })}
+              className="w-full py-2.5 px-3 rounded-xl bg-[#0B132B] border border-white/10 font-semibold text-white focus:outline-none focus:border-[#00B4D8]"
+            >
+              <option value="CONFIRMED" className="bg-[#0B132B]">CONFIRMED</option>
+              <option value="CANCELLED" className="bg-[#0B132B]">CANCELLED</option>
+            </select>
           </div>
 
           <div className="flex items-center justify-end gap-3 pt-4 border-t border-white/10">

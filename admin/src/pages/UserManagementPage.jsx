@@ -646,7 +646,7 @@ export const UserManagementPage = () => {
                     >
                       <div>
                         <span className="font-mono font-bold text-[#00B4D8] block">{r.registrationId}</span>
-                        <span className="text-[11px] text-[#94A3B8]">{r.fullName} • Size: {r.tShirtSize}</span>
+                        <span className="text-[11px] text-[#94A3B8]">{r.fullName}{r.standard ? ` • ${r.standard}` : ''}</span>
                       </div>
                       <span className="px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-400 font-bold text-[10px]">
                         {r.status || 'CONFIRMED'}

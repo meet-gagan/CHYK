@@ -1,8 +1,10 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { adminRegistrationService } from '../services/adminApi';
+import { adminRegistrationService, adminEventService } from '../services/adminApi';
 import { RegistrationSummaryCards } from '../components/RegistrationSummaryCards';
 import { RegistrationDetailsModal } from '../components/RegistrationDetailsModal';
 import { RegistrationEditModal } from '../components/RegistrationEditModal';
+import { WhatsAppPassAction } from '../components/WhatsAppPassAction';
+import { WhatsAppDispatchBanner } from '../components/WhatsAppDispatchBanner';
 import {
   Search,
   Download,
@@ -22,8 +24,8 @@ export const RegistrationsPage = () => {
   const [regPagination, setRegPagination] = useState({ page: 1, pages: 1, total: 0 });
   const [searchTerm, setSearchTerm] = useState('');
   const [filterInstitution, setFilterInstitution] = useState('ALL');
-  const [filterSize, setFilterSize] = useState('ALL');
   const [institutions, setInstitutions] = useState([]);
+  const [eventConfig, setEventConfig] = useState(null);
   const [summaryData, setSummaryData] = useState(null);
   const [loadingSummary, setLoadingSummary] = useState(false);
   const [loadingRegistrations, setLoadingRegistrations] = useState(false);
@@ -34,6 +36,7 @@ export const RegistrationsPage = () => {
   const [loadingBatches, setLoadingBatches] = useState(false);
 
   const [feedback, setFeedback] = useState({ type: null, message: '' });
+  const [whatsappDispatch, setWhatsappDispatch] = useState(null);
 
   const [selectedRegIds, setSelectedRegIds] = useState([]);
   const [showBulkDeleteRegModal, setShowBulkDeleteRegModal] = useState(false);
@@ -41,7 +44,7 @@ export const RegistrationsPage = () => {
 
   useEffect(() => {
     setSelectedRegIds([]);
-  }, [regType, searchTerm, filterInstitution, filterSize, regPagination.page]);
+  }, [regType, searchTerm, filterInstitution, regPagination.page]);
 
   const isAllRegSelected =
     registrations.length > 0 &&
@@ -105,7 +108,6 @@ export const RegistrationsPage = () => {
         type: regType === 'ALL' ? undefined : regType,
         search: searchTerm,
         institution: filterInstitution !== 'ALL' ? filterInstitution : undefined,
-        size: filterSize !== 'ALL' ? filterSize : undefined,
         page: regPagination.page,
       })
       .then((res) => {
@@ -121,7 +123,7 @@ export const RegistrationsPage = () => {
         });
       })
       .finally(() => setLoadingRegistrations(false));
-  }, [regType, searchTerm, filterInstitution, filterSize, regPagination.page]);
+  }, [regType, searchTerm, filterInstitution, regPagination.page]);
 
   const loadRegistrationSummary = useCallback(() => {
     setLoadingSummary(true);
@@ -150,6 +152,12 @@ export const RegistrationsPage = () => {
   useEffect(() => {
     loadInstitutionsList();
     loadRegistrationSummary();
+    adminEventService
+      .getConfig()
+      .then((res) => {
+        if (res.data?.success) setEventConfig(res.data.data);
+      })
+      .catch(() => {});
   }, [loadInstitutionsList, loadRegistrationSummary]);
 
   useEffect(() => {
@@ -276,7 +284,7 @@ export const RegistrationsPage = () => {
         alert('No registration records to export.');
         return;
       }
-      let csv = 'Registration ID,Student Name,Age,Standard / Class,Profession,Contact Number,School / College,T-Shirt Size,Type,Date\n';
+      let csv = 'Registration ID,Student Name,Age,Standard / Class,Profession,Contact Number,School / College,Type,Date\n';
       registrations.forEach((r) => {
         csv += [
           escapeCsv(r.registrationId),
@@ -286,7 +294,6 @@ export const RegistrationsPage = () => {
           escapeCsv(r.profession ?? 'N/A'),
           escapeCsv(r.contactNumber),
           escapeCsv(r.institutionName),
-          escapeCsv(r.tShirtSize),
           escapeCsv(r.registrationType),
           escapeCsv(new Date(r.createdAt).toISOString()),
         ].join(',') + '\n';
@@ -375,6 +382,11 @@ export const RegistrationsPage = () => {
         </div>
       )}
 
+      <WhatsAppDispatchBanner
+        dispatch={whatsappDispatch}
+        onDismiss={() => setWhatsappDispatch(null)}
+      />
+
       <RegistrationSummaryCards summary={summaryData} loading={loadingSummary} />
 
       <div className="flex flex-wrap items-center gap-2 p-1.5 rounded-2xl bg-[#1C2541] border border-white/10">
@@ -402,7 +414,7 @@ export const RegistrationsPage = () => {
       </div>
 
       <div className="p-4 rounded-2xl bg-[#1C2541] border border-white/10 space-y-3">
-        <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div className="sm:col-span-2 relative">
             <Search className="w-4 h-4 text-[#94A3B8] absolute left-3.5 top-3" />
             <input
@@ -430,24 +442,6 @@ export const RegistrationsPage = () => {
               {institutions.map((inst) => (
                 <option key={inst._id || inst.name} value={inst.name} className="bg-[#0B132B]">
                   {inst.name}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div>
-            <select
-              value={filterSize}
-              onChange={(e) => {
-                setFilterSize(e.target.value);
-                setRegPagination((p) => ({ ...p, page: 1 }));
-              }}
-              className="w-full py-2 px-3 rounded-xl bg-[#0B132B] border border-white/10 text-xs font-semibold text-white focus:outline-none focus:border-[#00B4D8]"
-            >
-              <option value="ALL" className="bg-[#0B132B]">All Sizes</option>
-              {['XS', 'S', 'M', 'L', 'XL', 'XXL', 'XXXL'].map((s) => (
-                <option key={s} value={s} className="bg-[#0B132B]">
-                  Size {s}
                 </option>
               ))}
             </select>
@@ -574,6 +568,19 @@ export const RegistrationsPage = () => {
                           >
                             <Pencil className="w-4 h-4" />
                           </button>
+                          <WhatsAppPassAction
+                            registration={reg}
+                            eventConfig={eventConfig}
+                            onOpenWhatsApp={(registration, meta) =>
+                              setWhatsappDispatch({ registration, ...meta })
+                            }
+                            onInvalidPhone={() =>
+                              setFeedback({
+                                type: 'error',
+                                message: `No valid contact phone number found for ${reg.fullName || reg.registrationId}.`,
+                              })
+                            }
+                          />
                           <button
                             onClick={() => handleRetrySheetsSync(reg._id || reg.registrationId)}
                             className="p-1.5 rounded-lg bg-[#243054] text-emerald-400 hover:bg-emerald-500 hover:text-white transition-colors"
@@ -714,6 +721,7 @@ export const RegistrationsPage = () => {
       {viewingRegistration && (
         <RegistrationDetailsModal
           registration={viewingRegistration}
+          eventConfig={eventConfig}
           onClose={() => setViewingRegistration(null)}
           onEdit={(reg) => {
             setViewingRegistration(null);

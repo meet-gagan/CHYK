@@ -1,7 +1,10 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { X, Pencil } from 'lucide-react';
+import { WhatsAppPassAction } from './WhatsAppPassAction';
+import { WhatsAppDispatchBanner } from './WhatsAppDispatchBanner';
 
-export const RegistrationDetailsModal = ({ registration, onClose, onEdit }) => {
+export const RegistrationDetailsModal = ({ registration, eventConfig = null, onClose, onEdit }) => {
+  const [whatsappDispatch, setWhatsappDispatch] = useState(null);
   if (!registration) return null;
 
   const isIndividual =
@@ -79,14 +82,9 @@ export const RegistrationDetailsModal = ({ registration, onClose, onEdit }) => {
             <span className="text-sm font-black text-white mt-0.5 block">{registration.standard || 'N/A'}</span>
           </div>
 
-          <div className="p-3.5 rounded-2xl bg-[#0B132B] border border-white/10">
+          <div className="p-3.5 rounded-2xl bg-[#0B132B] border border-white/10 sm:col-span-2">
             <span className="text-[10px] font-bold text-[#64748B] uppercase block">Profession / Occupation</span>
             <span className="text-sm font-black text-[#00B4D8] mt-0.5 block">{registration.profession || 'N/A'}</span>
-          </div>
-
-          <div className="p-3.5 rounded-2xl bg-[#0B132B] border border-white/10">
-            <span className="text-[10px] font-bold text-[#64748B] uppercase block">T-Shirt Size</span>
-            <span className="text-sm font-black text-[#F59E0B] mt-0.5 block">{registration.tShirtSize}</span>
           </div>
 
           <div className="p-3.5 rounded-2xl bg-[#0B132B] border border-white/10 sm:col-span-2">
@@ -124,7 +122,20 @@ export const RegistrationDetailsModal = ({ registration, onClose, onEdit }) => {
           </div>
         </div>
 
-        <div className="flex items-center justify-end gap-3 pt-4 border-t border-white/10">
+        <WhatsAppDispatchBanner
+          dispatch={whatsappDispatch}
+          onDismiss={() => setWhatsappDispatch(null)}
+        />
+
+        <div className="flex flex-wrap items-center justify-end gap-3 pt-4 border-t border-white/10">
+          <WhatsAppPassAction
+            registration={registration}
+            eventConfig={eventConfig}
+            variant="button"
+            onOpenWhatsApp={(reg, meta) => {
+              setWhatsappDispatch({ registration: reg, ...meta });
+            }}
+          />
           {onEdit && (
             <button
               onClick={() => {

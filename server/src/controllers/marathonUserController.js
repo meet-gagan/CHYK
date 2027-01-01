@@ -1,7 +1,11 @@
-import MarathonRegistration from '../models/MarathonRegistration.js';
-import Registration from '../models/Registration.js';
 import ContactMessage from '../models/ContactMessage.js';
+import EventConfig from '../models/EventConfig.js';
 import { normalizeEmail, normalizePhone } from '../utils/validationUtils.js';
+import {
+  fetchCombinedUserRegistrations,
+  mapRegistrationsToActivities,
+  mapContactMessagesToActivities,
+} from '../utils/userRegistrationsHelper.js';
 
 const buildContactFilter = (user) => {
   const cleanEmail = normalizeEmail(user.email);
@@ -15,52 +19,11 @@ const buildContactFilter = (user) => {
   };
 };
 
-const buildMarathonRegistrationFilter = (marathonUser) => {
-  const orConditions = [{ marathonUserId: marathonUser._id }, { userId: marathonUser._id }];
-  const cleanEmail = normalizeEmail(marathonUser.email);
-  const cleanPhone = normalizePhone(marathonUser.phone);
-
-  if (cleanEmail) {
-    orConditions.push({ email: cleanEmail });
-  }
-  if (cleanPhone) {
-    orConditions.push({ contactNumber: cleanPhone });
-  }
-  return { $or: orConditions };
-};
-
-const fetchCombinedUserRegistrations = async (marathonUser) => {
-  const filter = buildMarathonRegistrationFilter(marathonUser);
-  const cleanEmail = normalizeEmail(marathonUser.email);
-  const cleanPhone = normalizePhone(marathonUser.phone);
-
-  const legacyConditions = [];
-  if (cleanEmail) legacyConditions.push({ email: cleanEmail });
-  if (cleanPhone) legacyConditions.push({ contactNumber: cleanPhone });
-
-  const [newRegs, legacyRegs] = await Promise.all([
-    MarathonRegistration.find(filter).sort({ createdAt: -1 }).lean(),
-    legacyConditions.length > 0
-      ? Registration.find({ $or: legacyConditions }).sort({ createdAt: -1 }).lean()
-      : Promise.resolve([]),
-  ]);
-
-  const seenIds = new Set();
-  const combined = [];
-
-  for (const reg of [...newRegs, ...legacyRegs]) {
-    if (!reg?.registrationId || seenIds.has(reg.registrationId)) continue;
-    seenIds.add(reg.registrationId);
-    combined.push(reg);
-  }
-
-  combined.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
-  return combined;
-};
-
 export const getMarathonUserRegistrations = async (req, res) => {
   try {
-    const registrations = await fetchCombinedUserRegistrations(req.marathonUser);
+    const registrations = await fetchCombinedUserRegistrations(req.marathonUser, {
+      isMarathonUser: true,
+    });
     return res.status(200).json({
       success: true,
       data: registrations,
@@ -79,19 +42,37 @@ export const getMarathonUserActivities = async (req, res) => {
     const user = req.marathonUser;
     const contactFilter = buildContactFilter(user);
 
-    const [marathonRegistrations, contactMessages] = await Promise.all([
-      fetchCombinedUserRegistrations(user),
+    const [marathonRegistrations, contactMessages, eventConfig] = await Promise.all([
+      fetchCombinedUserRegistrations(user, { isMarathonUser: true }),
       ContactMessage.find(contactFilter).sort({ createdAt: -1 }).lean(),
+      EventConfig.findOne()
+        .select('programName slogan venue location eventDate eventTime registrationOpen')
+        .lean(),
     ]);
+
+    const activities = [
+      ...mapRegistrationsToActivities(marathonRegistrations, 'Mini-Marathon Registration'),
+      ...mapContactMessagesToActivities(contactMessages),
+    ].sort((a, b) => new Date(b.date) - new Date(a.date));
 
     return res.status(200).json({
       success: true,
       data: {
+        summary: {
+          totalRegistrations: marathonRegistrations.length,
+          confirmedPasses: marathonRegistrations.filter(
+            (r) => (r.status || 'CONFIRMED') === 'CONFIRMED'
+          ).length,
+          connectionInquiries: contactMessages.length,
+        },
+        activities,
+        registrations: marathonRegistrations,
         marathonRegistrations,
         communityServices: [],
         volunteers: [],
         contactMessages,
         sevaBookings: [],
+        eventConfig: eventConfig || null,
       },
     });
   } catch (err) {
